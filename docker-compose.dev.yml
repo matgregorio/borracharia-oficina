@@ -1,0 +1,151 @@
+# ==============================================================================
+# Docker Compose — DESENVOLVIMENTO (Hot-reload no Backend e no Frontend)
+# Subida: docker compose -f docker-compose.dev.yml up --build
+# ==============================================================================
+
+name: borracharia-dev
+
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  # ----------------------------------------------------------------------------
+  # Banco de Dados PostgreSQL de Desenvolvimento
+  # ----------------------------------------------------------------------------
+  db:
+    image: postgres:16.6-alpine3.20
+    container_name: borracharia-dev-db
+    user: "70:70"
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-America/Sao_Paulo}
+      PGTZ: ${TZ:-America/Sao_Paulo}
+      POSTGRES_DB: ${POSTGRES_DB:-borracharia_dev}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres_dev_local}
+    ports:
+      - "127.0.0.1:${DEV_DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_dev_data:/var/lib/postgresql/data
+    networks:
+      - dev_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\" -h 127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    mem_limit: 512m
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    logging: *default-logging
+
+  # ----------------------------------------------------------------------------
+  # Backend FastAPI com recarga automática (--reload) + migrações + seed
+  # ----------------------------------------------------------------------------
+  backend:
+    build:
+      context: .
+      dockerfile: infra/backend.Dockerfile
+      target: dev
+    image: borracharia-backend:dev
+    container_name: borracharia-dev-backend
+    user: "10001:10001"
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: development
+      TZ: ${TZ:-America/Sao_Paulo}
+      RUN_MIGRATIONS: "true"
+      RUN_SEED: "true"
+      SEED_DEFAULT_PASSWORD: ${SEED_DEFAULT_PASSWORD:-Borracharia@2026}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres_dev_local}@db:5432/${POSTGRES_DB:-borracharia_dev}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-only-secret-key-change-in-production-32chars}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
+      REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS:-30}
+      LOGIN_MAX_ATTEMPTS: ${LOGIN_MAX_ATTEMPTS:-5}
+      LOGIN_LOCKOUT_MINUTES: ${LOGIN_LOCKOUT_MINUTES:-15}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000}
+      # Chave efêmera exclusiva para desenvolvimento local (NUNCA usar em produção)
+      FISCAL_ENCRYPTION_KEY: ${FISCAL_ENCRYPTION_KEY:-ZGV2LW9ubHktZmlzY2FsLWVuY3J5cHRpb24ta2V5MDE=}
+      FISCAL_PROVIDER: ${FISCAL_PROVIDER:-fake}
+      STORAGE_DIR: /app/storage
+    ports:
+      - "127.0.0.1:${DEV_BACKEND_PORT:-8000}:8000"
+    volumes:
+      - ./backend:/app
+      - generated_dev_files:/app/storage
+    networks:
+      - dev_net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    mem_limit: 512m
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    logging: *default-logging
+
+  # ----------------------------------------------------------------------------
+  # Frontend Vite Dev Server com HMR / recarga automática
+  # ----------------------------------------------------------------------------
+  frontend:
+    build:
+      context: .
+      dockerfile: infra/frontend.Dockerfile
+      target: dev
+    image: borracharia-frontend:dev
+    container_name: borracharia-dev-frontend
+    user: "1000:1000"
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ:-America/Sao_Paulo}
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000/api/v1}
+      VITE_PROXY_TARGET: http://backend:8000
+    ports:
+      - "127.0.0.1:${DEV_FRONTEND_PORT:-5173}:5173"
+    volumes:
+      - ./frontend:/app
+      - frontend_dev_node_modules:/app/node_modules
+    networks:
+      - dev_net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5173/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    mem_limit: 512m
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    logging: *default-logging
+
+volumes:
+  postgres_dev_data:
+    name: borracharia_dev_postgres_data
+  generated_dev_files:
+    name: borracharia_dev_generated_files
+  frontend_dev_node_modules:
+    name: borracharia_dev_node_modules
+
+networks:
+  dev_net:
+    name: borracharia_dev_net
+    driver: bridge

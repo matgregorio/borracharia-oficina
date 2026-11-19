@@ -1,0 +1,214 @@
+# ==============================================================================
+# Docker Compose — TESTES AUTOMATIZADOS (pytest + Playwright Mobile E2E)
+# Ambiente 100% isolado, banco limpo em tmpfs (RAM) e seed a cada execução.
+# Subida e execução completa: ./scripts/run-tests.sh
+# ==============================================================================
+
+name: borracharia-test
+
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "2"
+
+services:
+  # ----------------------------------------------------------------------------
+  # Banco de Dados PostgreSQL Efêmero (tmpfs garante banco limpo a cada subida)
+  # ----------------------------------------------------------------------------
+  db:
+    image: postgres:16.6-alpine3.20
+    container_name: borracharia-test-db
+    user: "70:70"
+    restart: unless-stopped
+    environment:
+      TZ: America/Sao_Paulo
+      PGTZ: America/Sao_Paulo
+      POSTGRES_DB: borracharia_test
+      POSTGRES_USER: postgres_test
+      POSTGRES_PASSWORD: postgres_test_ephemeral_pwd
+    expose:
+      - "5432"
+    ports:
+      - "127.0.0.1:${TEST_DB_PORT:-5433}:5432"
+    tmpfs:
+      - /var/lib/postgresql/data:rw,noexec,nosuid,size=256m
+    networks:
+      - test_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres_test -d borracharia_test -h 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+      start_period: 3s
+    mem_limit: 512m
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    logging: *default-logging
+
+  # ----------------------------------------------------------------------------
+  # Backend de Testes (roda alembic upgrade head + python -m app.seed na subida)
+  # ----------------------------------------------------------------------------
+  backend:
+    build:
+      context: .
+      dockerfile: infra/backend.Dockerfile
+      target: test
+    image: borracharia-backend:test
+    container_name: borracharia-test-backend
+    user: "10001:10001"
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: test
+      TZ: America/Sao_Paulo
+      RUN_MIGRATIONS: "true"
+      RUN_SEED: "true"
+      SEED_DEFAULT_PASSWORD: ${SEED_DEFAULT_PASSWORD:-Borracharia@2026}
+      DATABASE_URL: postgresql+psycopg://postgres_test:postgres_test_ephemeral_pwd@db:5432/borracharia_test
+      TEST_DATABASE_URL: postgresql+psycopg://postgres_test:postgres_test_ephemeral_pwd@db:5432/borracharia_test
+      JWT_SECRET_KEY: test-only-secret-key-not-for-production-32chars
+      JWT_ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: 30
+      REFRESH_TOKEN_EXPIRE_DAYS: 30
+      LOGIN_MAX_ATTEMPTS: 5
+      LOGIN_LOCKOUT_MINUTES: 15
+      CORS_ORIGINS: http://localhost:4173,http://127.0.0.1:4173,http://nginx:8080
+      FISCAL_ENCRYPTION_KEY: dGVzdC1vbmx5LWZpc2NhbC1lbmNyeXB0aW9uLWtleTE=
+      FISCAL_PROVIDER: fake
+      STORAGE_DIR: /app/storage
+    expose:
+      - "8000"
+    ports:
+      - "127.0.0.1:${TEST_BACKEND_PORT:-8001}:8000"
+    tmpfs:
+      - /app/storage:rw,noexec,nosuid,size=64m
+    networks:
+      - test_net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+      start_period: 5s
+    mem_limit: 512m
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    logging: *default-logging
+
+  # ----------------------------------------------------------------------------
+  # Nginx + Frontend PWA para Testes E2E (mesma topologia de produção)
+  # ----------------------------------------------------------------------------
+  nginx:
+    build:
+      context: .
+      dockerfile: infra/frontend.Dockerfile
+      target: prod
+      args:
+        VITE_API_BASE_URL: /api/v1
+    image: borracharia-frontend:test
+    container_name: borracharia-test-nginx
+    user: "101:101"
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      TZ: America/Sao_Paulo
+    expose:
+      - "8080"
+    ports:
+      - "127.0.0.1:${TEST_FRONTEND_PORT:-4173}:8080"
+    networks:
+      - test_net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+      start_period: 5s
+    mem_limit: 128m
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    logging: *default-logging
+
+  # ----------------------------------------------------------------------------
+  # Runner do Pytest (executado sob demanda via profile 'runner' ou 'run --rm')
+  # ----------------------------------------------------------------------------
+  pytest:
+    build:
+      context: .
+      dockerfile: infra/backend.Dockerfile
+      target: test
+    image: borracharia-backend:test
+    container_name: borracharia-test-pytest
+    user: "10001:10001"
+    profiles:
+      - runner
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: test
+      TZ: America/Sao_Paulo
+      RUN_MIGRATIONS: "true"
+      RUN_SEED: "false"
+      DATABASE_URL: postgresql+psycopg://postgres_test:postgres_test_ephemeral_pwd@db:5432/borracharia_test
+      TEST_DATABASE_URL: postgresql+psycopg://postgres_test:postgres_test_ephemeral_pwd@db:5432/borracharia_test
+      JWT_SECRET_KEY: test-only-secret-key-not-for-production-32chars
+      JWT_ALGORITHM: HS256
+      FISCAL_ENCRYPTION_KEY: dGVzdC1vbmx5LWZpc2NhbC1lbmNyeXB0aW9uLWtleTE=
+      FISCAL_PROVIDER: fake
+      STORAGE_DIR: /app/storage
+    command: ["pytest", "-v", "--tb=short"]
+    networks:
+      - test_net
+    mem_limit: 512m
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    logging: *default-logging
+
+  # ----------------------------------------------------------------------------
+  # Runner do Playwright Mobile (Android Chromium + iPhone WebKit)
+  # ----------------------------------------------------------------------------
+  playwright:
+    image: mcr.microsoft.com/playwright:v1.48.2-noble
+    container_name: borracharia-test-playwright
+    user: "pwuser"
+    profiles:
+      - runner
+    depends_on:
+      nginx:
+        condition: service_healthy
+    working_dir: /work/tests/e2e
+    environment:
+      TZ: America/Sao_Paulo
+      CI: "true"
+      BASE_URL: http://nginx:8080
+      API_URL: http://backend:8000/api/v1
+    volumes:
+      - ./tests/e2e:/work/tests/e2e
+    command: ["sh", "-c", "(npm ci --no-audit --no-fund || npm install --no-audit --no-fund) && npx playwright test"]
+    networks:
+      - test_net
+    mem_limit: 1024m
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+    logging: *default-logging
+
+networks:
+  test_net:
+    name: borracharia_test_net
+    driver: bridge

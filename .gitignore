@@ -1,0 +1,30 @@
+# Segredos e variáveis locais
+.env
+.env.*
+!.env.example
+
+# Node / Frontend / Playwright
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+tests/e2e/test-results/
+tests/e2e/playwright-report/
+playwright/.cache/
+
+# Python / Backend
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+*.egg-info/
+backend/build/
+.coverage
+htmlcov/
+
+# Sistema e logs
+*.log
+.DS_Store
+Thumbs.db

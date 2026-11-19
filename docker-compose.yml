@@ -1,0 +1,241 @@
+# ==============================================================================
+# Docker Compose — PRODUÇÃO (Notebook Linux)
+# Subida: docker compose --env-file .env -f docker-compose.yml up -d --build
+# Nenhuma porta do PostgreSQL ou do Backend é exposta fora da rede do Docker.
+# ==============================================================================
+
+name: borracharia-prod
+
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  # ----------------------------------------------------------------------------
+  # Banco de Dados PostgreSQL (apenas rede interna, usuário não root postgres=70)
+  # ----------------------------------------------------------------------------
+  db:
+    image: postgres:16.6-alpine3.20
+    container_name: borracharia-prod-db
+    user: "70:70"
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-America/Sao_Paulo}
+      PGTZ: ${TZ:-America/Sao_Paulo}
+      POSTGRES_DB: ${POSTGRES_DB:?Defina POSTGRES_DB no arquivo .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Defina POSTGRES_USER no arquivo .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env}
+    expose:
+      - "5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - app_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\" -h 127.0.0.1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    mem_limit: 512m
+    memswap_limit: 512m
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+    logging: *default-logging
+
+  # ----------------------------------------------------------------------------
+  # Backend FastAPI (usuário não root appuser=10001, migrações na subida)
+  # ----------------------------------------------------------------------------
+  backend:
+    build:
+      context: .
+      dockerfile: infra/backend.Dockerfile
+      target: prod
+    image: borracharia-backend:1.0.0
+    container_name: borracharia-prod-backend
+    user: "10001:10001"
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      TZ: ${TZ:-America/Sao_Paulo}
+      RUN_MIGRATIONS: "true"
+      RUN_SEED: ${RUN_SEED_ON_STARTUP:-false}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Defina JWT_SECRET_KEY no arquivo .env}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
+      REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS:-30}
+      LOGIN_MAX_ATTEMPTS: ${LOGIN_MAX_ATTEMPTS:-5}
+      LOGIN_LOCKOUT_MINUTES: ${LOGIN_LOCKOUT_MINUTES:-15}
+      CORS_ORIGINS: ${CORS_ORIGINS:?Defina CORS_ORIGINS no arquivo .env}
+      FISCAL_ENCRYPTION_KEY: ${FISCAL_ENCRYPTION_KEY:?Defina FISCAL_ENCRYPTION_KEY no arquivo .env}
+      FISCAL_PROVIDER: ${FISCAL_PROVIDER:-fake}
+      STORAGE_DIR: /app/storage
+    expose:
+      - "8000"
+    volumes:
+      - generated_files:/app/storage
+    networks:
+      - app_net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+    mem_limit: 512m
+    memswap_limit: 512m
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+    logging: *default-logging
+
+  # ----------------------------------------------------------------------------
+  # Proxy Reverso Nginx + Frontend Estático PWA (usuário não root nginx=101)
+  # ----------------------------------------------------------------------------
+  nginx:
+    build:
+      context: .
+      dockerfile: infra/frontend.Dockerfile
+      target: prod
+      args:
+        VITE_API_BASE_URL: /api/v1
+    image: borracharia-frontend:1.0.0
+    container_name: borracharia-prod-nginx
+    user: "101:101"
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ:-America/Sao_Paulo}
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8080}:8080"
+    networks:
+      - app_net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    mem_limit: 128m
+    memswap_limit: 128m
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: "0.50"
+    logging: *default-logging
+
+  # ----------------------------------------------------------------------------
+  # Cloudflare Tunnel (HTTPS externo sem abrir portas no roteador)
+  # ----------------------------------------------------------------------------
+  cloudflared:
+    image: cloudflare/cloudflared:2024.11.0
+    container_name: borracharia-prod-cloudflared
+    user: "65532:65532"
+    restart: unless-stopped
+    depends_on:
+      nginx:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ:-America/Sao_Paulo}
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    command:
+      - tunnel
+      - --no-autoupdate
+      - --metrics
+      - 127.0.0.1:2000
+      - run
+    networks:
+      - app_net
+    healthcheck:
+      test: ["CMD", "cloudflared", "tunnel", "--metrics", "127.0.0.1:2000", "ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    mem_limit: 128m
+    memswap_limit: 128m
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: "0.50"
+    logging: *default-logging
+
+  # ----------------------------------------------------------------------------
+  # Backup Diário (pg_dump + XMLs fiscais + rclone Google Drive + retenção 30d)
+  # ----------------------------------------------------------------------------
+  backup:
+    build:
+      context: .
+      dockerfile: infra/backup.Dockerfile
+    image: borracharia-backup:1.0.0
+    container_name: borracharia-prod-backup
+    user: "10002:10002"
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ:-America/Sao_Paulo}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_DIR: /backups
+      STORAGE_DIR: /app/storage
+      FISCAL_STORAGE_DIR: /app/storage/fiscal
+      BACKUP_SCHEDULE_TIME: ${BACKUP_SCHEDULE_TIME:-03:00}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
+      BACKUP_ON_STARTUP: ${BACKUP_ON_STARTUP:-false}
+      BACKUP_RCLONE_ENABLED: ${BACKUP_RCLONE_ENABLED:-false}
+      RCLONE_REMOTE_NAME: ${RCLONE_REMOTE_NAME:-gdrive}
+      RCLONE_REMOTE_PATH: ${RCLONE_REMOTE_PATH:-borracharia-backups}
+      RCLONE_CONFIG: /home/backupuser/.config/rclone/rclone.conf
+    volumes:
+      - backups_data:/backups
+      - generated_files:/app/storage:ro
+      - ${RCLONE_CONFIG_DIR:-./infra/rclone}:/home/backupuser/.config/rclone:ro
+    networks:
+      - app_net
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/backup_daemon_heartbeat && ! grep -q '^FAILED' /tmp/backup_last_status 2>/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    mem_limit: 256m
+    memswap_limit: 256m
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.50"
+    logging: *default-logging
+
+volumes:
+  postgres_data:
+    name: borracharia_prod_postgres_data
+  generated_files:
+    name: borracharia_prod_generated_files
+  backups_data:
+    name: borracharia_prod_backups_data
+
+networks:
+  app_net:
+    name: borracharia_prod_net
+    driver: bridge

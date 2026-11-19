@@ -1,0 +1,11 @@
+# ==============================================================================
+# Exemplo de arquivo de configuração do rclone (infra/rclone/rclone.conf)
+# NUNCA versione o arquivo real rclone.conf com tokens de acesso.
+# Gere o arquivo real usando: rclone config (veja passo a passo em infra/README.md)
+# ==============================================================================
+
+[gdrive]
+type = drive
+scope = drive.file
+token = {"access_token":"PREENCHER_VIA_RCLONE_CONFIG","token_type":"Bearer","refresh_token":"PREENCHER_VIA_RCLONE_CONFIG","expiry":"2026-01-01T00:00:00Z"}
+team_drive =
