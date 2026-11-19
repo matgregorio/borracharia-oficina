@@ -1,0 +1,6335 @@
+openapi: 3.0.3
+info:
+  title: Sistema de Gestão — Borracharia e Mecânica de Motos
+  version: 1.0.0-phase6
+  description: >
+    Contrato oficial da API (Fase 1: Núcleo, Autenticação, Unidades, Registro de Módulos,
+    Usuários, Clientes, Veículos e Formas de Pagamento; Fase 2: Módulo de Estoque `inventory`;
+    Fase 3: Ordens de Serviço `work_orders`, Orçamentos `quotes` e WhatsApp `whatsapp`;
+    Fase 4: Caixa Diário `cash_register`, Fiado `receivables`, Recibos `receipts` e Relatórios `reports`;
+    Fase 5: Agendamento de Serviços `scheduling`, PWA Final e Rotinas de Backup;
+    Fase 6: Nota Fiscal `fiscal` — NFS-e, NFC-e e NF-e entregue desabilitado por padrão).
+    Fonte da verdade entre Backend e Frontend.
+servers:
+  - url: /
+    description: Servidor relativo (proxy reverso Nginx / ambiente local)
+
+tags:
+  - name: Health
+  - name: Auth
+  - name: Units
+  - name: Modules
+  - name: Users
+  - name: Clients
+  - name: Vehicles
+  - name: PaymentMethods
+  - name: Inventory
+  - name: WorkOrders
+  - name: Quotes
+  - name: WhatsApp
+  - name: CashRegisters
+  - name: Receivables
+  - name: Receipts
+  - name: Reports
+  - name: Schedules
+  - name: Fiscal
+
+paths:
+  /api/v1/health:
+    get:
+      tags: [Health]
+      summary: Verifica saúde da API e conexão com banco de dados
+      operationId: getHealth
+      responses:
+        "200":
+          description: Serviço saudável
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "503":
+          description: Serviço indisponível (falha no banco)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Autentica usuário e emite access token e refresh token
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Login realizado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+        "401":
+          description: Usuário ou senha inválidos, ou usuário inativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Conta temporariamente bloqueada por excesso de tentativas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Renova o access token usando refresh token válido (com rotação)
+      operationId: refreshToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+      responses:
+        "200":
+          description: Tokens renovados
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+        "401":
+          description: Refresh token inválido, expirado ou revogado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Encerra sessão revogando o refresh token informado
+      operationId: logout
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LogoutRequest"
+      responses:
+        "204":
+          description: Sessão encerrada com sucesso
+        "401":
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      summary: Retorna os dados do usuário autenticado
+      operationId: getMe
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Perfil do usuário logado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "401":
+          description: Token ausente ou inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/units:
+    get:
+      tags: [Units]
+      summary: Lista as unidades acessíveis ao usuário autenticado
+      description: >
+        Retorna ambas as unidades para OWNER e apenas a unidade vinculada para EMPLOYEE.
+      operationId: listUnits
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Lista de unidades
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UnitResponse"
+        "401":
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/units/{unit_id}:
+    get:
+      tags: [Units]
+      summary: Obtém detalhes de uma unidade específica
+      operationId: getUnit
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+      responses:
+        "200":
+          description: Dados da unidade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnitResponse"
+        "403":
+          description: Funcionário sem acesso a esta unidade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Unidade não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/units/{unit_id}/modules:
+    get:
+      tags: [Modules]
+      summary: Lista os módulos registrados e seu estado na unidade
+      description: >
+        Para EMPLOYEE, retorna apenas os módulos habilitados que o funcionário pode visualizar
+        (exclui módulos marcados como owner_only). Para OWNER, retorna todos os módulos.
+      operationId: listUnitModules
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+      responses:
+        "200":
+          description: Lista de módulos da unidade
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UnitModuleResponse"
+        "403":
+          description: Sem acesso à unidade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Unidade não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/units/{unit_id}/modules/{module_code}:
+    patch:
+      tags: [Modules]
+      summary: Liga ou desliga um módulo para uma unidade (somente OWNER)
+      operationId: updateUnitModule
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+        - name: module_code
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Código canônico do módulo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UnitModuleUpdateRequest"
+      responses:
+        "200":
+          description: Estado do módulo atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnitModuleResponse"
+        "403":
+          description: Apenas donos podem configurar módulos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Unidade ou módulo não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: >
+            Conflito de dependência ou pré-requisito: tentativa de desligar módulo com dependentes
+            ativos na unidade, ligar módulo com dependência desligada ou ligar módulo fiscal sem
+            configuração completa.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/users:
+    get:
+      tags: [Users]
+      summary: Lista todos os usuários do sistema (somente OWNER)
+      operationId: listUsers
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Lista de usuários
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserResponse"
+        "403":
+          description: Acesso restrito a donos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      tags: [Users]
+      summary: Cria um novo usuário (somente OWNER)
+      operationId: createUser
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserCreateRequest"
+      responses:
+        "201":
+          description: Usuário criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+        "400":
+          description: Dados inválidos (ex. funcionário sem unidade)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Acesso restrito a donos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Nome de usuário já cadastrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/users/{user_id}:
+    get:
+      tags: [Users]
+      summary: Busca usuário por ID (somente OWNER)
+      operationId: getUser
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UserIdPath"
+      responses:
+        "200":
+          description: Dados do usuário
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+        "403":
+          description: Acesso restrito a donos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Usuário não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      tags: [Users]
+      summary: Atualiza dados, status, unidade ou senha de um usuário (somente OWNER)
+      operationId: updateUser
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UserIdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdateRequest"
+      responses:
+        "200":
+          description: Usuário atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+        "400":
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Acesso restrito a donos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Usuário não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/clients:
+    get:
+      tags: [Clients]
+      summary: Lista clientes compartilhados com busca rápida por nome, apelido, telefone, CPF/CNPJ ou placa de veículo
+      operationId: listClients
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Termo de busca por nome, apelido, telefone, CPF/CNPJ ou placa
+        - name: is_active
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - $ref: "#/components/parameters/PageQuery"
+        - $ref: "#/components/parameters/PageSizeQuery"
+      responses:
+        "200":
+          description: Lista paginada de clientes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedClientsResponse"
+        "401":
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      tags: [Clients]
+      summary: Cadastra um novo cliente compartilhado entre unidades
+      operationId: createClient
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClientCreateRequest"
+      responses:
+        "201":
+          description: Cliente cadastrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientResponse"
+        "400":
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Funcionário tentou definir limite de crédito acima do permitido ou alterar campo restrito
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: CPF/CNPJ já cadastrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/clients/{client_id}:
+    get:
+      tags: [Clients]
+      summary: Detalhes do cliente e seus veículos vinculados
+      operationId: getClient
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ClientIdPath"
+      responses:
+        "200":
+          description: Dados do cliente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientDetailResponse"
+        "404":
+          description: Cliente não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      tags: [Clients]
+      summary: Atualiza dados de um cliente
+      operationId: updateClient
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ClientIdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClientUpdateRequest"
+      responses:
+        "200":
+          description: Cliente atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientResponse"
+        "403":
+          description: Funcionário não pode alterar credit_limit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Cliente não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: CPF/CNPJ já cadastrado para outro cliente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/vehicles:
+    get:
+      tags: [Vehicles]
+      summary: Lista veículos compartilhados com busca rápida por placa, modelo, marca ou nome do cliente
+      operationId: listVehicles
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Termo de busca por placa, marca, modelo ou nome do cliente
+        - name: client_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: vehicle_type
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/VehicleType"
+        - $ref: "#/components/parameters/PageQuery"
+        - $ref: "#/components/parameters/PageSizeQuery"
+      responses:
+        "200":
+          description: Lista paginada de veículos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedVehiclesResponse"
+    post:
+      tags: [Vehicles]
+      summary: Cadastra um veículo vinculado a um cliente
+      operationId: createVehicle
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleCreateRequest"
+      responses:
+        "201":
+          description: Veículo cadastrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleResponse"
+        "400":
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Cliente informado não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Placa já cadastrada no sistema
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/vehicles/{vehicle_id}:
+    get:
+      tags: [Vehicles]
+      summary: Obtém detalhes de um veículo
+      operationId: getVehicle
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/VehicleIdPath"
+      responses:
+        "200":
+          description: Dados do veículo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleResponse"
+        "404":
+          description: Veículo não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      tags: [Vehicles]
+      summary: Atualiza dados de um veículo
+      operationId: updateVehicle
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/VehicleIdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleUpdateRequest"
+      responses:
+        "200":
+          description: Veículo atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleResponse"
+        "404":
+          description: Veículo ou cliente não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Placa já pertence a outro veículo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/payment-methods:
+    get:
+      tags: [PaymentMethods]
+      summary: Lista formas de pagamento cadastradas
+      operationId: listPaymentMethods
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: active_only
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: true
+      responses:
+        "200":
+          description: Lista de formas de pagamento
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PaymentMethodResponse"
+    post:
+      tags: [PaymentMethods]
+      summary: Cadastra nova forma de pagamento (somente OWNER)
+      operationId: createPaymentMethod
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentMethodCreateRequest"
+      responses:
+        "201":
+          description: Forma de pagamento criada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentMethodResponse"
+        "403":
+          description: Acesso restrito a donos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Código de forma de pagamento já existe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/units/{unit_id}/inventory/products:
+    get:
+      tags: [Inventory]
+      summary: Lista produtos e pneus da unidade (OWNER recebe custo/margem; EMPLOYEE recebe sem campos financeiros)
+      operationId: listInventoryProducts
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+        - name: q
+          in: query
+          required: false
+          description: Busca por nome, SKU, medida de pneu ou marca
+          schema:
+            type: string
+        - name: category
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/ProductCategory"
+        - name: tire_condition
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/TireCondition"
+        - name: low_stock_only
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+        - name: include_inactive
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+        - $ref: "#/components/parameters/PageQuery"
+        - $ref: "#/components/parameters/PageSizeQuery"
+      responses:
+        "200":
+          description: Lista paginada de produtos/pneus da unidade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedProductsResponse"
+        "403":
+          description: Módulo inventory desligado nesta unidade ou acesso negado à unidade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      tags: [Inventory]
+      summary: Cadastra produto ou pneu na unidade (somente OWNER)
+      operationId: createInventoryProduct
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductCreateRequest"
+      responses:
+        "201":
+          description: Produto criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductOwnerResponse"
+        "400":
+          description: Dados inválidos (ex. fornecedor de outra unidade)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Acesso restrito a donos ou módulo desligado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: SKU já cadastrado nesta unidade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/units/{unit_id}/inventory/products/{product_id}:
+    get:
+      tags: [Inventory]
+      summary: Detalha produto/pneu da unidade (custo e margem omitidos para EMPLOYEE)
+      operationId: getInventoryProduct
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+        - $ref: "#/components/parameters/ProductIdPath"
+      responses:
+        "200":
+          description: Dados do produto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductResponse"
+        "403":
+          description: Módulo desligado ou acesso negado à unidade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Produto não encontrado nesta unidade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      tags: [Inventory]
+      summary: Atualiza cadastro, preços e estoque mínimo de produto/pneu (somente OWNER; saldo altera via compra/ajuste)
+      operationId: updateInventoryProduct
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+        - $ref: "#/components/parameters/ProductIdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductUpdateRequest"
+      responses:
+        "200":
+          description: Produto atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductOwnerResponse"
+        "403":
+          description: Acesso restrito a donos ou módulo desligado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Produto não encontrado nesta unidade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: SKU já em uso na unidade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/units/{unit_id}/inventory/purchases:
+    post:
+      tags: [Inventory]
+      summary: Registra entrada de compra no estoque em transação com bloqueio (somente OWNER)
+      operationId: registerInventoryPurchase
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurchaseEntryRequest"
+      responses:
+        "201":
+          description: Entrada de compra registrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockMovementOwnerResponse"
+        "403":
+          description: Acesso restrito a donos ou módulo desligado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Produto ou fornecedor não encontrado na unidade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/units/{unit_id}/inventory/adjustments:
+    post:
+      tags: [Inventory]
+      summary: Registra ajuste manual de estoque com motivo obrigatório e bloqueio contra saldo negativo (somente OWNER)
+      operationId: registerInventoryAdjustment
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StockAdjustmentRequest"
+      responses:
+        "201":
+          description: Ajuste registrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockMovementOwnerResponse"
+        "400":
+          description: Ajuste inválido (ex. variação zero ou combinação inválida)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Acesso restrito a donos ou módulo desligado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Produto não encontrado na unidade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Saldo insuficiente para ajuste negativo (`INSUFFICIENT_STOCK`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/units/{unit_id}/inventory/movements:
+    get:
+      tags: [Inventory]
+      summary: Lista histórico de movimentações de estoque da unidade (`unit_cost` omitido para EMPLOYEE)
+      operationId: listInventoryMovements
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+        - name: product_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: movement_type
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/StockMovementType"
+        - $ref: "#/components/parameters/PageQuery"
+        - $ref: "#/components/parameters/PageSizeQuery"
+      responses:
+        "200":
+          description: Lista paginada de movimentações
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedStockMovementsResponse"
+        "403":
+          description: Módulo desligado ou acesso negado à unidade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/units/{unit_id}/inventory/suppliers:
+    get:
+      tags: [Inventory]
+      summary: Lista fornecedores da unidade
+      operationId: listInventorySuppliers
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: include_inactive
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Lista de fornecedores da unidade
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SupplierResponse"
+        "403":
+          description: Módulo desligado ou acesso negado à unidade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      tags: [Inventory]
+      summary: Cadastra fornecedor na unidade (somente OWNER)
+      operationId: createInventorySupplier
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupplierCreateRequest"
+      responses:
+        "201":
+          description: Fornecedor criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupplierResponse"
+        "403":
+          description: Acesso restrito a donos ou módulo desligado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/units/{unit_id}/inventory/suppliers/{supplier_id}:
+    patch:
+      tags: [Inventory]
+      summary: Atualiza fornecedor da unidade (somente OWNER)
+      operationId: updateInventorySupplier
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+        - $ref: "#/components/parameters/SupplierIdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupplierUpdateRequest"
+      responses:
+        "200":
+          description: Fornecedor atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupplierResponse"
+        "403":
+          description: Acesso restrito a donos ou módulo desligado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Fornecedor não encontrado nesta unidade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/units/{unit_id}/inventory/alerts:
+    get:
+      tags: [Inventory]
+      summary: Retorna resumo de produtos com estoque baixo ou zerado na unidade
+      operationId: getInventoryAlerts
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+      responses:
+        "200":
+          description: Contadores e lista de produtos abaixo ou no limite mínimo de estoque
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryAlertsResponse"
+        "403":
+          description: Módulo desligado ou acesso negado à unidade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/units/{unit_id}/work-orders:
+    get:
+      tags:
+        - WorkOrders
+      summary: Lista ordens de serviço da unidade com busca e paginação
+      operationId: listWorkOrders
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: unit_id
+          in: path
+          required: true
+          description: ID da unidade ativa
+          schema:
+            type: string
+            format: uuid
+        - name: search
+          in: query
+          schema:
+            type: string
+          description: Busca por placa, nome do cliente ou número da OS
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/WorkOrderStatus'
+          description: Filtro por status
+        - name: client_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: vehicle_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Lista paginada de ordens de serviço
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWorkOrdersResponse'
+        '401':
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Acesso negado ou módulo desligado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags:
+        - WorkOrders
+      summary: Abre uma nova ordem de serviço na unidade
+      operationId: createWorkOrder
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: unit_id
+          in: path
+          required: true
+          description: ID da unidade ativa
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkOrderCreateRequest'
+      responses:
+        '201':
+          description: Ordem de serviço criada com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOrderResponse'
+        '400':
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Acesso negado ou módulo desligado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/units/{unit_id}/work-orders/{id}:
+    get:
+      tags:
+        - WorkOrders
+      summary: Obtém detalhes completos de uma ordem de serviço
+      operationId: getWorkOrder
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: unit_id
+          in: path
+          required: true
+          description: ID da unidade ativa
+          schema:
+            type: string
+            format: uuid
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Detalhes da ordem de serviço
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOrderResponse'
+        '401':
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Acesso negado ou módulo desligado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Recurso não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+
+    patch:
+      tags:
+        - WorkOrders
+      summary: Atualiza dados básicos da ordem de serviço
+      operationId: updateWorkOrder
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: unit_id
+          in: path
+          required: true
+          description: ID da unidade ativa
+          schema:
+            type: string
+            format: uuid
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkOrderUpdateRequest'
+      responses:
+        '200':
+          description: OS atualizada com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOrderResponse'
+        '400':
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Acesso negado ou módulo desligado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Recurso não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+
+
+  /api/v1/units/{unit_id}/work-orders/{id}/status:
+    patch:
+      tags:
+        - WorkOrders
+      summary: Atualiza o status da OS (conclusão aciona baixa atômica de estoque; cancelamento pode estornar)
+      operationId: updateWorkOrderStatus
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: unit_id
+          in: path
+          required: true
+          description: ID da unidade ativa
+          schema:
+            type: string
+            format: uuid
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkOrderStatusUpdateRequest'
+      responses:
+        '200':
+          description: Status atualizado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOrderResponse'
+        '400':
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Acesso negado ou módulo desligado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Recurso não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+
+        '409':
+          description: Conflito de estado ou estoque insuficiente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/units/{unit_id}/work-orders/{id}/items:
+    post:
+      tags:
+        - WorkOrders
+      summary: Adiciona um item de serviço ou peça/pneu na OS
+      operationId: addWorkOrderItem
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: unit_id
+          in: path
+          required: true
+          description: ID da unidade ativa
+          schema:
+            type: string
+            format: uuid
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkOrderItemCreateRequest'
+      responses:
+        '201':
+          description: Item adicionado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOrderResponse'
+        '400':
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Acesso negado ou módulo desligado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Recurso não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+
+        '409':
+          description: Conflito de estado ou estoque insuficiente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/units/{unit_id}/work-orders/{id}/items/{item_id}:
+    delete:
+      tags:
+        - WorkOrders
+      summary: Remove um item da OS
+      operationId: removeWorkOrderItem
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: unit_id
+          in: path
+          required: true
+          description: ID da unidade ativa
+          schema:
+            type: string
+            format: uuid
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: item_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Item removido com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOrderResponse'
+        '401':
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Acesso negado ou módulo desligado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Recurso não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+
+        '409':
+          description: Conflito de estado ou estoque insuficiente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/units/{unit_id}/work-orders/{id}/checklist:
+    get:
+      tags:
+        - WorkOrders
+      summary: Obtém o checklist de entrada da OS
+      operationId: getWorkOrderChecklist
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: unit_id
+          in: path
+          required: true
+          description: ID da unidade ativa
+          schema:
+            type: string
+            format: uuid
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Checklist da OS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOrderChecklistResponse'
+        '401':
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Acesso negado ou módulo desligado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Recurso não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+
+    put:
+      tags:
+        - WorkOrders
+      summary: Salva ou atualiza o checklist de entrada da OS
+      operationId: saveWorkOrderChecklist
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: unit_id
+          in: path
+          required: true
+          description: ID da unidade ativa
+          schema:
+            type: string
+            format: uuid
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkOrderChecklistSaveRequest'
+      responses:
+        '200':
+          description: Checklist salvo com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOrderChecklistResponse'
+        '400':
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Acesso negado ou módulo desligado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Recurso não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+
+
+  /api/v1/units/{unit_id}/quotes:
+    get:
+      tags:
+        - Quotes
+      summary: Lista orçamentos da unidade com busca e paginação
+      operationId: listQuotes
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: unit_id
+          in: path
+          required: true
+          description: ID da unidade ativa
+          schema:
+            type: string
+            format: uuid
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/QuoteStatus'
+        - name: client_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: vehicle_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Lista de orçamentos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedQuotesResponse'
+        '401':
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Acesso negado ou módulo desligado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags:
+        - Quotes
+      summary: Cria um novo orçamento na unidade
+      operationId: createQuote
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: unit_id
+          in: path
+          required: true
+          description: ID da unidade ativa
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteCreateRequest'
+      responses:
+        '201':
+          description: Orçamento criado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteResponse'
+        '400':
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Acesso negado ou módulo desligado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/units/{unit_id}/quotes/{id}:
+    get:
+      tags:
+        - Quotes
+      summary: Obtém detalhes do orçamento
+      operationId: getQuote
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: unit_id
+          in: path
+          required: true
+          description: ID da unidade ativa
+          schema:
+            type: string
+            format: uuid
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Detalhes do orçamento
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteResponse'
+        '401':
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Acesso negado ou módulo desligado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Recurso não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+
+    patch:
+      tags:
+        - Quotes
+      summary: Atualiza o orçamento
+      operationId: updateQuote
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: unit_id
+          in: path
+          required: true
+          description: ID da unidade ativa
+          schema:
+            type: string
+            format: uuid
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteUpdateRequest'
+      responses:
+        '200':
+          description: Orçamento atualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteResponse'
+        '400':
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Acesso negado ou módulo desligado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Recurso não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+
+
+  /api/v1/units/{unit_id}/quotes/{id}/convert-to-work-order:
+    post:
+      tags:
+        - Quotes
+      summary: Converte orçamento aprovado em Ordem de Serviço com 1 clique
+      operationId: convertQuoteToWorkOrder
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: unit_id
+          in: path
+          required: true
+          description: ID da unidade ativa
+          schema:
+            type: string
+            format: uuid
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '201':
+          description: Ordem de serviço gerada com sucesso a partir do orçamento
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOrderResponse'
+        '400':
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Acesso negado ou módulo desligado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Recurso não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+
+        '409':
+          description: Conflito de estado ou estoque insuficiente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/units/{unit_id}/whatsapp/messages:
+    get:
+      tags:
+        - WhatsApp
+      summary: Lista histórico de mensagens de WhatsApp geradas na unidade
+      operationId: listWhatsAppMessages
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: unit_id
+          in: path
+          required: true
+          description: ID da unidade ativa
+          schema:
+            type: string
+            format: uuid
+        - name: reference_type
+          in: query
+          schema:
+            type: string
+            enum:
+              - QUOTE
+              - WORK_ORDER
+        - name: reference_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: page_size
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Histórico de mensagens
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWhatsAppMessagesResponse'
+        '401':
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Acesso negado ou módulo desligado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags:
+        - WhatsApp
+      summary: Gera mensagem formatada e deep link de WhatsApp para envio direto
+      operationId: generateWhatsAppMessage
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: unit_id
+          in: path
+          required: true
+          description: ID da unidade ativa
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WhatsAppGenerateRequest'
+      responses:
+        '201':
+          description: Mensagem gerada com deep link seguro
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WhatsAppMessageResponse'
+        '400':
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Acesso negado ou módulo desligado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Recurso não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/units/{unit_id}/cash-registers/open:
+    post:
+      tags: [CashRegisters]
+      summary: Abre o caixa diário da unidade informando troco inicial
+      operationId: openCashRegister
+      parameters:
+        - $ref: '#/components/parameters/UnitIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpenCashRegisterRequest'
+      responses:
+        '201':
+          description: Caixa aberto com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CashRegisterResponse'
+        '400':
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Acesso restrito a OWNER ou módulo cash_register desativado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Já existe um caixa aberto para esta unidade
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/units/{unit_id}/cash-registers/current:
+    get:
+      tags: [CashRegisters]
+      summary: Retorna os dados do caixa atualmente aberto na unidade
+      operationId: getCurrentCashRegister
+      parameters:
+        - $ref: '#/components/parameters/UnitIdPath'
+      responses:
+        '200':
+          description: Dados do caixa atual e resumo financeiro
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CashRegisterResponse'
+        '403':
+          description: Acesso restrito a OWNER ou módulo cash_register desativado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Nenhum caixa aberto encontrado para a unidade
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/units/{unit_id}/cash-registers/movements:
+    post:
+      tags: [CashRegisters]
+      summary: Registra uma movimentação manual de entrada ou saída no caixa aberto
+      operationId: createCashMovement
+      parameters:
+        - $ref: '#/components/parameters/UnitIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCashMovementRequest'
+      responses:
+        '201':
+          description: Movimentação registrada com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CashMovementResponse'
+        '400':
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Acesso restrito a OWNER ou módulo cash_register desativado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Caixa não está aberto ou saldo insuficiente para saída
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/units/{unit_id}/cash-registers/close:
+    post:
+      tags: [CashRegisters]
+      summary: Realiza o fechamento cego do caixa aberto conferindo contagem física
+      operationId: closeCashRegister
+      parameters:
+        - $ref: '#/components/parameters/UnitIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CloseCashRegisterRequest'
+      responses:
+        '200':
+          description: Caixa fechado com sucesso e balanço apurado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CashRegisterCloseResponse'
+        '400':
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Acesso restrito a OWNER ou módulo cash_register desativado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Nenhum caixa aberto para fechamento
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/units/{unit_id}/cash-registers/history:
+    get:
+      tags: [CashRegisters]
+      summary: Retorna histórico paginado de caixas da unidade
+      operationId: getCashRegistersHistory
+      parameters:
+        - $ref: '#/components/parameters/UnitIdPath'
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Histórico de caixas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCashRegistersResponse'
+        '403':
+          description: Acesso restrito a OWNER
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/units/{unit_id}/receivables:
+    get:
+      tags: [Receivables]
+      summary: Lista títulos de fiado / contas a receber da unidade com filtros
+      operationId: listReceivables
+      parameters:
+        - $ref: '#/components/parameters/UnitIdPath'
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [PENDING, PARTIALLY_PAID, PAID, CANCELLED]
+        - name: client_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+        - name: page_size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Lista paginada de fiado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedReceivablesResponse'
+        '403':
+          description: Módulo receivables desativado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags: [Receivables]
+      summary: Cria lançamento manual de fiado / dívida de cliente com checagem de limite
+      operationId: createReceivable
+      parameters:
+        - $ref: '#/components/parameters/UnitIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReceivableRequest'
+      responses:
+        '201':
+          description: Título a receber criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceivableResponse'
+        '400':
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Limite de crédito do cliente excedido sem autorização de OWNER
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/units/{unit_id}/receivables/{id}:
+    get:
+      tags: [Receivables]
+      summary: Detalhes de um título de fiado com histórico de amortizações
+      operationId: getReceivable
+      parameters:
+        - $ref: '#/components/parameters/UnitIdPath'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Detalhes do título de fiado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceivableResponse'
+        '404':
+          description: Título não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/units/{unit_id}/receivables/{id}/payments:
+    post:
+      tags: [Receivables]
+      summary: Registra amortização ou quitação de fiado com entrada automática no caixa
+      operationId: createReceivablePayment
+      parameters:
+        - $ref: '#/components/parameters/UnitIdPath'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReceivablePaymentRequest'
+      responses:
+        '201':
+          description: Pagamento registrado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceivablePaymentResponse'
+        '400':
+          description: Dados inválidos ou valor maior que saldo devedor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Caixa não está aberto para receber a entrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/units/{unit_id}/receipts/work-order/{id}:
+    get:
+      tags: [Receipts]
+      summary: Retorna dados estruturados para emissão de recibo de Ordem de Serviço concluída
+      operationId: getWorkOrderReceipt
+      parameters:
+        - $ref: '#/components/parameters/UnitIdPath'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Recibo formatado (80mm e A4)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkOrderReceiptResponse'
+        '404':
+          description: OS não encontrada ou não concluída
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/units/{unit_id}/receipts/receivable-payment/{id}:
+    get:
+      tags: [Receipts]
+      summary: Retorna dados estruturados para emissão de recibo de quitação/amortização de fiado
+      operationId: getReceivablePaymentReceipt
+      parameters:
+        - $ref: '#/components/parameters/UnitIdPath'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Recibo formatado de quitação de fiado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceivablePaymentReceiptResponse'
+        '404':
+          description: Pagamento não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/units/{unit_id}/reports/cash-summary:
+    get:
+      tags: [Reports]
+      summary: Resumo consolidado de entradas, saídas e formas de pagamento no período (Restrito OWNER)
+      operationId: getCashSummaryReport
+      parameters:
+        - $ref: '#/components/parameters/UnitIdPath'
+        - name: start_date
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Relatório de resumo de caixa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CashSummaryReportResponse'
+        '403':
+          description: Restrito a OWNER
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/units/{unit_id}/reports/dre:
+    get:
+      tags: [Reports]
+      summary: Demonstrativo de Resultado do Exercício (Receitas, Custos de Peças, Despesas, Lucro Líquido) (Restrito OWNER)
+      operationId: getDreReport
+      parameters:
+        - $ref: '#/components/parameters/UnitIdPath'
+        - name: start_date
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: DRE da unidade
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DreReportResponse'
+        '403':
+          description: Restrito a OWNER
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/units/{unit_id}/reports/receivables:
+    get:
+      tags: [Reports]
+      summary: Relatório de fiado, inadimplência e clientes com saldo devedor atrasado (Restrito OWNER)
+      operationId: getReceivablesReport
+      parameters:
+        - $ref: '#/components/parameters/UnitIdPath'
+      responses:
+        '200':
+          description: Relatório de inadimplência e fiado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceivablesReportResponse'
+        '403':
+          description: Restrito a OWNER
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/units/{unit_id}/schedules:
+    get:
+      tags: [Schedules]
+      summary: Lista agendamentos da unidade com filtros por data, período, cliente e status
+      operationId: listSchedules
+      parameters:
+        - $ref: '#/components/parameters/UnitIdPath'
+        - name: date
+          in: query
+          description: Filtrar por data exata (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+        - name: start_date
+          in: query
+          description: Início do período (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          description: Fim do período (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+        - name: status
+          in: query
+          description: Filtrar por status
+          schema:
+            type: string
+            enum: [SCHEDULED, CONFIRMED, IN_ATTENDANCE, COMPLETED, CANCELED, NO_SHOW]
+        - name: client_id
+          in: query
+          description: Filtrar por cliente
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Lista de agendamentos da unidade
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Schedules]
+      summary: Cria um novo agendamento na unidade
+      operationId: createSchedule
+      parameters:
+        - $ref: '#/components/parameters/UnitIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleCreateRequest'
+      responses:
+        '201':
+          description: Agendamento criado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleResponse'
+        '400':
+          description: Dados inválidos ou veículo não pertence ao cliente (VEHICLE_CLIENT_MISMATCH)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Conflito de horário na unidade
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/units/{unit_id}/schedules/{id}:
+    get:
+      tags: [Schedules]
+      summary: Obtém detalhes de um agendamento por ID
+      operationId: getSchedule
+      parameters:
+        - $ref: '#/components/parameters/UnitIdPath'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Detalhes do agendamento
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleResponse'
+        '404':
+          description: Agendamento não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    patch:
+      tags: [Schedules]
+      summary: Atualiza horário, dados ou status de um agendamento
+      operationId: updateSchedule
+      parameters:
+        - $ref: '#/components/parameters/UnitIdPath'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleUpdateRequest'
+      responses:
+        '200':
+          description: Agendamento atualizado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleResponse'
+        '404':
+          description: Agendamento não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/units/{unit_id}/schedules/{id}/convert-to-work-order:
+    post:
+      tags: [Schedules]
+      summary: Converte agendamento em Ordem de Serviço em 1 toque
+      operationId: convertScheduleToWorkOrder
+      parameters:
+        - $ref: '#/components/parameters/UnitIdPath'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Agendamento convertido em Ordem de Serviço com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleConvertToWorkOrderResponse'
+        '400':
+          description: Agendamento já convertido ou cancelado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Agendamento não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/units/{unit_id}/schedules/{id}/whatsapp-message:
+    get:
+      tags: [Schedules]
+      summary: Gera mensagem de confirmação ou lembrete de agendamento com link nativo wa.me
+      operationId: getScheduleWhatsAppMessage
+      parameters:
+        - $ref: '#/components/parameters/UnitIdPath'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: message_type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [CONFIRMATION, REMINDER]
+            default: CONFIRMATION
+      responses:
+        '200':
+          description: Mensagem de WhatsApp gerada com link seguro
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleWhatsAppMessageResponse'
+        '404':
+          description: Agendamento não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/v1/units/{unit_id}/fiscal/config:
+    get:
+      tags: [Fiscal]
+      summary: Consulta a configuração fiscal da unidade (somente OWNER; disponível mesmo com módulo desligado)
+      operationId: getFiscalUnitConfig
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+      responses:
+        "200":
+          description: Configuração fiscal da unidade (sem segredos; inclui is_complete e missing_fields)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FiscalUnitConfigResponse"
+        "401":
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Acesso restrito a donos (OWNER) ou unidade não autorizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Unidade não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    put:
+      tags: [Fiscal]
+      summary: Atualiza dados cadastrais, séries/numeração e credenciais fiscais da unidade (somente OWNER; sem alterar environment)
+      description: >
+        Salva ou atualiza os dados do emitente, endereço fiscal, tipos habilitados, séries/numeração,
+        padrões opcionais e segredos do provedor/CSC. Campos secretos omitidos ou nulos preservam o valor já armazenado.
+        O campo `environment` não faz parte deste payload; alterações de ambiente ocorrem apenas via POST .../config/environment.
+      operationId: updateFiscalUnitConfig
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FiscalUnitConfigUpdateRequest"
+      responses:
+        "200":
+          description: Configuração fiscal atualizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FiscalUnitConfigResponse"
+        "400":
+          description: Dados cadastrais ou numeração inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Acesso restrito a donos (OWNER)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Erro de validação de campos fiscais
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/units/{unit_id}/fiscal/config/certificate:
+    post:
+      tags: [Fiscal]
+      summary: Faz upload criptografado do certificado digital A1 (.pfx/.p12) e senha (somente OWNER)
+      operationId: uploadFiscalCertificate
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [certificate_file, certificate_password]
+              properties:
+                certificate_file:
+                  type: string
+                  format: binary
+                  description: Arquivo .pfx ou .p12 com no máximo 5 MB
+                certificate_password:
+                  type: string
+                  format: password
+                  minLength: 1
+                  description: Senha do certificado A1 (criptografada em repouso, nunca retornada)
+      responses:
+        "200":
+          description: Certificado A1 validado via PKCS#12 e salvo criptografado em repouso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FiscalUnitConfigResponse"
+        "401":
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Acesso restrito a donos (OWNER)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Certificado inválido, corrompido, expirado, maior que 5 MB ou senha incorreta (FISCAL_INVALID_CERTIFICATE)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/units/{unit_id}/fiscal/config/environment:
+    post:
+      tags: [Fiscal]
+      summary: Alterna o ambiente fiscal entre HOMOLOGATION e PRODUCTION (somente OWNER com confirmação explícita)
+      operationId: updateFiscalEnvironment
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FiscalEnvironmentUpdateRequest"
+      responses:
+        "200":
+          description: Ambiente fiscal atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FiscalUnitConfigResponse"
+        "401":
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Acesso restrito a donos (OWNER)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Configuração fiscal incompleta (FISCAL_CONFIG_INCOMPLETE) ou provedor 'fake' bloqueado para PRODUCTION em APP_ENV=production
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Confirmação explícita obrigatória (FISCAL_PRODUCTION_CONFIRMATION_REQUIRED) ou certificado expirado (FISCAL_INVALID_CERTIFICATE)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/units/{unit_id}/fiscal/documents:
+    get:
+      tags: [Fiscal]
+      summary: Lista notas fiscais da unidade (requer módulo fiscal ligado)
+      operationId: listFiscalDocuments
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/FiscalDocumentStatus"
+        - name: doc_type
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/FiscalDocumentType"
+        - name: work_order_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Busca por número da nota, número da OS, placa ou nome do cliente
+        - $ref: "#/components/parameters/PageQuery"
+        - $ref: "#/components/parameters/PageSizeQuery"
+      responses:
+        "200":
+          description: Lista paginada de notas fiscais
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedFiscalDocumentsResponse"
+        "401":
+          description: Não autenticado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Módulo fiscal desligado (MODULE_DISABLED) ou sem acesso à unidade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/units/{unit_id}/fiscal/documents/{id}:
+    get:
+      tags: [Fiscal]
+      summary: Obtém detalhe da nota fiscal com snapshot dos itens e histórico de tentativas
+      operationId: getFiscalDocument
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Detalhe da nota fiscal e histórico de tentativas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FiscalDocumentDetailResponse"
+        "403":
+          description: Módulo fiscal desligado (MODULE_DISABLED) ou sem acesso à unidade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Nota fiscal não encontrada (FISCAL_DOCUMENT_NOT_FOUND)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/units/{unit_id}/fiscal/work-orders/{work_order_id}/emit:
+    post:
+      tags: [Fiscal]
+      summary: Emite manualmente uma nota fiscal (NFS-e, NFC-e ou NF-e) a partir de uma OS de forma idempotente
+      description: >
+        Separa automaticamente itens SERVICE (para NFSE) e PRODUCT (para NFCE/NFE).
+        Idempotente por (unit_id, work_order_id, doc_type) enquanto houver nota ativa (status diferente de CANCELED).
+        Bloqueia OS em DRAFT ou CANCELED. Falhas do provedor não alteram OS, estoque ou caixa.
+      operationId: emitFiscalDocument
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+        - name: work_order_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 120
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FiscalEmitRequest"
+      responses:
+        "200":
+          description: Retorno idempotente de nota já emitida ou em andamento para esta OS e tipo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FiscalDocumentDetailResponse"
+        "201":
+          description: Nova nota fiscal criada/enviada (AUTORIZADA, PROCESSANDO ou REJEITADA/ERROR conforme resposta do provedor)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FiscalDocumentDetailResponse"
+        "403":
+          description: Módulo fiscal desligado (MODULE_DISABLED) ou sem acesso à unidade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Ordem de serviço não encontrada na unidade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: >
+            Configuração incompleta (FISCAL_CONFIG_INCOMPLETE), tipo de nota desabilitado (FISCAL_TYPE_DISABLED)
+            ou OS inelegível (FISCAL_WORK_ORDER_NOT_ELIGIBLE — DRAFT/CANCELED)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: >
+            Sem itens elegíveis para o tipo escolhido (FISCAL_NO_ELIGIBLE_ITEMS), dados fiscais ausentes em item
+            (FISCAL_ITEM_MISSING_TAX_DATA) ou destinatário incompleto para NF-e (FISCAL_RECIPIENT_INCOMPLETE)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/units/{unit_id}/fiscal/documents/{id}/retry:
+    post:
+      tags: [Fiscal]
+      summary: Reenvia uma nota fiscal rejeitada ou com erro (REJECTED ou ERROR)
+      operationId: retryFiscalDocument
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FiscalEmitRequest"
+      responses:
+        "200":
+          description: Tentativa de reenvio processada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FiscalDocumentDetailResponse"
+        "403":
+          description: Módulo fiscal desligado (MODULE_DISABLED) ou sem acesso à unidade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Nota fiscal não encontrada (FISCAL_DOCUMENT_NOT_FOUND)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Nota não pode ser reenviada neste status (FISCAL_DOCUMENT_NOT_RETRYABLE)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/units/{unit_id}/fiscal/documents/{id}/refresh-status:
+    post:
+      tags: [Fiscal]
+      summary: Consulta status atualizado no provedor fiscal (polling para notas em PROCESSING)
+      operationId: refreshFiscalDocumentStatus
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Status atualizado e XML/PDF persistidos caso autorizada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FiscalDocumentDetailResponse"
+        "403":
+          description: Módulo fiscal desligado (MODULE_DISABLED) ou sem acesso à unidade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Nota fiscal não encontrada (FISCAL_DOCUMENT_NOT_FOUND)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/units/{unit_id}/fiscal/documents/{id}/cancel:
+    post:
+      tags: [Fiscal]
+      summary: Cancela nota fiscal autorizada com motivo obrigatório (estrito a OWNER)
+      operationId: cancelFiscalDocument
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FiscalCancelRequest"
+      responses:
+        "200":
+          description: Nota fiscal cancelada com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FiscalDocumentDetailResponse"
+        "403":
+          description: Módulo fiscal desligado (MODULE_DISABLED) ou acesso restrito a donos (OWNER)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Nota fiscal não encontrada (FISCAL_DOCUMENT_NOT_FOUND)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Somente notas AUTHORIZED podem ser canceladas (FISCAL_DOCUMENT_CANNOT_CANCEL)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Motivo do cancelamento com menos de 15 caracteres
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/units/{unit_id}/fiscal/documents/{id}/xml:
+    get:
+      tags: [Fiscal]
+      summary: Faz download do arquivo XML da nota fiscal autorizada/cancelada
+      operationId: downloadFiscalDocumentXml
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Arquivo XML fiscal
+          content:
+            application/xml:
+              schema:
+                type: string
+                format: binary
+        "403":
+          description: Módulo fiscal desligado (MODULE_DISABLED) ou sem acesso à unidade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Nota ou XML não disponível (FISCAL_DOCUMENT_NOT_FOUND / FISCAL_FILE_NOT_AVAILABLE)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/units/{unit_id}/fiscal/documents/{id}/pdf:
+    get:
+      tags: [Fiscal]
+      summary: Faz download do PDF/DANFE da nota fiscal
+      operationId: downloadFiscalDocumentPdf
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/UnitIdPath"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Documento PDF fiscal (DANFE / DANFSE)
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "403":
+          description: Módulo fiscal desligado (MODULE_DISABLED) ou sem acesso à unidade
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Nota ou PDF não disponível (FISCAL_DOCUMENT_NOT_FOUND / FISCAL_FILE_NOT_AVAILABLE)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    UnitIdPath:
+      name: unit_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    UserIdPath:
+      name: user_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ClientIdPath:
+      name: client_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    VehicleIdPath:
+      name: vehicle_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ProductIdPath:
+      name: product_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    SupplierIdPath:
+      name: supplier_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PageQuery:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSizeQuery:
+      name: page_size
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
+  schemas:
+    UserRole:
+      type: string
+      enum: [OWNER, EMPLOYEE]
+
+    VehicleType:
+      type: string
+      enum: [CAR, MOTORCYCLE, TRUCK_BUS, TRACTOR_AGRI]
+
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+
+    ErrorResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: MODULE_HAS_ACTIVE_DEPENDENTS
+        message:
+          type: string
+          example: Não é possível desligar este módulo porque há outros módulos ativos que dependem dele.
+        field_errors:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/FieldError"
+
+    HealthResponse:
+      type: object
+      required: [status, database]
+      properties:
+        status:
+          type: string
+          example: ok
+        database:
+          type: string
+          example: connected
+
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          minLength: 2
+          maxLength: 60
+        password:
+          type: string
+          minLength: 4
+          maxLength: 128
+
+    RefreshRequest:
+      type: object
+      required: [refresh_token]
+      properties:
+        refresh_token:
+          type: string
+          minLength: 16
+
+    LogoutRequest:
+      type: object
+      required: [refresh_token]
+      properties:
+        refresh_token:
+          type: string
+          minLength: 16
+
+    UserProfile:
+      type: object
+      required: [id, username, full_name, role, is_active]
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        full_name:
+          type: string
+        role:
+          $ref: "#/components/schemas/UserRole"
+        unit_id:
+          type: string
+          format: uuid
+          nullable: true
+
+        is_active:
+          type: boolean
+
+    TokenResponse:
+      type: object
+      required: [access_token, refresh_token, token_type, expires_in, user]
+      properties:
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        token_type:
+          type: string
+          example: bearer
+        expires_in:
+          type: integer
+          description: Segundos até expiração do access_token
+        user:
+          $ref: "#/components/schemas/UserProfile"
+
+    UnitResponse:
+      type: object
+      required: [id, slug, name, is_active]
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+          enum: [borracharia, mecanica_motos]
+        name:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        is_active:
+          type: boolean
+
+    UnitModuleResponse:
+      type: object
+      required:
+        - module_code
+        - name
+        - description
+        - phase
+        - is_enabled
+        - depends_on
+        - active_dependents
+        - owner_only
+      properties:
+        module_code:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        phase:
+          type: integer
+        is_enabled:
+          type: boolean
+        depends_on:
+          type: array
+          items:
+            type: string
+        active_dependents:
+          type: array
+          items:
+            type: string
+          description: Lista de módulos ativos nesta unidade que dependem deste módulo
+        owner_only:
+          type: boolean
+
+    UnitModuleUpdateRequest:
+      type: object
+      required: [is_enabled]
+      properties:
+        is_enabled:
+          type: boolean
+
+    UserResponse:
+      type: object
+      required: [id, username, full_name, role, is_active, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        full_name:
+          type: string
+        role:
+          $ref: "#/components/schemas/UserRole"
+        unit_id:
+          type: string
+          format: uuid
+          nullable: true
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    UserCreateRequest:
+      type: object
+      required: [username, full_name, password, role]
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 60
+        full_name:
+          type: string
+          minLength: 2
+          maxLength: 150
+        password:
+          type: string
+          minLength: 6
+          maxLength: 128
+        role:
+          $ref: "#/components/schemas/UserRole"
+        unit_id:
+          type: string
+          format: uuid
+          nullable: true
+        is_active:
+          type: boolean
+          default: true
+
+    UserUpdateRequest:
+      type: object
+      properties:
+        full_name:
+          type: string
+          minLength: 2
+          maxLength: 150
+        password:
+          type: string
+          minLength: 6
+          maxLength: 128
+        role:
+          $ref: "#/components/schemas/UserRole"
+        unit_id:
+          type: string
+          format: uuid
+          nullable: true
+        is_active:
+          type: boolean
+
+    ClientResponse:
+      type: object
+      required: [id, full_name, phone, is_active, vehicles_count, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        full_name:
+          type: string
+        nickname:
+          type: string
+          nullable: true
+        phone:
+          type: string
+        cpf_cnpj:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        credit_limit:
+          type: string
+          nullable: true
+          description: String decimal "0.00". Omitido ou nulo para EMPLOYEE se restrito na regra financeira.
+        is_active:
+          type: boolean
+        vehicles_count:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+
+    ClientDetailResponse:
+      allOf:
+        - $ref: "#/components/schemas/ClientResponse"
+        - type: object
+          required: [vehicles]
+          properties:
+            vehicles:
+              type: array
+              items:
+                $ref: "#/components/schemas/VehicleResponse"
+
+    ClientCreateRequest:
+      type: object
+      required: [full_name, phone]
+      properties:
+        full_name:
+          type: string
+          minLength: 2
+          maxLength: 150
+        nickname:
+          type: string
+          maxLength: 100
+          nullable: true
+        phone:
+          type: string
+          minLength: 8
+          maxLength: 30
+        cpf_cnpj:
+          type: string
+          maxLength: 20
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        credit_limit:
+          type: string
+          pattern: "^\\d+(\\.\\d{1,2})?$"
+          description: Somente OWNER pode definir valor maior que "0.00"
+
+    ClientUpdateRequest:
+      type: object
+      properties:
+        full_name:
+          type: string
+          minLength: 2
+          maxLength: 150
+        nickname:
+          type: string
+          maxLength: 100
+          nullable: true
+        phone:
+          type: string
+          minLength: 8
+          maxLength: 30
+        cpf_cnpj:
+          type: string
+          maxLength: 20
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        credit_limit:
+          type: string
+          pattern: "^\\d+(\\.\\d{1,2})?$"
+          description: Somente OWNER pode alterar
+        is_active:
+          type: boolean
+
+    PaginatedClientsResponse:
+      type: object
+      required: [items, total, page, page_size]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ClientResponse"
+        total:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+
+    VehicleResponse:
+      type: object
+      required: [id, client_id, client_name, license_plate, vehicle_type, brand, model, is_active, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        client_id:
+          type: string
+          format: uuid
+        client_name:
+          type: string
+        license_plate:
+          type: string
+        vehicle_type:
+          $ref: "#/components/schemas/VehicleType"
+        brand:
+          type: string
+        model:
+          type: string
+        year:
+          type: integer
+          nullable: true
+        color:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    VehicleCreateRequest:
+      type: object
+      required: [client_id, license_plate, vehicle_type, brand, model]
+      properties:
+        client_id:
+          type: string
+          format: uuid
+        license_plate:
+          type: string
+          minLength: 7
+          maxLength: 10
+        vehicle_type:
+          $ref: "#/components/schemas/VehicleType"
+        brand:
+          type: string
+          minLength: 1
+          maxLength: 80
+        model:
+          type: string
+          minLength: 1
+          maxLength: 100
+        year:
+          type: integer
+          minimum: 1930
+          maximum: 2100
+          nullable: true
+        color:
+          type: string
+          maxLength: 40
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+
+    VehicleUpdateRequest:
+      type: object
+      properties:
+        client_id:
+          type: string
+          format: uuid
+        license_plate:
+          type: string
+          minLength: 7
+          maxLength: 10
+        vehicle_type:
+          $ref: "#/components/schemas/VehicleType"
+        brand:
+          type: string
+          minLength: 1
+          maxLength: 80
+        model:
+          type: string
+          minLength: 1
+          maxLength: 100
+        year:
+          type: integer
+          minimum: 1930
+          maximum: 2100
+          nullable: true
+        color:
+          type: string
+          maxLength: 40
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        is_active:
+          type: boolean
+
+    PaginatedVehiclesResponse:
+      type: object
+      required: [items, total, page, page_size]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/VehicleResponse"
+        total:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+
+    PaymentMethodResponse:
+      type: object
+      required: [id, code, name, is_active]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        is_active:
+          type: boolean
+
+    PaymentMethodCreateRequest:
+      type: object
+      required: [code, name]
+      properties:
+        code:
+          type: string
+          minLength: 2
+          maxLength: 40
+          pattern: "^[a-z0-9_]+$"
+        name:
+          type: string
+          minLength: 2
+          maxLength: 80
+
+    ProductCategory:
+      type: string
+      enum: [TIRE, PART, ACCESSORY, FLUID, OTHER]
+
+    TireCondition:
+      type: string
+      enum: [NEW, USED]
+
+    StockMovementType:
+      type: string
+      enum: [PURCHASE_ENTRY, MANUAL_ADJUSTMENT, WORK_ORDER_OUT, WORK_ORDER_REVERSAL]
+
+    SupplierResponse:
+      type: object
+      required: [id, unit_id, name, is_active, created_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        unit_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        cpf_cnpj:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    SupplierCreateRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 150
+        phone:
+          type: string
+          maxLength: 30
+          nullable: true
+        cpf_cnpj:
+          type: string
+          maxLength: 20
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+
+    SupplierUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 150
+        phone:
+          type: string
+          maxLength: 30
+          nullable: true
+        cpf_cnpj:
+          type: string
+          maxLength: 20
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        is_active:
+          type: boolean
+
+    ProductEmployeeResponse:
+      type: object
+      required:
+        - id
+        - unit_id
+        - name
+        - category
+        - is_tire
+        - sale_price
+        - stock_quantity
+        - min_stock_quantity
+        - is_low_stock
+        - unit_measure
+        - is_active
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        unit_id:
+          type: string
+          format: uuid
+        sku:
+          type: string
+          nullable: true
+        name:
+          type: string
+        category:
+          $ref: "#/components/schemas/ProductCategory"
+        is_tire:
+          type: boolean
+        tire_measure:
+          type: string
+          nullable: true
+        tire_brand:
+          type: string
+          nullable: true
+        tire_model:
+          type: string
+          nullable: true
+        tire_condition:
+          allOf:
+            - $ref: "#/components/schemas/TireCondition"
+          nullable: true
+        sale_price:
+          type: string
+          description: String decimal com 2 casas ("150.00")
+        stock_quantity:
+          type: integer
+        min_stock_quantity:
+          type: integer
+        is_low_stock:
+          type: boolean
+        supplier_id:
+          type: string
+          format: uuid
+          nullable: true
+        supplier_name:
+          type: string
+          nullable: true
+        location:
+          type: string
+          nullable: true
+        unit_measure:
+          type: string
+        ncm:
+          type: string
+          nullable: true
+        cfop:
+          type: string
+          nullable: true
+        cest:
+          type: string
+          nullable: true
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    ProductOwnerResponse:
+      allOf:
+        - $ref: "#/components/schemas/ProductEmployeeResponse"
+        - type: object
+          required: [cost_price, margin_amount, margin_percent]
+          properties:
+            cost_price:
+              type: string
+              description: Custo unitário ("95.00"); omitido para EMPLOYEE
+            margin_amount:
+              type: string
+              description: "Lucro unitário em R$ (sale_price - cost_price)"
+            margin_percent:
+              type: string
+              description: "Margem percentual sobre venda: ((sale_price - cost_price) / sale_price) * 100 (0.00 se sale_price == 0)"
+
+    ProductResponse:
+      oneOf:
+        - $ref: "#/components/schemas/ProductOwnerResponse"
+        - $ref: "#/components/schemas/ProductEmployeeResponse"
+
+    ProductCreateRequest:
+      type: object
+      required: [name, category, sale_price]
+      properties:
+        sku:
+          type: string
+          maxLength: 60
+          nullable: true
+        name:
+          type: string
+          minLength: 2
+          maxLength: 150
+        category:
+          $ref: "#/components/schemas/ProductCategory"
+        is_tire:
+          type: boolean
+          default: false
+        tire_measure:
+          type: string
+          maxLength: 40
+          nullable: true
+        tire_brand:
+          type: string
+          maxLength: 80
+          nullable: true
+        tire_model:
+          type: string
+          maxLength: 80
+          nullable: true
+        tire_condition:
+          allOf:
+            - $ref: "#/components/schemas/TireCondition"
+          nullable: true
+        cost_price:
+          type: string
+          pattern: "^\\d+(\\.\\d{1,2})?$"
+          default: "0.00"
+        sale_price:
+          type: string
+          pattern: "^\\d+(\\.\\d{1,2})?$"
+        initial_stock:
+          type: integer
+          minimum: 0
+          default: 0
+        min_stock_quantity:
+          type: integer
+          minimum: 0
+          default: 0
+        supplier_id:
+          type: string
+          format: uuid
+          nullable: true
+        location:
+          type: string
+          maxLength: 80
+          nullable: true
+        unit_measure:
+          type: string
+          maxLength: 10
+          default: UN
+        ncm:
+          type: string
+          maxLength: 10
+          nullable: true
+        cfop:
+          type: string
+          maxLength: 10
+          nullable: true
+        cest:
+          type: string
+          maxLength: 10
+          nullable: true
+
+    ProductUpdateRequest:
+      type: object
+      properties:
+        sku:
+          type: string
+          maxLength: 60
+          nullable: true
+        name:
+          type: string
+          minLength: 2
+          maxLength: 150
+        category:
+          $ref: "#/components/schemas/ProductCategory"
+        is_tire:
+          type: boolean
+        tire_measure:
+          type: string
+          maxLength: 40
+          nullable: true
+        tire_brand:
+          type: string
+          maxLength: 80
+          nullable: true
+        tire_model:
+          type: string
+          maxLength: 80
+          nullable: true
+        tire_condition:
+          allOf:
+            - $ref: "#/components/schemas/TireCondition"
+          nullable: true
+        cost_price:
+          type: string
+          pattern: "^\\d+(\\.\\d{1,2})?$"
+        sale_price:
+          type: string
+          pattern: "^\\d+(\\.\\d{1,2})?$"
+        min_stock_quantity:
+          type: integer
+          minimum: 0
+        supplier_id:
+          type: string
+          format: uuid
+          nullable: true
+        location:
+          type: string
+          maxLength: 80
+          nullable: true
+        unit_measure:
+          type: string
+          maxLength: 10
+        ncm:
+          type: string
+          maxLength: 10
+          nullable: true
+        cfop:
+          type: string
+          maxLength: 10
+          nullable: true
+        cest:
+          type: string
+          maxLength: 10
+          nullable: true
+        is_active:
+          type: boolean
+
+    PaginatedProductsResponse:
+      type: object
+      required: [items, total, page, page_size]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductResponse"
+        total:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+
+    PurchaseEntryRequest:
+      type: object
+      required: [product_id, quantity, unit_cost]
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+        unit_cost:
+          type: string
+          pattern: "^\\d+(\\.\\d{1,2})?$"
+        update_product_cost:
+          type: boolean
+          default: true
+        supplier_id:
+          type: string
+          format: uuid
+          nullable: true
+        invoice_number:
+          type: string
+          maxLength: 60
+          nullable: true
+        notes:
+          type: string
+          maxLength: 255
+          nullable: true
+
+    StockAdjustmentRequest:
+      type: object
+      required: [product_id, reason]
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        quantity_delta:
+          type: integer
+          nullable: true
+          description: Variação direta (ex. +2 ou -1). Informar quantity_delta OU new_quantity.
+        new_quantity:
+          type: integer
+          minimum: 0
+          nullable: true
+          description: Novo saldo absoluto (>= 0). Informar new_quantity OU quantity_delta.
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 255
+
+    StockMovementEmployeeResponse:
+      type: object
+      required:
+        - id
+        - unit_id
+        - product_id
+        - product_name
+        - movement_type
+        - quantity_delta
+        - previous_quantity
+        - new_quantity
+        - reason
+        - created_by_name
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        unit_id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        product_name:
+          type: string
+        movement_type:
+          $ref: "#/components/schemas/StockMovementType"
+        quantity_delta:
+          type: integer
+        previous_quantity:
+          type: integer
+        new_quantity:
+          type: integer
+        supplier_id:
+          type: string
+          format: uuid
+          nullable: true
+        supplier_name:
+          type: string
+          nullable: true
+        invoice_number:
+          type: string
+          nullable: true
+        reason:
+          type: string
+        reference_type:
+          type: string
+          nullable: true
+        reference_id:
+          type: string
+          nullable: true
+        created_by_name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    StockMovementOwnerResponse:
+      allOf:
+        - $ref: "#/components/schemas/StockMovementEmployeeResponse"
+        - type: object
+          properties:
+            unit_cost:
+              type: string
+              nullable: true
+              description: Custo unitário registrado na movimentação (omitido para EMPLOYEE)
+
+    StockMovementResponse:
+      oneOf:
+        - $ref: "#/components/schemas/StockMovementOwnerResponse"
+        - $ref: "#/components/schemas/StockMovementEmployeeResponse"
+
+    PaginatedStockMovementsResponse:
+      type: object
+      required: [items, total, page, page_size]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/StockMovementResponse"
+        total:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+
+    InventoryAlertsResponse:
+      type: object
+      required: [low_stock_count, out_of_stock_count, items]
+      properties:
+        low_stock_count:
+          type: integer
+        out_of_stock_count:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductResponse"
+
+    WorkOrderStatus:
+      type: string
+      enum:
+        - DRAFT
+        - OPEN
+        - IN_PROGRESS
+        - WAITING_PARTS
+        - COMPLETED
+        - CANCELED
+
+    WorkOrderItemType:
+      type: string
+      enum:
+        - SERVICE
+        - PRODUCT
+
+    QuoteStatus:
+      type: string
+      enum:
+        - DRAFT
+        - OPEN
+        - APPROVED
+        - REJECTED
+        - CONVERTED
+
+    FuelLevel:
+      type: string
+      enum:
+        - EMPTY
+        - ONE_QUARTER
+        - HALF
+        - THREE_QUARTERS
+        - FULL
+
+    WhatsAppMessageType:
+      type: string
+      enum:
+        - QUOTE_SEND
+        - WORK_ORDER_STATUS
+        - WORK_ORDER_READY
+
+    WorkOrderChecklistResponse:
+      type: object
+      required:
+        - id
+        - work_order_id
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        work_order_id:
+          type: string
+          format: uuid
+        fuel_level:
+          $ref: '#/components/schemas/FuelLevel'
+        odometer:
+          type: integer
+        notes:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+
+    WorkOrderChecklistSaveRequest:
+      type: object
+      properties:
+        fuel_level:
+          $ref: '#/components/schemas/FuelLevel'
+        odometer:
+          type: integer
+          minimum: 0
+        notes:
+          type: string
+
+    WorkOrderItemEmployeeResponse:
+      type: object
+      required:
+        - id
+        - work_order_id
+        - item_type
+        - name
+        - quantity
+        - unit_price
+        - total_price
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        work_order_id:
+          type: string
+          format: uuid
+        item_type:
+          $ref: '#/components/schemas/WorkOrderItemType'
+        product_id:
+          type: string
+          format: uuid
+          nullable: true
+        service_code:
+          type: string
+          maxLength: 20
+          nullable: true
+        name:
+          type: string
+        quantity:
+          type: integer
+        unit_price:
+          type: string
+        total_price:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    WorkOrderItemOwnerResponse:
+      allOf:
+        - $ref: '#/components/schemas/WorkOrderItemEmployeeResponse'
+        - type: object
+          properties:
+            cost_price:
+              type: string
+              nullable: true
+
+    WorkOrderItemResponse:
+      oneOf:
+        - $ref: '#/components/schemas/WorkOrderItemOwnerResponse'
+        - $ref: '#/components/schemas/WorkOrderItemEmployeeResponse'
+
+    WorkOrderEmployeeResponse:
+      type: object
+      required:
+        - id
+        - unit_id
+        - number
+        - client_id
+        - client_name
+        - vehicle_id
+        - vehicle_plate
+        - status
+        - description
+        - subtotal_services
+        - subtotal_products
+        - discount
+        - total_amount
+        - opened_at
+        - created_by
+        - created_at
+        - items
+      properties:
+        id:
+          type: string
+          format: uuid
+        unit_id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+        client_id:
+          type: string
+          format: uuid
+        client_name:
+          type: string
+        client_phone:
+          type: string
+          nullable: true
+        vehicle_id:
+          type: string
+          format: uuid
+        vehicle_plate:
+          type: string
+        vehicle_model:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/WorkOrderStatus'
+        description:
+          type: string
+        internal_notes:
+          type: string
+          nullable: true
+        subtotal_services:
+          type: string
+        subtotal_products:
+          type: string
+        discount:
+          type: string
+        total_amount:
+          type: string
+        opened_at:
+          type: string
+          format: date-time
+        completed_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_by:
+          type: string
+          format: uuid
+        assigned_to:
+          type: string
+          format: uuid
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkOrderItemEmployeeResponse'
+        checklist:
+          $ref: '#/components/schemas/WorkOrderChecklistResponse'
+
+    WorkOrderOwnerResponse:
+      allOf:
+        - $ref: '#/components/schemas/WorkOrderEmployeeResponse'
+        - type: object
+          properties:
+            total_cost:
+              type: string
+            total_profit:
+              type: string
+            margin_percent:
+              type: string
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/WorkOrderItemOwnerResponse'
+
+    WorkOrderResponse:
+      oneOf:
+        - $ref: '#/components/schemas/WorkOrderOwnerResponse'
+        - $ref: '#/components/schemas/WorkOrderEmployeeResponse'
+
+    WorkOrderCreateRequest:
+      type: object
+      required:
+        - client_id
+        - vehicle_id
+        - description
+      properties:
+        client_id:
+          type: string
+          format: uuid
+        vehicle_id:
+          type: string
+          format: uuid
+        description:
+          type: string
+          minLength: 2
+          maxLength: 1000
+        internal_notes:
+          type: string
+          nullable: true
+        assigned_to:
+          type: string
+          format: uuid
+          nullable: true
+
+    WorkOrderUpdateRequest:
+      type: object
+      properties:
+        description:
+          type: string
+          minLength: 2
+          maxLength: 1000
+        internal_notes:
+          type: string
+          nullable: true
+        assigned_to:
+          type: string
+          format: uuid
+          nullable: true
+        discount:
+          type: string
+          pattern: ^\d+(\.\d{1,2})?$
+
+    WorkOrderStatusUpdateRequest:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          $ref: '#/components/schemas/WorkOrderStatus'
+        cancellation_reason:
+          type: string
+          nullable: true
+
+    WorkOrderItemCreateRequest:
+      type: object
+      required:
+        - item_type
+        - name
+        - quantity
+        - unit_price
+      properties:
+        item_type:
+          $ref: '#/components/schemas/WorkOrderItemType'
+        product_id:
+          type: string
+          format: uuid
+          nullable: true
+        service_code:
+          type: string
+          maxLength: 20
+          nullable: true
+        name:
+          type: string
+          minLength: 2
+          maxLength: 150
+        quantity:
+          type: integer
+          minimum: 1
+        unit_price:
+          type: string
+          pattern: ^\d+(\.\d{1,2})?$
+
+    PaginatedWorkOrdersResponse:
+      type: object
+      required:
+        - items
+        - total
+        - page
+        - page_size
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkOrderResponse'
+        total:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+
+    QuoteItemResponse:
+      type: object
+      required:
+        - id
+        - quote_id
+        - item_type
+        - name
+        - quantity
+        - unit_price
+        - total_price
+      properties:
+        id:
+          type: string
+          format: uuid
+        quote_id:
+          type: string
+          format: uuid
+        item_type:
+          $ref: '#/components/schemas/WorkOrderItemType'
+        product_id:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+        quantity:
+          type: integer
+        unit_price:
+          type: string
+        total_price:
+          type: string
+
+    QuoteResponse:
+      type: object
+      required:
+        - id
+        - unit_id
+        - number
+        - client_id
+        - client_name
+        - vehicle_id
+        - vehicle_plate
+        - status
+        - description
+        - subtotal_services
+        - subtotal_products
+        - discount
+        - total_amount
+        - created_at
+        - items
+      properties:
+        id:
+          type: string
+          format: uuid
+        unit_id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+        client_id:
+          type: string
+          format: uuid
+        client_name:
+          type: string
+        client_phone:
+          type: string
+          nullable: true
+        vehicle_id:
+          type: string
+          format: uuid
+        vehicle_plate:
+          type: string
+        vehicle_model:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/QuoteStatus'
+        description:
+          type: string
+        subtotal_services:
+          type: string
+        subtotal_products:
+          type: string
+        discount:
+          type: string
+        total_amount:
+          type: string
+        valid_until:
+          type: string
+          format: date
+          nullable: true
+        converted_work_order_id:
+          type: string
+          format: uuid
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuoteItemResponse'
+
+    QuoteCreateRequest:
+      type: object
+      required:
+        - client_id
+        - vehicle_id
+        - description
+      properties:
+        client_id:
+          type: string
+          format: uuid
+        vehicle_id:
+          type: string
+          format: uuid
+        description:
+          type: string
+          minLength: 2
+          maxLength: 1000
+        valid_until:
+          type: string
+          format: date
+          nullable: true
+        discount:
+          type: string
+          pattern: ^\d+(\.\d{1,2})?$
+          default: '0.00'
+        items:
+          type: array
+          items:
+            type: object
+            required:
+              - item_type
+              - name
+              - quantity
+              - unit_price
+            properties:
+              item_type:
+                $ref: '#/components/schemas/WorkOrderItemType'
+              product_id:
+                type: string
+                format: uuid
+                nullable: true
+              name:
+                type: string
+              quantity:
+                type: integer
+                minimum: 1
+              unit_price:
+                type: string
+                pattern: ^\d+(\.\d{1,2})?$
+
+    QuoteUpdateRequest:
+      type: object
+      properties:
+        description:
+          type: string
+        status:
+          $ref: '#/components/schemas/QuoteStatus'
+        valid_until:
+          type: string
+          format: date
+          nullable: true
+        discount:
+          type: string
+          pattern: ^\d+(\.\d{1,2})?$
+
+    PaginatedQuotesResponse:
+      type: object
+      required:
+        - items
+        - total
+        - page
+        - page_size
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuoteResponse'
+        total:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+
+    WhatsAppGenerateRequest:
+      type: object
+      required:
+        - message_type
+        - reference_type
+        - reference_id
+      properties:
+        message_type:
+          $ref: '#/components/schemas/WhatsAppMessageType'
+        reference_type:
+          type: string
+          enum:
+            - QUOTE
+            - WORK_ORDER
+        reference_id:
+          type: string
+          format: uuid
+
+    WhatsAppMessageResponse:
+      type: object
+      required:
+        - id
+        - unit_id
+        - client_id
+        - phone
+        - message_type
+        - reference_type
+        - reference_id
+        - content
+        - whatsapp_url
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        unit_id:
+          type: string
+          format: uuid
+        client_id:
+          type: string
+          format: uuid
+        phone:
+          type: string
+        message_type:
+          $ref: '#/components/schemas/WhatsAppMessageType'
+        reference_type:
+          type: string
+        reference_id:
+          type: string
+          format: uuid
+        content:
+          type: string
+        whatsapp_url:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    PaginatedWhatsAppMessagesResponse:
+      type: object
+      required:
+        - items
+        - total
+        - page
+        - page_size
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WhatsAppMessageResponse'
+        total:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+
+    CashRegisterStatus:
+      type: string
+      enum:
+        - OPEN
+        - CLOSED
+
+    CashMovementType:
+      type: string
+      enum:
+        - INFLOW
+        - OUTFLOW
+
+    OpenCashRegisterRequest:
+      type: object
+      required:
+        - initial_balance
+      properties:
+        initial_balance:
+          type: number
+          minimum: 0
+        notes:
+          type: string
+
+    CashMovementResponse:
+      type: object
+      required:
+        - id
+        - cash_register_id
+        - type
+        - amount
+        - payment_method
+        - category
+        - description
+        - user_id
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        cash_register_id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/CashMovementType'
+        amount:
+          type: number
+        payment_method:
+          type: string
+        category:
+          type: string
+        description:
+          type: string
+        reference_type:
+          type: string
+        reference_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+
+    CashRegisterResponse:
+      type: object
+      required:
+        - id
+        - unit_id
+        - user_id
+        - opened_at
+        - initial_balance
+        - current_balance
+        - total_inflows
+        - total_outflows
+        - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        unit_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        opened_at:
+          type: string
+          format: date-time
+        closed_at:
+          type: string
+          format: date-time
+        initial_balance:
+          type: number
+        current_balance:
+          type: number
+        total_inflows:
+          type: number
+        total_outflows:
+          type: number
+        status:
+          $ref: '#/components/schemas/CashRegisterStatus'
+        notes:
+          type: string
+        movements:
+          type: array
+          items:
+            $ref: '#/components/schemas/CashMovementResponse'
+
+    CreateCashMovementRequest:
+      type: object
+      required:
+        - type
+        - amount
+        - payment_method
+        - category
+      properties:
+        type:
+          $ref: '#/components/schemas/CashMovementType'
+        amount:
+          type: number
+          minimum: 0.01
+        payment_method:
+          type: string
+        category:
+          type: string
+        description:
+          type: string
+
+    CloseCashRegisterRequest:
+      type: object
+      required:
+        - counted_cash
+      properties:
+        counted_cash:
+          type: number
+          minimum: 0
+        counted_pix:
+          type: number
+        counted_cards:
+          type: number
+        notes:
+          type: string
+
+    CashRegisterCloseResponse:
+      type: object
+      required:
+        - cash_register
+        - expected_balance
+        - counted_cash
+        - difference
+        - status
+      properties:
+        cash_register:
+          $ref: '#/components/schemas/CashRegisterResponse'
+        expected_balance:
+          type: number
+        counted_cash:
+          type: number
+        difference:
+          type: number
+        status:
+          type: string
+          enum: [EXACT, SHORTAGE, SURPLUS]
+
+    PaginatedCashRegistersResponse:
+      type: object
+      required:
+        - items
+        - total
+        - page
+        - page_size
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CashRegisterResponse'
+        total:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+
+    ReceivableStatus:
+      type: string
+      enum:
+        - PENDING
+        - PARTIALLY_PAID
+        - PAID
+        - CANCELLED
+
+    CreateReceivableRequest:
+      type: object
+      required:
+        - client_id
+        - amount
+        - due_date
+      properties:
+        client_id:
+          type: string
+          format: uuid
+        amount:
+          type: number
+          minimum: 0.01
+        due_date:
+          type: string
+          format: date
+        description:
+          type: string
+        work_order_id:
+          type: string
+          format: uuid
+
+    ReceivablePaymentResponse:
+      type: object
+      required:
+        - id
+        - receivable_id
+        - amount
+        - payment_method
+        - user_id
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        receivable_id:
+          type: string
+          format: uuid
+        amount:
+          type: number
+        payment_method:
+          type: string
+        notes:
+          type: string
+        user_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+
+    ReceivableResponse:
+      type: object
+      required:
+        - id
+        - unit_id
+        - client_id
+        - client_name
+        - original_amount
+        - current_balance
+        - status
+        - due_date
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        unit_id:
+          type: string
+          format: uuid
+        client_id:
+          type: string
+          format: uuid
+        client_name:
+          type: string
+        original_amount:
+          type: number
+        current_balance:
+          type: number
+        status:
+          $ref: '#/components/schemas/ReceivableStatus'
+        due_date:
+          type: string
+          format: date
+        description:
+          type: string
+        work_order_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReceivablePaymentResponse'
+
+    CreateReceivablePaymentRequest:
+      type: object
+      required:
+        - amount
+        - payment_method
+      properties:
+        amount:
+          type: number
+          minimum: 0.01
+        payment_method:
+          type: string
+        notes:
+          type: string
+
+    PaginatedReceivablesResponse:
+      type: object
+      required:
+        - items
+        - total
+        - page
+        - page_size
+        - total_debt
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReceivableResponse'
+        total:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total_debt:
+          type: number
+
+    WorkOrderReceiptResponse:
+      type: object
+      required:
+        - work_order_id
+        - order_number
+        - unit_name
+        - client_name
+        - vehicle_plate
+        - vehicle_model
+        - items
+        - total_amount
+        - payment_method
+        - completed_at
+      properties:
+        work_order_id:
+          type: string
+          format: uuid
+        order_number:
+          type: string
+        unit_name:
+          type: string
+        unit_cnpj:
+          type: string
+        unit_phone:
+          type: string
+        client_name:
+          type: string
+        client_phone:
+          type: string
+        vehicle_plate:
+          type: string
+        vehicle_model:
+          type: string
+        items:
+          type: array
+          items:
+            type: object
+            required:
+              - name
+              - quantity
+              - unit_price
+              - total_price
+            properties:
+              name:
+                type: string
+              quantity:
+                type: number
+              unit_price:
+                type: number
+              total_price:
+                type: number
+        total_amount:
+          type: number
+        payment_method:
+          type: string
+        completed_at:
+          type: string
+          format: date-time
+        receipt_url:
+          type: string
+
+    ReceivablePaymentReceiptResponse:
+      type: object
+      required:
+        - payment_id
+        - receivable_id
+        - unit_name
+        - client_name
+        - amount_paid
+        - remaining_balance
+        - payment_method
+        - paid_at
+      properties:
+        payment_id:
+          type: string
+          format: uuid
+        receivable_id:
+          type: string
+          format: uuid
+        unit_name:
+          type: string
+        client_name:
+          type: string
+        amount_paid:
+          type: number
+        remaining_balance:
+          type: number
+        payment_method:
+          type: string
+        paid_at:
+          type: string
+          format: date-time
+
+    CashSummaryReportResponse:
+      type: object
+      required:
+        - total_inflows
+        - total_outflows
+        - net_balance
+        - by_payment_method
+        - by_category
+      properties:
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        total_inflows:
+          type: number
+        total_outflows:
+          type: number
+        net_balance:
+          type: number
+        by_payment_method:
+          type: object
+          additionalProperties:
+            type: number
+        by_category:
+          type: object
+          additionalProperties:
+            type: number
+
+    DreReportResponse:
+      type: object
+      required:
+        - gross_revenue
+        - parts_cost
+        - gross_margin
+        - gross_margin_percent
+        - operating_expenses
+        - net_profit
+        - net_margin_percent
+      properties:
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        gross_revenue:
+          type: number
+        parts_cost:
+          type: number
+        gross_margin:
+          type: number
+        gross_margin_percent:
+          type: number
+        operating_expenses:
+          type: number
+        net_profit:
+          type: number
+        net_margin_percent:
+          type: number
+
+    ReceivablesReportResponse:
+      type: object
+      required:
+        - total_receivable
+        - overdue_amount
+        - overdue_count
+        - clients_summary
+      properties:
+        total_receivable:
+          type: number
+        overdue_amount:
+          type: number
+        overdue_count:
+          type: integer
+        clients_summary:
+          type: array
+          items:
+            type: object
+            required:
+              - client_id
+              - client_name
+              - total_debt
+              - overdue_debt
+              - oldest_due_date
+            properties:
+              client_id:
+                type: string
+                format: uuid
+              client_name:
+                type: string
+              total_debt:
+                type: number
+              overdue_debt:
+                type: number
+              oldest_due_date:
+                type: string
+                format: date
+
+    ScheduleStatus:
+      type: string
+      enum: [SCHEDULED, CONFIRMED, IN_ATTENDANCE, COMPLETED, CANCELED, NO_SHOW]
+
+    ScheduleCreateRequest:
+      type: object
+      required:
+        - client_id
+        - scheduled_date
+        - scheduled_time
+        - service_description
+      properties:
+        client_id:
+          type: string
+          format: uuid
+        vehicle_id:
+          type: string
+          format: uuid
+          nullable: true
+        scheduled_date:
+          type: string
+          format: date
+        scheduled_time:
+          type: string
+          example: "09:00"
+        estimated_duration_minutes:
+          type: integer
+          default: 30
+        service_description:
+          type: string
+        notes:
+          type: string
+          nullable: true
+
+    ScheduleUpdateRequest:
+      type: object
+      properties:
+        scheduled_date:
+          type: string
+          format: date
+        scheduled_time:
+          type: string
+          example: "09:00"
+        estimated_duration_minutes:
+          type: integer
+        service_description:
+          type: string
+        notes:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/ScheduleStatus'
+
+    ScheduleResponse:
+      type: object
+      required:
+        - id
+        - unit_id
+        - client_id
+        - client_name
+        - scheduled_date
+        - scheduled_time
+        - estimated_duration_minutes
+        - service_description
+        - status
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        unit_id:
+          type: string
+          format: uuid
+        client_id:
+          type: string
+          format: uuid
+        client_name:
+          type: string
+        client_phone:
+          type: string
+          nullable: true
+        vehicle_id:
+          type: string
+          format: uuid
+          nullable: true
+        vehicle_plate:
+          type: string
+          nullable: true
+        vehicle_model:
+          type: string
+          nullable: true
+        scheduled_date:
+          type: string
+          format: date
+        scheduled_time:
+          type: string
+        estimated_duration_minutes:
+          type: integer
+        service_description:
+          type: string
+        notes:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/ScheduleStatus'
+        work_order_id:
+          type: string
+          format: uuid
+          nullable: true
+        work_order_number:
+          type: integer
+          nullable: true
+        created_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ScheduleListResponse:
+      type: object
+      required:
+        - items
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScheduleResponse'
+        total:
+          type: integer
+
+    ScheduleConvertToWorkOrderResponse:
+      type: object
+      required:
+        - schedule_id
+        - work_order_id
+        - work_order_number
+        - message
+      properties:
+        schedule_id:
+          type: string
+          format: uuid
+        work_order_id:
+          type: string
+          format: uuid
+        work_order_number:
+          type: integer
+        message:
+          type: string
+
+    ScheduleWhatsAppMessageResponse:
+      type: object
+      required:
+        - schedule_id
+        - phone
+        - content
+        - whatsapp_url
+      properties:
+        schedule_id:
+          type: string
+          format: uuid
+        phone:
+          type: string
+        content:
+          type: string
+        whatsapp_url:
+          type: string
+
+    FiscalTaxRegime:
+      type: string
+      enum: [SIMPLES_NACIONAL, SIMPLES_EXCESSO, LUCRO_PRESUMIDO, LUCRO_REAL, MEI]
+
+    FiscalEnvironment:
+      type: string
+      enum: [HOMOLOGATION, PRODUCTION]
+
+    FiscalDocumentType:
+      type: string
+      enum: [NFSE, NFCE, NFE]
+
+    FiscalDocumentStatus:
+      type: string
+      enum: [PENDING, PROCESSING, AUTHORIZED, REJECTED, CANCELED, ERROR]
+
+    FiscalAttemptOperation:
+      type: string
+      enum: [EMIT, RETRY, STATUS_CHECK, CANCEL]
+
+    FiscalAttemptStatus:
+      type: string
+      enum: [SUCCESS, PROCESSING, REJECTED, ERROR]
+
+    FiscalIeIndicator:
+      type: string
+      enum: ["1", "2", "9"]
+      description: "1=Contribuinte ICMS, 2=Contribuinte isento de IE, 9=Não contribuinte"
+
+    FiscalSimulationMode:
+      type: string
+      enum: [AUTHORIZE, REJECT, ASYNC_DELAY]
+      description: Usado apenas quando FISCAL_PROVIDER=fake
+
+    FiscalUnitConfigResponse:
+      type: object
+      required:
+        - unit_id
+        - environment
+        - provider_name
+        - has_provider_credentials
+        - has_csc
+        - has_certificate
+        - has_certificate_password
+        - nfse_enabled
+        - nfse_series
+        - nfse_next_number
+        - nfce_enabled
+        - nfce_series
+        - nfce_next_number
+        - nfe_enabled
+        - nfe_series
+        - nfe_next_number
+        - is_complete
+        - missing_fields
+      properties:
+        id:
+          type: string
+          format: uuid
+          nullable: true
+        unit_id:
+          type: string
+          format: uuid
+        cnpj:
+          type: string
+          nullable: true
+        legal_name:
+          type: string
+          nullable: true
+        trade_name:
+          type: string
+          nullable: true
+        state_registration:
+          type: string
+          nullable: true
+        municipal_registration:
+          type: string
+          nullable: true
+        cnae_main:
+          type: string
+          nullable: true
+        tax_regime:
+          allOf:
+            - $ref: "#/components/schemas/FiscalTaxRegime"
+          nullable: true
+        cep:
+          type: string
+          nullable: true
+        street:
+          type: string
+          nullable: true
+        address_number:
+          type: string
+          nullable: true
+        complement:
+          type: string
+          nullable: true
+        neighborhood:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        city_ibge_code:
+          type: string
+          nullable: true
+        state:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        environment:
+          $ref: "#/components/schemas/FiscalEnvironment"
+        production_confirmed_at:
+          type: string
+          format: date-time
+          nullable: true
+        production_confirmed_by:
+          type: string
+          format: uuid
+          nullable: true
+        provider_name:
+          type: string
+        provider_account_id:
+          type: string
+          nullable: true
+        has_provider_credentials:
+          type: boolean
+        csc_id:
+          type: string
+          nullable: true
+        has_csc:
+          type: boolean
+        has_certificate:
+          type: boolean
+        has_certificate_password:
+          type: boolean
+        certificate_filename:
+          type: string
+          nullable: true
+        certificate_subject:
+          type: string
+          nullable: true
+        certificate_expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        certificate_uploaded_at:
+          type: string
+          format: date-time
+          nullable: true
+        nfse_enabled:
+          type: boolean
+        nfse_series:
+          type: string
+        nfse_next_number:
+          type: integer
+        nfce_enabled:
+          type: boolean
+        nfce_series:
+          type: string
+        nfce_next_number:
+          type: integer
+        nfe_enabled:
+          type: boolean
+        nfe_series:
+          type: string
+        nfe_next_number:
+          type: integer
+        default_service_code:
+          type: string
+          nullable: true
+        default_iss_rate:
+          type: string
+          nullable: true
+        default_ncm:
+          type: string
+          nullable: true
+        default_cfop_product:
+          type: string
+          nullable: true
+        default_csosn:
+          type: string
+          nullable: true
+        is_complete:
+          type: boolean
+        missing_fields:
+          type: array
+          items:
+            type: string
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    FiscalUnitConfigUpdateRequest:
+      type: object
+      properties:
+        cnpj:
+          type: string
+          maxLength: 18
+          nullable: true
+        legal_name:
+          type: string
+          maxLength: 200
+          nullable: true
+        trade_name:
+          type: string
+          maxLength: 200
+          nullable: true
+        state_registration:
+          type: string
+          maxLength: 30
+          nullable: true
+        municipal_registration:
+          type: string
+          maxLength: 30
+          nullable: true
+        cnae_main:
+          type: string
+          maxLength: 20
+          nullable: true
+        tax_regime:
+          allOf:
+            - $ref: "#/components/schemas/FiscalTaxRegime"
+          nullable: true
+        cep:
+          type: string
+          maxLength: 10
+          nullable: true
+        street:
+          type: string
+          maxLength: 200
+          nullable: true
+        address_number:
+          type: string
+          maxLength: 20
+          nullable: true
+        complement:
+          type: string
+          maxLength: 100
+          nullable: true
+        neighborhood:
+          type: string
+          maxLength: 100
+          nullable: true
+        city:
+          type: string
+          maxLength: 100
+          nullable: true
+        city_ibge_code:
+          type: string
+          maxLength: 10
+          nullable: true
+        state:
+          type: string
+          maxLength: 2
+          nullable: true
+        phone:
+          type: string
+          maxLength: 30
+          nullable: true
+        email:
+          type: string
+          maxLength: 150
+          nullable: true
+        provider_account_id:
+          type: string
+          maxLength: 120
+          nullable: true
+        provider_api_key:
+          type: string
+          format: password
+          nullable: true
+          description: Opcional; omitido ou null preserva valor salvo
+        provider_api_secret:
+          type: string
+          format: password
+          nullable: true
+          description: Opcional; omitido ou null preserva valor salvo
+        csc_id:
+          type: string
+          maxLength: 20
+          nullable: true
+        csc_token:
+          type: string
+          format: password
+          nullable: true
+          description: Opcional; omitido ou null preserva valor salvo
+        nfse_enabled:
+          type: boolean
+          default: false
+        nfse_series:
+          type: string
+          maxLength: 10
+          default: "1"
+        nfse_next_number:
+          type: integer
+          minimum: 1
+          default: 1
+        nfce_enabled:
+          type: boolean
+          default: false
+        nfce_series:
+          type: string
+          maxLength: 10
+          default: "1"
+        nfce_next_number:
+          type: integer
+          minimum: 1
+          default: 1
+        nfe_enabled:
+          type: boolean
+          default: false
+        nfe_series:
+          type: string
+          maxLength: 10
+          default: "1"
+        nfe_next_number:
+          type: integer
+          minimum: 1
+          default: 1
+        default_service_code:
+          type: string
+          maxLength: 20
+          nullable: true
+        default_iss_rate:
+          type: string
+          pattern: "^\\d+(\\.\\d{1,2})?$"
+          nullable: true
+        default_ncm:
+          type: string
+          maxLength: 10
+          nullable: true
+        default_cfop_product:
+          type: string
+          maxLength: 10
+          nullable: true
+        default_csosn:
+          type: string
+          maxLength: 10
+          nullable: true
+
+    FiscalEnvironmentUpdateRequest:
+      type: object
+      required:
+        - environment
+      properties:
+        environment:
+          $ref: "#/components/schemas/FiscalEnvironment"
+        confirm_production:
+          type: boolean
+          default: false
+        confirmation_phrase:
+          type: string
+          nullable: true
+          description: Deve ser exatamente "PRODUCAO" quando environment for PRODUCTION
+
+    FiscalRecipientOverride:
+      type: object
+      properties:
+        full_name:
+          type: string
+          maxLength: 150
+          nullable: true
+        cpf_cnpj:
+          type: string
+          maxLength: 18
+          nullable: true
+        ie_indicator:
+          allOf:
+            - $ref: "#/components/schemas/FiscalIeIndicator"
+          nullable: true
+        cep:
+          type: string
+          maxLength: 10
+          nullable: true
+        street:
+          type: string
+          maxLength: 200
+          nullable: true
+        number:
+          type: string
+          maxLength: 20
+          nullable: true
+        complement:
+          type: string
+          maxLength: 100
+          nullable: true
+        neighborhood:
+          type: string
+          maxLength: 100
+          nullable: true
+        city:
+          type: string
+          maxLength: 100
+          nullable: true
+        city_ibge_code:
+          type: string
+          maxLength: 10
+          nullable: true
+        state:
+          type: string
+          maxLength: 2
+          nullable: true
+
+    FiscalEmitRequest:
+      type: object
+      required:
+        - doc_type
+      properties:
+        doc_type:
+          $ref: "#/components/schemas/FiscalDocumentType"
+        service_code_override:
+          type: string
+          maxLength: 20
+          nullable: true
+        recipient_override:
+          allOf:
+            - $ref: "#/components/schemas/FiscalRecipientOverride"
+          nullable: true
+        simulation_mode:
+          allOf:
+            - $ref: "#/components/schemas/FiscalSimulationMode"
+          nullable: true
+
+    FiscalCancelRequest:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          minLength: 15
+          maxLength: 500
+
+    FiscalDocumentItemSnapshot:
+      type: object
+      required:
+        - item_type
+        - name
+        - quantity
+        - unit_price
+        - total_price
+      properties:
+        item_type:
+          $ref: "#/components/schemas/WorkOrderItemType"
+        product_id:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+        quantity:
+          type: integer
+        unit_price:
+          type: string
+        total_price:
+          type: string
+        unit_measure:
+          type: string
+          nullable: true
+        ncm:
+          type: string
+          nullable: true
+        cfop:
+          type: string
+          nullable: true
+        cest:
+          type: string
+          nullable: true
+        service_code:
+          type: string
+          nullable: true
+
+    FiscalRecipientSnapshot:
+      type: object
+      properties:
+        full_name:
+          type: string
+          nullable: true
+        cpf_cnpj:
+          type: string
+          nullable: true
+        ie_indicator:
+          allOf:
+            - $ref: "#/components/schemas/FiscalIeIndicator"
+          nullable: true
+        cep:
+          type: string
+          nullable: true
+        street:
+          type: string
+          nullable: true
+        number:
+          type: string
+          nullable: true
+        complement:
+          type: string
+          nullable: true
+        neighborhood:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        city_ibge_code:
+          type: string
+          nullable: true
+        state:
+          type: string
+          nullable: true
+
+    FiscalAttemptResponse:
+      type: object
+      required:
+        - id
+        - attempt_number
+        - operation
+        - provider_name
+        - status
+        - actor_user_id
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        attempt_number:
+          type: integer
+        operation:
+          $ref: "#/components/schemas/FiscalAttemptOperation"
+        provider_name:
+          type: string
+        status:
+          $ref: "#/components/schemas/FiscalAttemptStatus"
+        http_status:
+          type: integer
+          nullable: true
+        provider_code:
+          type: string
+          nullable: true
+        provider_message:
+          type: string
+          nullable: true
+        actor_user_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+
+    FiscalDocumentResponse:
+      type: object
+      required:
+        - id
+        - unit_id
+        - work_order_id
+        - doc_type
+        - environment
+        - status
+        - series
+        - provider_name
+        - total_services
+        - total_products
+        - discount_amount
+        - total_amount
+        - has_xml
+        - has_pdf
+        - created_by
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        unit_id:
+          type: string
+          format: uuid
+        work_order_id:
+          type: string
+          format: uuid
+        work_order_number:
+          type: integer
+          nullable: true
+        vehicle_plate:
+          type: string
+          nullable: true
+        client_name:
+          type: string
+          nullable: true
+        doc_type:
+          $ref: "#/components/schemas/FiscalDocumentType"
+        environment:
+          $ref: "#/components/schemas/FiscalEnvironment"
+        status:
+          $ref: "#/components/schemas/FiscalDocumentStatus"
+        series:
+          type: string
+        number:
+          type: integer
+          nullable: true
+        provider_name:
+          type: string
+        external_id:
+          type: string
+          nullable: true
+        access_key:
+          type: string
+          nullable: true
+        protocol_number:
+          type: string
+          nullable: true
+        total_services:
+          type: string
+        total_products:
+          type: string
+        discount_amount:
+          type: string
+        total_amount:
+          type: string
+        has_xml:
+          type: boolean
+        has_pdf:
+          type: boolean
+        last_error_code:
+          type: string
+          nullable: true
+        last_error_message:
+          type: string
+          nullable: true
+        cancellation_reason:
+          type: string
+          nullable: true
+        issued_at:
+          type: string
+          format: date-time
+          nullable: true
+        authorized_at:
+          type: string
+          format: date-time
+          nullable: true
+        canceled_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_by:
+          type: string
+          format: uuid
+        canceled_by:
+          type: string
+          format: uuid
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    FiscalDocumentDetailResponse:
+      allOf:
+        - $ref: "#/components/schemas/FiscalDocumentResponse"
+        - type: object
+          required:
+            - items_snapshot
+            - recipient_snapshot
+            - attempts
+          properties:
+            items_snapshot:
+              type: array
+              items:
+                $ref: "#/components/schemas/FiscalDocumentItemSnapshot"
+            recipient_snapshot:
+              $ref: "#/components/schemas/FiscalRecipientSnapshot"
+            attempts:
+              type: array
+              items:
+                $ref: "#/components/schemas/FiscalAttemptResponse"
+
+    PaginatedFiscalDocumentsResponse:
+      type: object
+      required:
+        - items
+        - total
+        - page
+        - page_size
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/FiscalDocumentResponse"
+        total:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
