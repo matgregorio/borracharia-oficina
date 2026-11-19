@@ -1,0 +1,172 @@
+import uuid
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, Request, status
+from sqlalchemy.orm import Session
+
+from app.core.audit.service import log_audit
+from app.core.auth.dependencies import require_owner
+from app.core.auth.models import RefreshToken
+from app.core.auth.security import hash_password
+from app.core.exceptions import AppException
+from app.core.units.models import Unit
+from app.core.users.models import User, UserRole
+from app.core.users.schemas import (
+    UserCreateRequest,
+    UserResponse,
+    UserUpdateRequest,
+)
+from app.database import get_db
+
+router = APIRouter(prefix="/api/v1/users", tags=["Users"])
+
+
+def _validate_role_unit(db: Session, role: UserRole, unit_id: uuid.UUID | None) -> None:
+    if role == UserRole.EMPLOYEE and unit_id is None:
+        raise AppException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            code="UNIT_REQUIRED_FOR_EMPLOYEE",
+            message="Funcionário deve estar vinculado a uma unidade.",
+            field_errors=[
+                {
+                    "field": "unit_id",
+                    "message": "Unidade obrigatória para perfil EMPLOYEE.",
+                }
+            ],
+        )
+    if unit_id is not None:
+        unit = db.get(Unit, unit_id)
+        if unit is None or not unit.is_active:
+            raise AppException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                code="INVALID_UNIT",
+                message="Unidade informada é inválida.",
+                field_errors=[
+                    {"field": "unit_id", "message": "Unidade não encontrada."}
+                ],
+            )
+
+
+@router.get("", response_model=list[UserResponse])
+def list_users(
+    _: User = Depends(require_owner),
+    db: Session = Depends(get_db),
+) -> list[UserResponse]:
+    users = db.query(User).order_by(User.created_at.asc()).all()
+    return [UserResponse.model_validate(user) for user in users]
+
+
+@router.post("", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+def create_user(
+    payload: UserCreateRequest,
+    request: Request,
+    actor: User = Depends(require_owner),
+    db: Session = Depends(get_db),
+) -> UserResponse:
+    existing = db.query(User).filter(User.username == payload.username).first()
+    if existing is not None:
+        raise AppException(
+            status_code=status.HTTP_409_CONFLICT,
+            code="USERNAME_ALREADY_EXISTS",
+            message="Nome de usuário já cadastrado.",
+        )
+
+    _validate_role_unit(db, payload.role, payload.unit_id)
+
+    user = User(
+        username=payload.username,
+        full_name=payload.full_name,
+        password_hash=hash_password(payload.password),
+        role=payload.role.value,
+        unit_id=payload.unit_id,
+        is_active=payload.is_active,
+    )
+    db.add(user)
+    db.flush()
+
+    log_audit(
+        db,
+        user_id=actor.id,
+        unit_id=user.unit_id,
+        action="USER_CREATED",
+        entity_type="user",
+        entity_id=user.id,
+        ip_address=request.client.host if request.client else None,
+        details={"username": user.username, "role": user.role},
+    )
+    db.commit()
+    db.refresh(user)
+    return UserResponse.model_validate(user)
+
+
+@router.get("/{user_id}", response_model=UserResponse)
+def get_user(
+    user_id: uuid.UUID,
+    _: User = Depends(require_owner),
+    db: Session = Depends(get_db),
+) -> UserResponse:
+    user = db.get(User, user_id)
+    if user is None:
+        raise AppException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="USER_NOT_FOUND",
+            message="Usuário não encontrado.",
+        )
+    return UserResponse.model_validate(user)
+
+
+@router.patch("/{user_id}", response_model=UserResponse)
+def update_user(
+    user_id: uuid.UUID,
+    payload: UserUpdateRequest,
+    request: Request,
+    actor: User = Depends(require_owner),
+    db: Session = Depends(get_db),
+) -> UserResponse:
+    user = db.get(User, user_id)
+    if user is None:
+        raise AppException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="USER_NOT_FOUND",
+            message="Usuário não encontrado.",
+        )
+
+    data = payload.model_dump(exclude_unset=True)
+    target_role = UserRole(data.get("role", user.role))
+    target_unit_id = data["unit_id"] if "unit_id" in data else user.unit_id
+    _validate_role_unit(db, target_role, target_unit_id)
+
+    if "full_name" in data:
+        user.full_name = data["full_name"]
+    if "password" in data and data["password"] is not None:
+        user.password_hash = hash_password(data["password"])
+    if "role" in data and data["role"] is not None:
+        user.role = data["role"].value
+    if "unit_id" in data:
+        user.unit_id = data["unit_id"]
+    if "is_active" in data and data["is_active"] is not None:
+        user.is_active = data["is_active"]
+        if not user.is_active:
+            now = datetime.now(timezone.utc)
+            (
+                db.query(RefreshToken)
+                .filter(
+                    RefreshToken.user_id == user.id,
+                    RefreshToken.revoked_at.is_(None),
+                )
+                .update({RefreshToken.revoked_at: now}, synchronize_session=False)
+            )
+
+    log_audit(
+        db,
+        user_id=actor.id,
+        unit_id=user.unit_id,
+        action="USER_UPDATED",
+        entity_type="user",
+        entity_id=user.id,
+        ip_address=request.client.host if request.client else None,
+        details={"updated_fields": sorted(k for k in data.keys() if k != "password")},
+    )
+    db.commit()
+    db.refresh(user)
+    return UserResponse.model_validate(user)
