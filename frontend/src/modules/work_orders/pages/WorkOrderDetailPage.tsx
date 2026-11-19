@@ -1,0 +1,774 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { apiClient, ApiError } from '../../../api/client';
+import type {
+  ProductResponse,
+  WorkOrderItemCreateRequest,
+  WorkOrderItemType,
+  WorkOrderOwnerResponse,
+  WorkOrderResponse,
+  WorkOrderStatus,
+} from '../../../api/schema';
+import { useAuth } from '../../../core/auth/AuthContext';
+import { AppShell } from '../../../core/layout/AppShell';
+import { getWorkOrderFiscalSection } from '../../../core/registry';
+import { useUnit } from '../../../core/units/UnitContext';
+import {
+  AlertBanner,
+  Button,
+  Card,
+  ConfirmModal,
+  MoneyInput,
+  TextField,
+} from '../../../design-system';
+import {
+  formatCurrencyBRL,
+  parseCurrencyBRLToNumber,
+  triggerHapticFeedback,
+} from '../../../utils/format';
+import { WhatsAppModal } from '../components/WhatsAppModal';
+import { WORK_ORDER_STATUS_DEFINITIONS } from '../types';
+
+export const WorkOrderDetailPage: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const { activeUnit, enabledModuleCodes } = useUnit();
+  const navigate = useNavigate();
+  const isOwner = user?.role === 'OWNER';
+  const isFiscalEnabled = enabledModuleCodes.has('fiscal');
+  const FiscalSectionComponent = getWorkOrderFiscalSection();
+
+  const [order, setOrder] = useState<WorkOrderResponse | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [actionSuccessMessage, setActionSuccessMessage] = useState<string | null>(null);
+
+  // Modal adicionar item
+  const [isItemModalOpen, setIsItemModalOpen] = useState(false);
+  const [itemType, setItemType] = useState<WorkOrderItemType>('SERVICE');
+  const [itemName, setItemName] = useState('');
+  const [itemServiceCode, setItemServiceCode] = useState('');
+  const [productId, setProductId] = useState('');
+  const [itemQuantity, setItemQuantity] = useState('1');
+  const [itemUnitPrice, setItemUnitPrice] = useState('');
+  const [inventoryProducts, setInventoryProducts] = useState<ProductResponse[]>([]);
+  const [isSubmittingItem, setIsSubmittingItem] = useState(false);
+
+  // Status transitions confirm modal
+  const [confirmStatusModalOpen, setConfirmStatusModalOpen] = useState(false);
+  const [pendingStatus, setPendingStatus] = useState<WorkOrderStatus | null>(null);
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+
+  // WhatsApp modal
+  const [isWhatsAppOpen, setIsWhatsAppOpen] = useState(false);
+  const [whatsAppText, setWhatsAppText] = useState('');
+
+  const loadOrder = useCallback(async () => {
+    if (!activeUnit || !id) return;
+    setIsLoading(true);
+    setErrorMessage(null);
+    try {
+      const res = await apiClient.getWorkOrder(activeUnit.id, id);
+      setOrder(res);
+    } catch (err) {
+      setErrorMessage(
+        err instanceof ApiError ? err.message : 'Não foi possível carregar a ordem de serviço.'
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, [activeUnit, id]);
+
+  useEffect(() => {
+    void loadOrder();
+  }, [loadOrder]);
+
+  // Carrega produtos do estoque para escolha
+  const loadInventory = useCallback(async () => {
+    if (!activeUnit) return;
+    try {
+      const res = await apiClient.listInventoryProducts(activeUnit.id, { page_size: 100 });
+      setInventoryProducts(res?.items || []);
+    } catch {
+      // Fallback
+    }
+  }, [activeUnit]);
+
+  const handleOpenAddItemModal = () => {
+    void loadInventory();
+    setItemType('SERVICE');
+    setItemName('');
+    setItemServiceCode('');
+    setProductId('');
+    setItemQuantity('1');
+    setItemUnitPrice('');
+    setIsItemModalOpen(true);
+  };
+
+  const handleProductSelect = (selectedId: string) => {
+    setProductId(selectedId);
+    const found = inventoryProducts.find((p) => p.id === selectedId);
+    if (found) {
+      setItemName(found.is_tire && found.tire_measure ? `Pneu ${found.tire_measure} ${found.name}` : found.name);
+      setItemUnitPrice(formatCurrencyBRL(found.sale_price).replace('R$', '').trim());
+    }
+  };
+
+  const handleAddItemSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeUnit || !id) return;
+
+    if (itemType === 'PRODUCT' && !productId) {
+      setErrorMessage('Por favor, selecione uma peça ou pneu do estoque.');
+      return;
+    }
+    if (!itemName.trim()) {
+      setErrorMessage('Informe a descrição do serviço ou peça.');
+      return;
+    }
+
+    const qty = parseInt(itemQuantity, 10);
+    if (isNaN(qty) || qty <= 0) {
+      setErrorMessage('A quantidade deve ser de no mínimo 1.');
+      return;
+    }
+
+    const unitPriceNum = parseCurrencyBRLToNumber(itemUnitPrice);
+    if (isNaN(unitPriceNum) || unitPriceNum < 0) {
+      setErrorMessage('Informe um valor unitário válido.');
+      return;
+    }
+
+    setIsSubmittingItem(true);
+    try {
+      const payload: WorkOrderItemCreateRequest = {
+        item_type: itemType,
+        product_id: itemType === 'PRODUCT' ? productId : undefined,
+        service_code:
+          itemType === 'SERVICE' && isFiscalEnabled && itemServiceCode.trim()
+            ? itemServiceCode.trim()
+            : undefined,
+        name: itemName.trim(),
+        quantity: qty,
+        unit_price: unitPriceNum.toFixed(2),
+      };
+
+      const updated = await apiClient.addWorkOrderItem(activeUnit.id, id, payload);
+      setOrder(updated);
+      setIsItemModalOpen(false);
+      triggerHapticFeedback(40);
+      setActionSuccessMessage('Item adicionado à ordem de serviço!');
+    } catch (err) {
+      setErrorMessage(
+        err instanceof ApiError ? err.message : 'Não foi possível adicionar o item.'
+      );
+    } finally {
+      setIsSubmittingItem(false);
+    }
+  };
+
+  const handleRemoveItem = async (itemId: string) => {
+    if (!activeUnit || !id) return;
+    try {
+      const updated = await apiClient.removeWorkOrderItem(activeUnit.id, id, itemId);
+      setOrder(updated);
+      triggerHapticFeedback(40);
+      setActionSuccessMessage('Item removido.');
+    } catch (err) {
+      setErrorMessage(
+        err instanceof ApiError ? err.message : 'Não foi possível remover o item.'
+      );
+    }
+  };
+
+  const triggerStatusChange = (newStatus: WorkOrderStatus) => {
+    setPendingStatus(newStatus);
+    setConfirmStatusModalOpen(true);
+  };
+
+  const handleConfirmStatusChange = async () => {
+    if (!activeUnit || !id || !pendingStatus) return;
+    setIsUpdatingStatus(true);
+    try {
+      const updated = await apiClient.updateWorkOrderStatus(activeUnit.id, id, {
+        status: pendingStatus,
+      });
+      setOrder(updated);
+      setConfirmStatusModalOpen(false);
+      triggerHapticFeedback(40);
+      setActionSuccessMessage(`Status atualizado para ${WORK_ORDER_STATUS_DEFINITIONS[pendingStatus].label}!`);
+    } catch (err) {
+      setErrorMessage(
+        err instanceof ApiError ? err.message : 'Não foi possível alterar o status da OS.'
+      );
+    } finally {
+      setIsUpdatingStatus(false);
+    }
+  };
+
+  const handleOpenWhatsApp = () => {
+    if (!order) return;
+    const unitName = activeUnit?.name || 'Borracharia';
+    const isCompleted = order.status === 'COMPLETED';
+
+    const msg = isCompleted
+      ? `Olá, ${order.client_name}! Aqui é da ${unitName}.\nSeu veículo ${order.vehicle_plate} já está pronto! 🚗✨\n\n🛠️ *Ordem de Serviço #${String(order.number).padStart(4, '0')} Concluída*\n💰 *Valor Total: ${formatCurrencyBRL(order.total_amount)}*\n\nPode vir retirar quando quiser. Ficamos à disposição!`
+      : `Olá, ${order.client_name}! Aqui é da ${unitName}.\nSua Ordem de Serviço #${String(order.number).padStart(4, '0')} do veículo ${order.vehicle_plate} está com status: *${WORK_ORDER_STATUS_DEFINITIONS[order.status]?.label || order.status}*.\n💰 Valor atual: ${formatCurrencyBRL(order.total_amount)}\nQualquer dúvida estamos à disposição!`;
+
+    setWhatsAppText(msg);
+    setIsWhatsAppOpen(true);
+  };
+
+  if (isLoading) {
+    return (
+      <AppShell title="Ordem de Serviço" backTo="/ordens-servico" showBottomNav={false}>
+        <div className="space-y-4 p-4 text-center">
+          <p className="text-lg font-bold text-ink-primary">Carregando dados da OS...</p>
+        </div>
+      </AppShell>
+    );
+  }
+
+  if (!order || errorMessage) {
+    return (
+      <AppShell title="Ordem de Serviço" backTo="/ordens-servico" showBottomNav={false}>
+        <div className="space-y-4">
+          <AlertBanner
+            variant="danger"
+            message={errorMessage || 'Ordem de serviço não encontrada nesta unidade.'}
+          />
+          <Button variant="primary" fullWidth onClick={() => navigate('/ordens-servico')}>
+            Voltar para a Lista de OS
+          </Button>
+        </div>
+      </AppShell>
+    );
+  }
+
+  const statusDef = WORK_ORDER_STATUS_DEFINITIONS[order.status] || {
+    label: order.status,
+    badgeClass: 'border-slate-300 bg-slate-100 text-slate-800',
+    icon: '⚪',
+  };
+  const ownerOrder = isOwner ? (order as WorkOrderOwnerResponse) : null;
+  const formattedNumber = `#${String(order.number).padStart(4, '0')}`;
+
+  const isClosed = order.status === 'COMPLETED' || order.status === 'CANCELED';
+
+  return (
+    <AppShell
+      title={`OS ${formattedNumber} — ${order.vehicle_plate}`}
+      backTo="/ordens-servico"
+      showBottomNav={false}
+      bottomAction={
+        <div className="grid grid-cols-2 gap-3">
+          <Button
+            type="button"
+            variant="secondary"
+            size="default"
+            data-testid="work-order-whatsapp-button"
+            onClick={handleOpenWhatsApp}
+          >
+            📲 WhatsApp
+          </Button>
+
+          {!isClosed ? (
+            <Button
+              type="button"
+              variant="primary"
+              size="default"
+              data-testid="work-order-status-complete-button"
+              onClick={() => triggerStatusChange('COMPLETED')}
+            >
+              ✓ Concluir OS
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="secondary"
+              size="default"
+              onClick={() => navigate('/ordens-servico')}
+            >
+              ← Voltar à Lista
+            </Button>
+          )}
+        </div>
+      }
+    >
+      <div className="space-y-4">
+        {actionSuccessMessage && (
+          <AlertBanner
+            variant="success"
+            message={actionSuccessMessage}
+            onClose={() => setActionSuccessMessage(null)}
+          />
+        )}
+
+        {/* Ficha Principal de Identificação */}
+        <Card className="p-4 space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2">
+                <span
+                  data-testid="work-order-detail-number"
+                  className="text-2xl font-black text-ink-primary"
+                >
+                  {formattedNumber}
+                </span>
+                <span
+                  data-testid="work-order-detail-plate"
+                  className="rounded-lg border-2 border-border-strong bg-slate-100 px-2.5 py-1 text-sm font-black uppercase text-ink-primary"
+                >
+                  {order.vehicle_plate}
+                </span>
+              </div>
+
+              <h1
+                data-testid="work-order-detail-client"
+                className="text-xl font-bold text-ink-primary mt-1"
+              >
+                {order.client_name}
+                {order.client_phone ? ` • ${order.client_phone}` : ''}
+              </h1>
+              {order.vehicle_model && (
+                <p className="text-sm text-ink-secondary">
+                  Modelo: {order.vehicle_model}
+                </p>
+              )}
+            </div>
+
+            {/* Badge de Status Atual */}
+            <div
+              data-testid="work-order-detail-status-badge"
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 text-xs-safe font-black ${statusDef.badgeClass}`}
+            >
+              <span>{statusDef.icon}</span>
+              <span>{statusDef.label}</span>
+            </div>
+          </div>
+
+          <div className="pt-2 border-t border-border">
+            <span className="block text-xs-safe font-bold uppercase text-ink-secondary">
+              Problema Relatado:
+            </span>
+            <p className="text-base font-medium text-ink-primary">
+              {order.description}
+            </p>
+          </div>
+        </Card>
+
+        {/* Máquina de Estados de 1 Toque */}
+        {!isClosed && (
+          <Card className="p-3 space-y-2">
+            <span className="block text-xs-safe font-bold uppercase text-ink-secondary">
+              Mudar Andamento do Serviço:
+            </span>
+            <div className="grid grid-cols-2 gap-3">
+              {order.status !== 'IN_PROGRESS' && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="default"
+                  data-testid="work-order-status-in-progress-button"
+                  onClick={() => triggerStatusChange('IN_PROGRESS')}
+                >
+                  ▶️ Iniciar Serviço
+                </Button>
+              )}
+
+              {order.status !== 'WAITING_PARTS' && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="default"
+                  data-testid="work-order-status-waiting-parts-button"
+                  onClick={() => triggerStatusChange('WAITING_PARTS')}
+                >
+                  ⏸️ Aguardar Peças
+                </Button>
+              )}
+
+              <Button
+                type="button"
+                variant="danger"
+                size="default"
+                data-testid="work-order-status-cancel-button"
+                onClick={() => triggerStatusChange('CANCELED')}
+              >
+                🚫 Cancelar OS
+              </Button>
+            </div>
+          </Card>
+        )}
+
+        {/* Checklist de Entrada */}
+        {order.checklist && (
+          <Card className="p-4 space-y-2">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-ink-secondary">
+              📋 Checklist de Entrada
+            </h2>
+            <div className="grid grid-cols-2 gap-2 text-sm">
+              <div>
+                <span className="block text-xs-safe font-medium text-ink-secondary">
+                  Combustível:
+                </span>
+                <span className="font-bold text-ink-primary">
+                  {order.checklist.fuel_level ? `Nível ${order.checklist.fuel_level}` : 'Não informado'}
+                </span>
+              </div>
+              <div>
+                <span className="block text-xs-safe font-medium text-ink-secondary">
+                  Odômetro:
+                </span>
+                <span className="font-bold text-ink-primary">
+                  {order.checklist.odometer ? `${order.checklist.odometer} km` : 'Não anotado'}
+                </span>
+              </div>
+            </div>
+            {order.checklist.notes && (
+              <p className="text-xs-safe text-ink-secondary italic pt-1">
+                Avarias / Notas: {order.checklist.notes}
+              </p>
+            )}
+          </Card>
+        )}
+
+        {/* Itens da Ordem de Serviço */}
+        <Card className="p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-ink-primary">
+              Peças e Mão de Obra
+            </h2>
+
+            {!isClosed && (
+              <Button
+                type="button"
+                variant="primary"
+                size="default"
+                data-testid="work-order-add-item-button"
+                onClick={handleOpenAddItemModal}
+              >
+                + Adicionar Item
+              </Button>
+            )}
+          </div>
+
+          <div data-testid="work-order-items-list" className="space-y-2.5">
+            {order.items.length === 0 ? (
+              <p className="text-sm text-ink-secondary italic py-2">
+                Nenhum serviço ou peça lançado nesta OS ainda.
+              </p>
+            ) : (
+              order.items.map((it) => {
+                const isService = it.item_type === 'SERVICE';
+                const ownerItem = isOwner ? (it as any) : null;
+
+                return (
+                  <div
+                    key={it.id}
+                    data-testid={`work-order-item-${it.id}`}
+                    className="flex items-start justify-between gap-2 p-2.5 rounded-xl border border-border bg-surface-bg"
+                  >
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <span aria-hidden="true">{isService ? '🛠️' : '📦'}</span>
+                        <span className="text-base font-bold text-ink-primary">
+                          {it.name}
+                        </span>
+                      </div>
+                      <p className="text-xs-safe text-ink-secondary">
+                        {it.quantity}x a {formatCurrencyBRL(it.unit_price)}
+                        {/* Se for OWNER e tiver custo, mostra custo unitário */}
+                        {isOwner && ownerItem?.cost_price && (
+                          <span className="ml-2 text-emerald-800 font-bold">
+                            (Custo: {formatCurrencyBRL(ownerItem.cost_price)})
+                          </span>
+                        )}
+                      </p>
+                      {isFiscalEnabled && isService && it.service_code && (
+                        <span className="mt-1 inline-block rounded-lg border border-border bg-surface-card px-2 py-0.5 text-xs-safe font-semibold text-ink-secondary">
+                          Cód. Serviço: {it.service_code}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="text-right flex items-center gap-2">
+                      <span className="text-base font-black text-ink-primary">
+                        {formatCurrencyBRL(it.total_price)}
+                      </span>
+
+                      {!isClosed && (
+                        <button
+                          type="button"
+                          data-testid={`work-order-item-remove-button-${it.id}`}
+                          onClick={() => void handleRemoveItem(it.id)}
+                          className="min-h-[40px] min-w-[40px] text-rose-600 font-bold p-1 rounded-lg hover:bg-rose-50"
+                          title="Remover item"
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Subtotais e Valor Cobrado */}
+          <div className="pt-3 border-t border-border space-y-1.5 text-base">
+            <div className="flex justify-between text-ink-secondary">
+              <span>Mão de Obra / Serviços:</span>
+              <span data-testid="work-order-subtotal-services" className="font-bold">
+                {formatCurrencyBRL(order.subtotal_services)}
+              </span>
+            </div>
+            <div className="flex justify-between text-ink-secondary">
+              <span>Peças e Pneus:</span>
+              <span data-testid="work-order-subtotal-products" className="font-bold">
+                {formatCurrencyBRL(order.subtotal_products)}
+              </span>
+            </div>
+            {parseFloat(order.discount || '0') > 0 && (
+              <div className="flex justify-between text-rose-600 font-bold">
+                <span>Desconto concedido:</span>
+                <span>- {formatCurrencyBRL(order.discount)}</span>
+              </div>
+            )}
+            <div className="flex justify-between items-center pt-2 border-t-2 border-border-strong text-xl font-black text-ink-primary">
+              <span>Total a Cobrar:</span>
+              <span data-testid="work-order-total-amount" className="text-2xl text-brand-primary">
+                {formatCurrencyBRL(order.total_amount)}
+              </span>
+            </div>
+          </div>
+        </Card>
+
+        {/* Bloco Financeiro e de Lucratividade — EXCLUSIVO PARA O DONO (OWNER) */}
+        {isOwner && ownerOrder && (
+          <Card
+            data-testid="work-order-financial-block"
+            className="p-4 space-y-2 border-2 border-emerald-300 bg-emerald-50/60"
+          >
+            <span className="block text-xs-safe font-black uppercase text-emerald-900 tracking-wider">
+              💰 Painel do Dono — Custos e Lucro Desta OS
+            </span>
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              <div>
+                <span className="block text-xs-safe font-medium text-emerald-800">
+                  Custo Total das Peças:
+                </span>
+                <span
+                  data-testid="work-order-cost-total"
+                  className="text-lg font-black text-emerald-950"
+                >
+                  {formatCurrencyBRL(ownerOrder.total_cost || '0.00')}
+                </span>
+              </div>
+              <div>
+                <span className="block text-xs-safe font-medium text-emerald-800">
+                  Lucro Bruto Previsto:
+                </span>
+                <span
+                  data-testid="work-order-profit-amount"
+                  className="text-xl font-black text-emerald-900"
+                >
+                  {formatCurrencyBRL(ownerOrder.total_profit || '0.00')}
+                </span>
+              </div>
+            </div>
+          </Card>
+        )}
+
+        {/* Emissão Manual de Nota Fiscal — VISÍVEL SOMENTE QUANDO O MÓDULO FISCAL ESTIVER LIGADO */}
+        {isFiscalEnabled && FiscalSectionComponent && (
+          <FiscalSectionComponent workOrder={order} />
+        )}
+      </div>
+
+      {/* Modal Adicionar Item */}
+      {isItemModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+        >
+          <div
+            data-testid="work-order-item-modal"
+            className="w-full max-w-md rounded-2xl bg-surface-card p-5 space-y-4 shadow-xl border-2 border-border"
+          >
+            <div className="flex items-center justify-between border-b border-border pb-2">
+              <h2 className="text-xl font-black text-ink-primary">Adicionar Item na OS</h2>
+              <button
+                type="button"
+                onClick={() => setIsItemModalOpen(false)}
+                className="text-ink-secondary text-2xl font-bold p-1 hover:text-ink-primary"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form
+              id="add-item-form"
+              onSubmit={handleAddItemSubmit}
+              className="space-y-4"
+            >
+              {/* Seletor do Tipo de Item: Serviço vs Produto */}
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  data-testid="work-order-item-type-SERVICE"
+                  onClick={() => {
+                    setItemType('SERVICE');
+                    setProductId('');
+                    setItemName('');
+                    setItemServiceCode('');
+                    setItemUnitPrice('');
+                  }}
+                  className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold transition-colors ${
+                    itemType === 'SERVICE'
+                      ? 'border-brand-primary bg-brand-primary text-white'
+                      : 'border-border-strong bg-surface-card text-ink-primary'
+                  }`}
+                >
+                  🛠️ Mão de Obra
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="work-order-item-type-PRODUCT"
+                  onClick={() => {
+                    setItemType('PRODUCT');
+                    setItemName('');
+                    setItemServiceCode('');
+                    setItemUnitPrice('');
+                  }}
+                  className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold transition-colors ${
+                    itemType === 'PRODUCT'
+                      ? 'border-brand-primary bg-brand-primary text-white'
+                      : 'border-border-strong bg-surface-card text-ink-primary'
+                  }`}
+                >
+                  📦 Peça do Estoque
+                </button>
+              </div>
+
+              {itemType === 'PRODUCT' ? (
+                <div className="space-y-1.5">
+                  <label className="block text-lg font-semibold text-ink-primary">
+                    Escolha a peça / pneu do estoque *
+                  </label>
+                  <select
+                    data-testid="work-order-item-product-select"
+                    value={productId}
+                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleProductSelect(e.target.value)}
+                    className="min-h-[56px] w-full rounded-xl border-2 border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none"
+                  >
+                    <option value="">Selecione uma peça ou pneu...</option>
+                    {inventoryProducts.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.is_tire && p.tire_measure ? `[${p.tire_measure}] ` : ''}{p.name} — {formatCurrencyBRL(p.sale_price)} (Saldo: {p.stock_quantity})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <TextField
+                    label="Descrição do Serviço / Mão de Obra *"
+                    placeholder="Ex.: Troca de pneu, Alinhamento, Vulcanização..."
+                    value={itemName}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setItemName(e.target.value)}
+                    data-testid="work-order-item-name-input"
+                  />
+
+                  {isFiscalEnabled && (
+                    <TextField
+                      label="Código do Serviço (NFS-e)"
+                      optionalLabel="opcional"
+                      placeholder="Ex.: 14.01 (Manutenção e conserto)"
+                      maxLength={20}
+                      value={itemServiceCode}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                        setItemServiceCode(e.target.value)
+                      }
+                      data-testid="work-order-item-service-code-input"
+                      helperText="Código municipal usado na Nota Fiscal de Serviço. Consulte seu contador."
+                    />
+                  )}
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-3">
+                <TextField
+                  label="Quantidade *"
+                  type="number"
+                  min={1}
+                  value={itemQuantity}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setItemQuantity(e.target.value)}
+                  data-testid="work-order-item-quantity-input"
+                />
+
+                <MoneyInput
+                  label="Preço Unitário (R$) *"
+                  value={itemUnitPrice}
+                  onChange={setItemUnitPrice}
+                  data-testid="work-order-item-unit-price-input"
+                />
+              </div>
+
+              <div className="space-y-3 pt-2">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  fullWidth
+                  isLoading={isSubmittingItem}
+                  loadingText="Lançando item..."
+                  data-testid="work-order-item-submit-button"
+                >
+                  Confirmar e Lançar Item
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  fullWidth
+                  onClick={() => setIsItemModalOpen(false)}
+                >
+                  Cancelar
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Confirmação de Mudança de Status */}
+      <ConfirmModal
+        isOpen={confirmStatusModalOpen}
+        title={pendingStatus ? `Mudar status para ${WORK_ORDER_STATUS_DEFINITIONS[pendingStatus].label}?` : ''}
+        description={
+          pendingStatus === 'COMPLETED'
+            ? 'Ao concluir a ordem de serviço, as peças utilizadas receberão baixa atômica no estoque desta unidade.'
+            : pendingStatus === 'CANCELED'
+            ? 'Tem certeza de que deseja cancelar esta ordem de serviço?'
+            : 'Confirma a transição de status da OS?'
+        }
+        confirmLabel={pendingStatus === 'COMPLETED' ? 'Sim, concluir serviço' : 'Confirmar transição'}
+        cancelLabel="Voltar"
+        variant={pendingStatus === 'CANCELED' ? 'danger' : 'primary'}
+        isLoading={isUpdatingStatus}
+        onConfirm={() => void handleConfirmStatusChange()}
+        onCancel={() => setConfirmStatusModalOpen(false)}
+      />
+
+      {/* Modal WhatsApp */}
+      <WhatsAppModal
+        isOpen={isWhatsAppOpen}
+        onClose={() => setIsWhatsAppOpen(false)}
+        phone={order.client_phone || ''}
+        clientName={order.client_name}
+        messageText={whatsAppText}
+      />
+    </AppShell>
+  );
+};

@@ -1,0 +1,96 @@
+import React, { useEffect, useState, useCallback } from 'react';
+import { useParams } from 'react-router-dom';
+import { apiClient } from '../../../api/client';
+import { WorkOrderReceiptResponse } from '../../../api/schema';
+import { useUnit } from '../../../core/units/UnitContext';
+import { AppShell } from '../../../core/layout/AppShell';
+import { formatCurrencyBRL, formatDateTimeBR } from '../../../utils/format';
+import { ReceiptActions, ReceiptView } from '../components/ReceiptView';
+
+export const WorkOrderReceiptPage: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const { activeUnit } = useUnit();
+
+  const [receipt, setReceipt] = useState<WorkOrderReceiptResponse | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const fetchReceipt = useCallback(async () => {
+    if (!activeUnit || !id) return;
+    setIsLoading(true);
+    setErrorMessage(null);
+    try {
+      const res = await apiClient.getWorkOrderReceipt(activeUnit.id, id);
+      setReceipt(res);
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Falha ao carregar recibo da ordem de serviço.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [activeUnit, id]);
+
+  useEffect(() => {
+    void fetchReceipt();
+  }, [fetchReceipt]);
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const handleWhatsApp = () => {
+    if (!receipt) return;
+    const phone = receipt.client_phone ? receipt.client_phone.replace(/\D/g, '') : '';
+    const text = encodeURIComponent(
+      `*RECIBO DE SERVIÇO #${receipt.order_number}*\n` +
+        `Oficina: ${receipt.unit_name}\n` +
+        `Cliente: ${receipt.client_name}\n` +
+        `Veículo: ${receipt.vehicle_model || ''} (${receipt.vehicle_plate})\n` +
+        `Total Pago: ${formatCurrencyBRL(receipt.total_amount)} via ${receipt.payment_method}\n` +
+        `Data: ${formatDateTimeBR(receipt.completed_at)}\n\n` +
+        `Agradecemos a preferência!`
+    );
+    window.open(`https://wa.me/${phone ? `55${phone}` : ''}?text=${text}`, '_blank');
+  };
+
+  return (
+    <AppShell
+      title="Recibo de Serviço"
+      backTo="/ordens-servico"
+      showBottomNav={false}
+      bottomAction={
+        receipt ? (
+          <ReceiptActions onPrint={handlePrint} onWhatsApp={handleWhatsApp} />
+        ) : undefined
+      }
+    >
+      <div className="space-y-4">
+        {errorMessage && (
+          <div className="rounded-xl bg-status-danger/10 p-3 text-sm font-semibold text-status-danger">
+            {errorMessage}
+          </div>
+        )}
+
+        {isLoading ? (
+          <div className="flex justify-center p-8 text-ink-secondary">
+            Carregando recibo...
+          </div>
+        ) : receipt ? (
+          <ReceiptView
+            receiptNumber={receipt.order_number}
+            unitName={receipt.unit_name}
+            unitCnpj={receipt.unit_cnpj}
+            unitPhone={receipt.unit_phone}
+            clientName={receipt.client_name}
+            clientPhone={receipt.client_phone}
+            vehiclePlate={receipt.vehicle_plate}
+            vehicleModel={receipt.vehicle_model}
+            dateStr={formatDateTimeBR(receipt.completed_at)}
+            items={receipt.items}
+            totalAmount={receipt.total_amount}
+            paymentMethod={receipt.payment_method}
+          />
+        ) : null}
+      </div>
+    </AppShell>
+  );
+};

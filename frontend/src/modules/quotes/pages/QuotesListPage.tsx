@@ -1,0 +1,294 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { apiClient, ApiError } from '../../../api/client';
+import type { QuoteResponse, QuoteStatus } from '../../../api/schema';
+import { AppShell } from '../../../core/layout/AppShell';
+import { useUnit } from '../../../core/units/UnitContext';
+import {
+  AlertBanner,
+  Button,
+  Card,
+  EmptyState,
+  SearchInput,
+} from '../../../design-system';
+import { formatCurrencyBRL } from '../../../utils/format';
+
+export const QUOTE_STATUS_DEFINITIONS: Record<
+  QuoteStatus,
+  { label: string; badgeClass: string; icon: string }
+> = {
+  DRAFT: {
+    label: 'Rascunho',
+    badgeClass: 'border-slate-300 bg-slate-100 text-slate-800',
+    icon: '📝',
+  },
+  OPEN: {
+    label: 'Aberto',
+    badgeClass: 'border-amber-400 bg-amber-50 text-amber-900 font-bold',
+    icon: '🟡',
+  },
+  APPROVED: {
+    label: 'Aprovado',
+    badgeClass: 'border-blue-400 bg-blue-50 text-blue-900 font-bold',
+    icon: '🔵',
+  },
+  REJECTED: {
+    label: 'Recusado',
+    badgeClass: 'border-rose-400 bg-rose-50 text-rose-900 font-bold',
+    icon: '❌',
+  },
+  CONVERTED: {
+    label: 'Convertido em OS',
+    badgeClass: 'border-emerald-400 bg-emerald-50 text-emerald-900 font-black',
+    icon: '⚡',
+  },
+};
+
+export const QuotesListPage: React.FC = () => {
+  const { activeUnit } = useUnit();
+  const navigate = useNavigate();
+
+  const [quotes, setQuotes] = useState<QuoteResponse[]>([]);
+  const [totalQuotes, setTotalQuotes] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeFilter, setActiveFilter] = useState<string>('ALL');
+
+  const loadQuotes = useCallback(async () => {
+    if (!activeUnit) return;
+    setIsLoading(true);
+    setErrorMessage(null);
+    try {
+      const statusParam: QuoteStatus | undefined =
+        activeFilter === 'ALL' ? undefined : (activeFilter as QuoteStatus);
+
+      const res = await apiClient.listQuotes(activeUnit.id, {
+        search: searchQuery.trim() || undefined,
+        status: statusParam,
+        page: 1,
+        page_size: 100,
+      });
+
+      setQuotes(res?.items || []);
+      setTotalQuotes(res?.total || 0);
+    } catch (err) {
+      setQuotes([]);
+      setTotalQuotes(0);
+      setErrorMessage(
+        err instanceof ApiError ? err.message : 'Não foi possível carregar os orçamentos.'
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, [activeUnit, activeFilter, searchQuery]);
+
+  useEffect(() => {
+    void loadQuotes();
+  }, [loadQuotes]);
+
+  return (
+    <AppShell title="Orçamentos" showBottomNav={true}>
+      <div className="space-y-4">
+        {/* Campo de Busca de Orçamentos */}
+        <SearchInput
+          label="Buscar por cliente, placa ou número"
+          placeholder="Ex.: ORC-0012, Roberto, ABC-1D23"
+          value={searchQuery}
+          onChange={setSearchQuery}
+          onClear={() => setSearchQuery('')}
+          data-testid="quotes-search-input"
+        />
+
+        {/* Filtros de Status */}
+        <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+          <button
+            type="button"
+            data-testid="quotes-filter-ALL"
+            onClick={() => setActiveFilter('ALL')}
+            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-colors ${
+              activeFilter === 'ALL'
+                ? 'border-brand-primary bg-brand-primary text-white'
+                : 'border-border-strong bg-surface-card text-ink-primary'
+            }`}
+          >
+            Todos ({quotes.length}) {activeFilter === 'ALL' ? '✓' : ''}
+          </button>
+
+          <button
+            type="button"
+            data-testid="quotes-filter-OPEN"
+            onClick={() => setActiveFilter('OPEN')}
+            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-colors ${
+              activeFilter === 'OPEN'
+                ? 'border-amber-400 bg-amber-500 text-white font-black'
+                : 'border-border-strong bg-surface-card text-ink-primary'
+            }`}
+          >
+            🟡 Abertos {activeFilter === 'OPEN' ? '✓' : ''}
+          </button>
+
+          <button
+            type="button"
+            data-testid="quotes-filter-APPROVED"
+            onClick={() => setActiveFilter('APPROVED')}
+            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-colors ${
+              activeFilter === 'APPROVED'
+                ? 'border-blue-500 bg-blue-600 text-white font-black'
+                : 'border-border-strong bg-surface-card text-ink-primary'
+            }`}
+          >
+            🔵 Aprovados {activeFilter === 'APPROVED' ? '✓' : ''}
+          </button>
+
+          <button
+            type="button"
+            data-testid="quotes-filter-CONVERTED"
+            onClick={() => setActiveFilter('CONVERTED')}
+            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-colors ${
+              activeFilter === 'CONVERTED'
+                ? 'border-emerald-500 bg-emerald-600 text-white font-black'
+                : 'border-border-strong bg-surface-card text-ink-primary'
+            }`}
+          >
+            ⚡ Convertidos {activeFilter === 'CONVERTED' ? '✓' : ''}
+          </button>
+        </div>
+
+        {errorMessage && (
+          <AlertBanner
+            variant="danger"
+            message={errorMessage}
+            onClose={() => setErrorMessage(null)}
+          />
+        )}
+
+        {/* Botão Novo Orçamento */}
+        <div className="space-y-3 pt-1">
+          <Button
+            variant="primary"
+            fullWidth
+            data-testid="quotes-new-button"
+            onClick={() => navigate('/orcamentos/novo')}
+          >
+            + NOVO ORÇAMENTO
+          </Button>
+
+          <Button
+            variant="secondary"
+            fullWidth
+            size="default"
+            data-testid="quotes-back-to-os-shortcut"
+            onClick={() => navigate('/ordens-servico')}
+          >
+            🛠️ Ir para Ordens de Serviço (OS)
+          </Button>
+        </div>
+
+        {/* Lista de Orçamentos */}
+        <section className="space-y-3 pt-2">
+          <h2 className="text-lg font-bold uppercase tracking-wide text-ink-secondary">
+            Orçamentos Cadastrados ({quotes.length})
+          </h2>
+
+          {isLoading ? (
+            <div className="space-y-3" aria-busy="true">
+              <p className="text-base font-medium text-ink-secondary">
+                Carregando orçamentos...
+              </p>
+              <div className="h-28 animate-pulse rounded-xl bg-slate-200" />
+            </div>
+          ) : quotes.length === 0 ? (
+            <div data-testid="quotes-empty-state">
+              <EmptyState
+                icon="📝"
+                title="Nenhum orçamento encontrado"
+                description="Crie propostas comerciais rápidas para seus clientes tocando no botão acima."
+                action={
+                  <Button
+                    variant="primary"
+                    fullWidth
+                    onClick={() => navigate('/orcamentos/novo')}
+                  >
+                    + Criar primeiro orçamento
+                  </Button>
+                }
+              />
+            </div>
+          ) : (
+            <div data-testid="quotes-list" className="space-y-3">
+              {quotes.map((q) => {
+                const statusDef = QUOTE_STATUS_DEFINITIONS[q.status] || {
+                  label: q.status,
+                  badgeClass: 'border-slate-300 bg-slate-100 text-slate-800',
+                  icon: '⚪',
+                };
+                const formattedNumber = `ORC-${String(q.number).padStart(4, '0')}`;
+
+                return (
+                  <Card
+                    key={q.id}
+                    data-testid={`quote-card-${q.id}`}
+                    className="p-4 space-y-3 transition-colors active:border-brand-primary"
+                  >
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          navigate(`/orcamentos/${q.id}`);
+                        }
+                      }}
+                      onClick={() => navigate(`/orcamentos/${q.id}`)}
+                      className="cursor-pointer space-y-2.5 focus:outline-none focus:ring-2 focus:ring-brand-primary rounded-lg"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xl font-black text-ink-primary">
+                              {formattedNumber}
+                            </span>
+                            <span className="rounded-md border-2 border-border-strong bg-slate-100 px-2 py-0.5 text-xs-safe font-black uppercase text-ink-primary">
+                              {q.vehicle_plate}
+                            </span>
+                          </div>
+
+                          <h3 className="text-base font-bold text-ink-primary leading-snug mt-1">
+                            {q.client_name}
+                          </h3>
+                        </div>
+
+                        <div
+                          className={`flex items-center gap-1 px-2.5 py-1 rounded-xl border-2 text-xs-safe font-bold ${statusDef.badgeClass}`}
+                        >
+                          <span>{statusDef.icon}</span>
+                          <span>{statusDef.label}</span>
+                        </div>
+                      </div>
+
+                      <p className="text-base text-ink-secondary line-clamp-2">
+                        {q.description}
+                      </p>
+
+                      <div className="flex items-center justify-between pt-2 border-t border-border">
+                        <span className="text-xs-safe text-ink-secondary font-medium">
+                          {q.items?.length || 0} item(ns)
+                        </span>
+
+                        <span className="text-xl font-black text-brand-primary">
+                          {formatCurrencyBRL(q.total_amount)}
+                        </span>
+                      </div>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+    </AppShell>
+  );
+};

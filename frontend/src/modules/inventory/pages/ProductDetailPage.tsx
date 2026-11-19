@@ -1,0 +1,421 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { apiClient, ApiError } from '../../../api/client';
+import type {
+  ProductOwnerResponse,
+  ProductResponse,
+  StockMovementResponse,
+} from '../../../api/schema';
+import { useAuth } from '../../../core/auth/AuthContext';
+import { AppShell } from '../../../core/layout/AppShell';
+import { useUnit } from '../../../core/units/UnitContext';
+import { AlertBanner, Button, Card } from '../../../design-system';
+import { formatCurrencyBRL, formatDateBR } from '../../../utils/format';
+import {
+  CATEGORY_DEFINITIONS,
+  STOCK_MOVEMENT_TYPE_LABELS,
+  TIRE_CONDITION_DEFINITIONS,
+} from '../types';
+
+export const ProductDetailPage: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const { activeUnit, enabledModuleCodes } = useUnit();
+  const navigate = useNavigate();
+  const isOwner = user?.role === 'OWNER';
+  const isFiscalEnabled = enabledModuleCodes.has('fiscal');
+
+  const [product, setProduct] = useState<ProductResponse | null>(null);
+  const [movements, setMovements] = useState<StockMovementResponse[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const loadProduct = useCallback(async () => {
+    if (!activeUnit || !id) return;
+    setIsLoading(true);
+    setErrorMessage(null);
+    try {
+      const [prodRes, movRes] = await Promise.all([
+        apiClient.getInventoryProduct(activeUnit.id, id),
+        apiClient.listInventoryMovements(activeUnit.id, {
+          product_id: id,
+          page: 1,
+          page_size: 5,
+        }).catch(() => null),
+      ]);
+
+      setProduct(prodRes);
+      if (movRes) {
+        setMovements(movRes.items);
+      }
+    } catch (err) {
+      setErrorMessage(
+        err instanceof ApiError
+          ? err.message
+          : 'Não foi possível carregar o produto.'
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, [activeUnit, id]);
+
+  useEffect(() => {
+    void loadProduct();
+  }, [loadProduct]);
+
+  if (isLoading) {
+    return (
+      <AppShell title="Detalhes do Produto" backTo="/estoque" showBottomNav={false}>
+        <div className="space-y-4 p-4 text-center">
+          <p className="text-lg font-bold text-ink-primary">Carregando dados da peça...</p>
+        </div>
+      </AppShell>
+    );
+  }
+
+  if (!product || errorMessage) {
+    return (
+      <AppShell title="Detalhes do Produto" backTo="/estoque" showBottomNav={false}>
+        <div className="space-y-4">
+          <AlertBanner
+            variant="danger"
+            message={errorMessage || 'Produto não encontrado nesta unidade.'}
+          />
+          <Button variant="primary" fullWidth onClick={() => navigate('/estoque')}>
+            Voltar para o Estoque
+          </Button>
+        </div>
+      </AppShell>
+    );
+  }
+
+  const isTire = product.is_tire;
+  const ownerProduct = isOwner ? (product as ProductOwnerResponse) : null;
+  const categoryDef = CATEGORY_DEFINITIONS[product.category];
+
+  return (
+    <AppShell
+      title={isTire && product.tire_measure ? `Pneu ${product.tire_measure}` : product.name}
+      backTo="/estoque"
+      showBottomNav={false}
+      bottomAction={
+        isOwner ? (
+          <div className="grid grid-cols-2 gap-3">
+            <Button
+              variant="secondary"
+              size="default"
+              data-testid="product-detail-adjust-button"
+              onClick={() => navigate(`/estoque/ajustes/novo?product_id=${product.id}`)}
+            >
+              ⚙️ Ajustar
+            </Button>
+            <Button
+              variant="primary"
+              size="default"
+              data-testid="product-detail-purchase-button"
+              onClick={() => navigate(`/estoque/compras/nova?product_id=${product.id}`)}
+            >
+              📥 Dar Entrada
+            </Button>
+          </div>
+        ) : undefined
+      }
+    >
+      <div className="space-y-4">
+        {/* Cartão de Identificação Principal */}
+        <Card className="p-4 space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <span className="text-xs-safe font-bold uppercase tracking-wider text-ink-secondary">
+                {categoryDef?.icon || '📦'} {categoryDef?.label || product.category}
+                {product.sku ? ` • SKU: ${product.sku}` : ''}
+              </span>
+              <h1
+                data-testid="product-detail-name"
+                className="text-2xl font-black text-ink-primary leading-tight mt-0.5"
+              >
+                {product.name}
+              </h1>
+            </div>
+
+            {isOwner && (
+              <Button
+                variant="secondary"
+                size="default"
+                data-testid="product-detail-edit-button"
+                onClick={() => navigate(`/estoque/produtos/${product.id}/editar`)}
+              >
+                ✏️ Editar
+              </Button>
+            )}
+          </div>
+
+          {/* Especificação de Pneu */}
+          {isTire && (
+            <div className="rounded-xl border-2 border-border-strong bg-surface-bg p-3 space-y-1.5">
+              <span className="text-xs-safe font-bold uppercase text-ink-secondary">
+                Dados Técnicos do Pneu
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  data-testid="product-detail-tire-measure"
+                  className="text-xl font-black text-ink-primary"
+                >
+                  {product.tire_measure || 'Medida não informada'}
+                </span>
+
+                {product.tire_condition && (
+                  <span
+                    data-testid="product-detail-tire-condition"
+                    className={`px-2.5 py-0.5 rounded-lg border text-xs-safe font-bold ${
+                      TIRE_CONDITION_DEFINITIONS[product.tire_condition]?.badgeClass ||
+                      'bg-slate-100'
+                    }`}
+                  >
+                    {TIRE_CONDITION_DEFINITIONS[product.tire_condition]?.label ||
+                      product.tire_condition}
+                  </span>
+                )}
+              </div>
+              <p className="text-base text-ink-secondary">
+                {product.tire_brand ? `Marca: ${product.tire_brand}` : ''}
+                {product.tire_model ? ` • Modelo: ${product.tire_model}` : ''}
+              </p>
+            </div>
+          )}
+
+          {/* Saldo e Localização */}
+          <div className="grid grid-cols-2 gap-3 pt-2">
+            <div className="rounded-xl border-2 border-border bg-surface-bg p-3">
+              <span className="block text-xs-safe font-bold text-ink-secondary uppercase">
+                Saldo Atual
+              </span>
+              <span
+                data-testid="product-detail-stock-quantity"
+                className={`text-2xl font-black ${
+                  product.stock_quantity <= 0
+                    ? 'text-status-danger-text'
+                    : product.is_low_stock
+                    ? 'text-amber-800'
+                    : 'text-ink-primary'
+                }`}
+              >
+                {product.stock_quantity} {(product.unit_measure || 'un').toLowerCase()}
+              </span>
+              {product.stock_quantity <= 0 && (
+                <span className="block mt-1 px-2 py-0.5 rounded text-xs-safe font-bold bg-red-100 text-status-danger-text border border-status-danger-border text-center">
+                  🚫 ESGOTADO
+                </span>
+              )}
+              {product.is_low_stock && product.stock_quantity > 0 && (
+                <span className="block mt-1 px-2 py-0.5 rounded text-xs-safe font-bold bg-amber-100 text-amber-900 border border-amber-300 text-center">
+                  ⚠️ ESTOQUE BAIXO
+                </span>
+              )}
+              <span
+                data-testid="product-detail-min-stock"
+                className="block text-xs-safe text-ink-secondary font-medium pt-1"
+              >
+                Mínimo de alerta: {product.min_stock_quantity}
+              </span>
+            </div>
+
+            <div className="rounded-xl border-2 border-border bg-surface-bg p-3">
+              <span className="block text-xs-safe font-bold text-ink-secondary uppercase">
+                Localização
+              </span>
+              <span
+                data-testid="product-detail-location"
+                className="text-lg font-bold text-ink-primary"
+              >
+                {product.location || 'Não cadastrada'}
+              </span>
+              <span className="block text-xs-safe text-ink-secondary">
+                Prateleira / Gaveta
+              </span>
+            </div>
+          </div>
+
+          {/* Preço de Venda */}
+          <div className="rounded-xl border-2 border-brand-primary bg-brand-light p-3 flex items-center justify-between">
+            <span className="text-base font-bold text-brand-primary uppercase">
+              Preço de Venda
+            </span>
+            <span
+              data-testid="product-detail-sale-price"
+              className="text-2xl font-black text-brand-primary"
+            >
+              {formatCurrencyBRL(product.sale_price)}
+            </span>
+          </div>
+
+          {/* BLOCO FINANCEIRO — EXCLUSIVO PARA OWNER */}
+          {isOwner && ownerProduct?.cost_price && (
+            <div
+              data-testid="product-detail-financial-block"
+              className="rounded-xl border-2 border-border-strong bg-slate-100 p-3.5 space-y-2"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs-safe font-bold uppercase text-ink-secondary">
+                  Painel de Lucratividade (Dono)
+                </span>
+                <span className="text-xs-safe font-extrabold text-emerald-800">
+                  {ownerProduct.margin_percent}% Margem
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 text-base">
+                <div>
+                  <span className="block text-xs-safe text-ink-secondary font-medium">
+                    Preço de Custo (Pago)
+                  </span>
+                  <span
+                    data-testid="product-detail-cost-price"
+                    className="text-lg font-bold text-ink-primary"
+                  >
+                    {formatCurrencyBRL(ownerProduct.cost_price)}
+                  </span>
+                </div>
+
+                <div>
+                  <span className="block text-xs-safe text-ink-secondary font-medium">
+                    Lucro Bruto em R$
+                  </span>
+                  <span
+                    data-testid="product-detail-margin-amount"
+                    className="text-lg font-black text-emerald-800"
+                  >
+                    {formatCurrencyBRL(ownerProduct.margin_amount)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="border-t border-slate-300 pt-1 text-xs-safe text-ink-secondary">
+                Margem calculada:{' '}
+                <span
+                  data-testid="product-detail-margin-percent"
+                  className="font-bold text-ink-primary"
+                >
+                  {ownerProduct.margin_percent}%
+                </span>{' '}
+                sobre o valor de venda.
+              </div>
+            </div>
+          )}
+
+          {/* DADOS FISCAIS — VISÍVEL SOMENTE QUANDO O MÓDULO FISCAL ESTIVER LIGADO */}
+          {isFiscalEnabled && (
+            <div
+              data-testid="product-detail-fiscal-section"
+              className="rounded-xl border-2 border-border bg-surface-bg p-3.5 space-y-2"
+            >
+              <span className="block text-xs-safe font-bold uppercase text-ink-secondary">
+                🏛️ Dados Fiscais (Nota Fiscal)
+              </span>
+
+              <div className="grid grid-cols-2 gap-3 text-base">
+                <div>
+                  <span className="block text-xs-safe text-ink-secondary font-medium">
+                    NCM
+                  </span>
+                  <span
+                    data-testid="product-detail-ncm"
+                    className="text-base font-bold text-ink-primary break-all"
+                  >
+                    {product.ncm || 'Não informado'}
+                  </span>
+                </div>
+
+                <div>
+                  <span className="block text-xs-safe text-ink-secondary font-medium">
+                    CFOP
+                  </span>
+                  <span
+                    data-testid="product-detail-cfop"
+                    className="text-base font-bold text-ink-primary break-all"
+                  >
+                    {product.cfop || 'Não informado'}
+                  </span>
+                </div>
+
+                <div>
+                  <span className="block text-xs-safe text-ink-secondary font-medium">
+                    CEST
+                  </span>
+                  <span
+                    data-testid="product-detail-cest"
+                    className="text-base font-bold text-ink-primary break-all"
+                  >
+                    {product.cest || 'Não informado'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+        </Card>
+
+        {/* Histórico de Movimentações Recentes */}
+        <Card className="p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-ink-primary">
+              Últimas Movimentações
+            </h2>
+            <Button
+              variant="secondary"
+              size="default"
+              data-testid="product-detail-history-button"
+              onClick={() =>
+                navigate(`/estoque/movimentacoes?product_id=${product.id}`)
+              }
+            >
+              Ver Todas
+            </Button>
+          </div>
+
+          <div
+            data-testid="product-detail-movements-list"
+            className="space-y-2 divide-y divide-border"
+          >
+            {movements.length === 0 ? (
+              <p className="text-base text-ink-secondary py-2">
+                Nenhuma movimentação registrada para este item ainda.
+              </p>
+            ) : (
+              movements.map((m) => {
+                const typeDef = STOCK_MOVEMENT_TYPE_LABELS[m.movement_type];
+                const isPositive = m.quantity_delta > 0;
+
+                return (
+                  <div key={m.id} className="pt-2 flex items-center justify-between text-base">
+                    <div>
+                      <div className="flex items-center gap-1.5 font-bold text-ink-primary">
+                        <span>{typeDef?.icon || '📦'}</span>
+                        <span>{typeDef?.label || m.movement_type}</span>
+                      </div>
+                      <p className="text-xs-safe text-ink-secondary">
+                        {formatDateBR(m.created_at)} • {m.reason}
+                      </p>
+                    </div>
+
+                    <div className="text-right">
+                      <span
+                        className={`text-lg font-black ${
+                          isPositive ? 'text-emerald-700' : 'text-status-danger-text'
+                        }`}
+                      >
+                        {isPositive ? `+${m.quantity_delta}` : m.quantity_delta}
+                      </span>
+                      <span className="block text-xs-safe text-ink-secondary font-medium">
+                        Novo saldo: {m.new_quantity}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </Card>
+      </div>
+    </AppShell>
+  );
+};
