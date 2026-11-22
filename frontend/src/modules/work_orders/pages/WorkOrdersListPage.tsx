@@ -16,6 +16,7 @@ import {
   Card,
   EmptyState,
   SearchInput,
+  SkeletonCard,
 } from '../../../design-system';
 import { formatCurrencyBRL } from '../../../utils/format';
 import { WORK_ORDER_STATUS_DEFINITIONS } from '../types';
@@ -209,12 +210,9 @@ export const WorkOrdersListPage: React.FC = () => {
           </div>
 
           {isLoading ? (
-            <div className="space-y-3" aria-busy="true">
-              <p className="text-base font-medium text-ink-secondary">
-                Carregando ordens de serviço...
-              </p>
-              <div className="h-28 animate-pulse rounded-xl bg-slate-200" />
-              <div className="h-28 animate-pulse rounded-xl bg-slate-200" />
+            <div className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4" aria-busy="true">
+              <SkeletonCard />
+              <SkeletonCard />
             </div>
           ) : orders.length === 0 ? (
             <div data-testid="work-orders-empty-state">
@@ -244,7 +242,7 @@ export const WorkOrdersListPage: React.FC = () => {
               />
             </div>
           ) : (
-            <div data-testid="work-orders-list" className="space-y-3">
+            <div data-testid="work-orders-list" className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
               {orders.map((wo) => {
                 const statusDef = WORK_ORDER_STATUS_DEFINITIONS[wo.status] || {
                   label: wo.status,

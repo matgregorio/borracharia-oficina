@@ -8,6 +8,7 @@ import {
   Card,
   EmptyState,
   SearchInput,
+  SkeletonCard,
 } from '../../design-system';
 import {
   formatCurrencyBRL,
@@ -175,10 +176,9 @@ export const ClientsAndVehiclesListPage: React.FC = () => {
 
         {activeTab === 'clients' ? (
           isLoading ? (
-            <div className="space-y-3" aria-busy="true">
-              <p className="text-base font-medium text-ink-secondary">Carregando clientes...</p>
-              <div className="h-28 animate-pulse rounded-xl bg-slate-300" />
-              <div className="h-28 animate-pulse rounded-xl bg-slate-300" />
+            <div className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4" aria-busy="true">
+              <SkeletonCard />
+              <SkeletonCard />
             </div>
           ) : clients.length === 0 ? (
             searchQuery.trim() ? (
@@ -227,7 +227,7 @@ export const ClientsAndVehiclesListPage: React.FC = () => {
               />
             )
           ) : (
-            <div data-testid="clients-list" className="space-y-3">
+            <div data-testid="clients-list" className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
               {clients.map((client) => (
                 <Card
                   key={client.id}
@@ -309,11 +309,9 @@ export const ClientsAndVehiclesListPage: React.FC = () => {
             </div>
 
             {isLoading ? (
-              <div className="space-y-3" aria-busy="true">
-                <p className="text-base font-medium text-ink-secondary">
-                  Carregando veículos...
-                </p>
-                <div className="h-28 animate-pulse rounded-xl bg-slate-300" />
+              <div className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4" aria-busy="true">
+                <SkeletonCard />
+                <SkeletonCard />
               </div>
             ) : vehicles.length === 0 ? (
               <EmptyState
@@ -332,7 +330,7 @@ export const ClientsAndVehiclesListPage: React.FC = () => {
                 }
               />
             ) : (
-              <div data-testid="vehicles-list" className="space-y-3">
+              <div data-testid="vehicles-list" className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
                 {vehicles.map((veh) => (
                   <Card
                     key={veh.id}

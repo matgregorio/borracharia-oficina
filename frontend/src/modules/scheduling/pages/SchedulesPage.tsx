@@ -4,7 +4,7 @@ import { apiClient } from '../../../api/client';
 import { ScheduleResponse } from '../../../api/schema';
 import { useUnit } from '../../../core/units/UnitContext';
 import { AppShell } from '../../../core/layout/AppShell';
-import { Button, Card } from '../../../design-system';
+import { Button, Card, SkeletonCard } from '../../../design-system';
 import { ScheduleCard } from '../components/ScheduleCard';
 import { ScheduleConvertModal } from '../components/ScheduleConvertModal';
 import { ScheduleFilterTab } from '../types';
@@ -198,11 +198,12 @@ export const SchedulesPage: React.FC = () => {
         </div>
 
         {/* Lista de Agendamentos */}
-        <div data-testid="schedule-list" className="space-y-3">
+        <div data-testid="schedule-list" className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
           {isLoading ? (
-            <div className="flex justify-center p-8 text-ink-secondary">
-              Carregando agendamentos...
-            </div>
+            <>
+              <SkeletonCard />
+              <SkeletonCard />
+            </>
           ) : filteredSchedules.length === 0 ? (
             <Card className="p-8 text-center space-y-3" data-testid="schedule-empty-state">
               <span className="text-4xl" aria-hidden="true">📅</span>

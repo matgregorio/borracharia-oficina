@@ -46,7 +46,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ title, backTo }) => {
       data-testid="app-header"
       className={`sticky top-0 z-30 w-full pt-safe backdrop-blur-xl bg-surface-card/95 shadow-sm transition-colors ${headerColorClass}`}
     >
-      <div className="mx-auto max-w-xl px-4 py-2.5 space-y-2">
+      <div className="mx-auto max-w-xl md:max-w-3xl lg:max-w-5xl px-4 py-2.5 space-y-2">
         {/* Linha 1: Seletor de Unidade (OWNER) ou Crachá Fixo (EMPLOYEE) */}
         {isOwner ? (
           <div className="grid grid-cols-2 gap-3">
@@ -243,7 +243,7 @@ export const BottomNav: React.FC = () => {
       aria-label="Navegação principal"
       className="fixed bottom-0 left-0 right-0 z-30 border-t-2 border-border-strong bg-surface-card/95 backdrop-blur-xl pb-safe shadow-lg"
     >
-      <div className="mx-auto flex max-w-xl items-stretch justify-around px-2 py-1">
+      <div className="mx-auto flex max-w-xl md:max-w-3xl lg:max-w-5xl items-stretch justify-around px-2 py-1">
         {tabs.map((tab) => {
           const isActive = tab.activeMatch(location.pathname);
           return (
@@ -280,7 +280,7 @@ export const BottomActionBar: React.FC<{ children: React.ReactNode; withBottomNa
         withBottomNav ? 'bottom-[calc(4.25rem+env(safe-area-inset-bottom,0px))]' : 'bottom-0 pb-safe'
       }`}
     >
-      <div className="mx-auto max-w-xl">{children}</div>
+      <div className="mx-auto max-w-xl md:max-w-3xl lg:max-w-5xl">{children}</div>
     </div>
   );
 };
@@ -314,7 +314,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       <OfflineBanner />
       <TopHeader title={title} backTo={backTo} />
       <Toast message={toastMessage} onDismiss={dismissToast} />
-      <main className={`mx-auto w-full max-w-xl flex-1 px-4 pt-4 ${bottomPadding}`}>
+      <main className={`mx-auto w-full max-w-xl md:max-w-3xl lg:max-w-5xl flex-1 px-4 pt-4 ${bottomPadding}`}>
         {children}
       </main>
       {bottomAction && (

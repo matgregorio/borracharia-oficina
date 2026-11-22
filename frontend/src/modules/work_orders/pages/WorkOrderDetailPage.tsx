@@ -19,6 +19,7 @@ import {
   Card,
   ConfirmModal,
   MoneyInput,
+  SkeletonCard,
   TextField,
 } from '../../../design-system';
 import {
@@ -222,8 +223,9 @@ export const WorkOrderDetailPage: React.FC = () => {
   if (isLoading) {
     return (
       <AppShell title="Ordem de Serviço" backTo="/ordens-servico" showBottomNav={false}>
-        <div className="space-y-4 p-4 text-center">
-          <p className="text-lg font-bold text-ink-primary">Carregando dados da OS...</p>
+        <div className="space-y-4">
+          <SkeletonCard />
+          <SkeletonCard />
         </div>
       </AppShell>
     );

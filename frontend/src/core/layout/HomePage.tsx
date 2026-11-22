@@ -70,13 +70,13 @@ export const HomePage: React.FC = () => {
           </h2>
 
           {isOwner ? (
-            <div data-testid="home-shortcuts-grid" className="grid grid-cols-2 gap-3">
+            <div data-testid="home-shortcuts-grid" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
               {/* Atalhos fixos do núcleo */}
               <button
                 type="button"
                 data-testid="home-shortcut-clients"
                 onClick={() => navigate('/clientes')}
-                className="flex min-h-[88px] flex-col items-start justify-between rounded-xl border-2 border-border-strong bg-surface-card p-3.5 text-left shadow-sm active:bg-brand-light active:border-brand-primary"
+                className="flex min-h-[88px] flex-col items-start justify-between rounded-xl border-2 border-border-strong bg-surface-card p-3.5 text-left shadow-sm transition-transform duration-150 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] active:scale-95 active:bg-brand-light active:border-brand-primary touch-manipulation"
               >
                 <span aria-hidden="true" className="text-2xl">
                   🚗
@@ -89,7 +89,7 @@ export const HomePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/clientes/novo')}
-                className="flex min-h-[88px] flex-col items-start justify-between rounded-xl border-2 border-border-strong bg-surface-card p-3.5 text-left shadow-sm active:bg-brand-light active:border-brand-primary"
+                className="flex min-h-[88px] flex-col items-start justify-between rounded-xl border-2 border-border-strong bg-surface-card p-3.5 text-left shadow-sm transition-transform duration-150 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] active:scale-95 active:bg-brand-light active:border-brand-primary touch-manipulation"
               >
                 <span aria-hidden="true" className="text-2xl">
                   👥
@@ -140,12 +140,12 @@ export const HomePage: React.FC = () => {
               </button>
             </div>
           ) : (
-            <div data-testid="home-shortcuts-grid" className="space-y-3">
+            <div data-testid="home-shortcuts-grid" className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-3">
               <button
                 type="button"
                 data-testid="home-shortcut-clients"
                 onClick={() => navigate('/clientes')}
-                className="flex min-h-[68px] w-full items-center justify-between rounded-xl border-2 border-border-strong bg-surface-card p-4 text-left shadow-sm active:bg-brand-light"
+                className="flex min-h-[68px] w-full items-center justify-between rounded-xl border-2 border-border-strong bg-surface-card p-4 text-left shadow-sm transition-transform duration-150 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] active:scale-95 active:bg-brand-light touch-manipulation"
               >
                 <div className="flex items-center gap-3">
                   <span aria-hidden="true" className="text-2xl">
@@ -171,7 +171,7 @@ export const HomePage: React.FC = () => {
                   type="button"
                   data-testid={`home-shortcut-${mod.code}`}
                   onClick={() => navigate(mod.route)}
-                  className="flex min-h-[68px] w-full items-center justify-between rounded-xl border-2 border-border bg-surface-card p-4 text-left shadow-sm active:bg-brand-light"
+                  className="flex min-h-[68px] w-full items-center justify-between rounded-xl border-2 border-border bg-surface-card p-4 text-left shadow-sm transition-transform duration-150 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] active:scale-95 active:bg-brand-light touch-manipulation"
                 >
                   <div className="flex items-center gap-3">
                     <span aria-hidden="true" className="text-2xl">

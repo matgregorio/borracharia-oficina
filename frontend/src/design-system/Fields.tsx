@@ -61,6 +61,7 @@ export const TextField: React.FC<TextFieldProps> = ({
           id={inputId}
           disabled={disabled}
           aria-invalid={hasError}
+          aria-describedby={hasError ? `${inputId}-error` : helperText ? `${inputId}-helper` : undefined}
           className={`min-h-[56px] w-full rounded-xl px-4 py-3 text-lg font-medium text-ink-primary placeholder:text-ink-disabled focus:outline-none focus:ring-4 ${
             leftAddon ? 'pl-12' : ''
           } ${rightAddon ? 'pr-24' : ''} ${
@@ -79,12 +80,13 @@ export const TextField: React.FC<TextFieldProps> = ({
       </div>
 
       {helperText && !hasError && (
-        <p className="text-xs-safe font-medium text-ink-secondary">{helperText}</p>
+        <p id={`${inputId}-helper`} className="text-xs-safe font-medium text-ink-secondary">{helperText}</p>
       )}
 
       {hasError && (
         <p
           role="alert"
+          id={`${inputId}-error`}
           data-testid={errorTestId}
           className="flex items-center gap-1.5 text-xs-safe font-semibold text-status-danger-text"
         >
@@ -157,7 +159,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
   };
 
   return (
-    <div className="w-full space-y-1.5">
+    <div className="w-full space-y-1.5" role="search">
       {label && (
         <label htmlFor={inputId} className="block text-lg font-semibold text-ink-primary">
           {label}
@@ -177,6 +179,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
+          aria-label={label || 'Buscar'}
           className="min-h-[56px] w-full rounded-xl border-2 border-border-strong bg-surface-card py-3 pl-11 pr-24 text-lg font-medium text-ink-primary placeholder:text-ink-disabled focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
           {...rest}
           onFocus={handleFocus}

@@ -10,6 +10,7 @@ import {
   Card,
   EmptyState,
   SearchInput,
+  SkeletonCard,
 } from '../../../design-system';
 import { formatCurrencyBRL } from '../../../utils/format';
 
@@ -193,11 +194,9 @@ export const QuotesListPage: React.FC = () => {
           </h2>
 
           {isLoading ? (
-            <div className="space-y-3" aria-busy="true">
-              <p className="text-base font-medium text-ink-secondary">
-                Carregando orçamentos...
-              </p>
-              <div className="h-28 animate-pulse rounded-xl bg-slate-200" />
+            <div className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4" aria-busy="true">
+              <SkeletonCard />
+              <SkeletonCard />
             </div>
           ) : quotes.length === 0 ? (
             <div data-testid="quotes-empty-state">
@@ -217,7 +216,7 @@ export const QuotesListPage: React.FC = () => {
               />
             </div>
           ) : (
-            <div data-testid="quotes-list" className="space-y-3">
+            <div data-testid="quotes-list" className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
               {quotes.map((q) => {
                 const statusDef = QUOTE_STATUS_DEFINITIONS[q.status] || {
                   label: q.status,

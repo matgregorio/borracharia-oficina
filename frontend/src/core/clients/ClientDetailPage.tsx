@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ApiError, apiClient } from '../../api/client';
 import type { ClientDetailResponse } from '../../api/schema';
-import { AlertBanner, Button, Card, EmptyState } from '../../design-system';
+import { AlertBanner, Button, Card, EmptyState, SkeletonCard } from '../../design-system';
 import {
   formatCurrencyBRL,
   formatDateBR,
@@ -72,11 +72,9 @@ export const ClientDetailPage: React.FC = () => {
       )}
 
       {isLoading ? (
-        <div className="space-y-3" aria-busy="true">
-          <p className="text-base font-medium text-ink-secondary">
-            Carregando ficha do cliente...
-          </p>
-          <div className="h-40 animate-pulse rounded-xl bg-slate-300" />
+        <div className="space-y-4" aria-busy="true">
+          <SkeletonCard />
+          <SkeletonCard />
         </div>
       ) : !client ? (
         <EmptyState

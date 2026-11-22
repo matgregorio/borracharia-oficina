@@ -16,6 +16,7 @@ import {
   Card,
   EmptyState,
   SearchInput,
+  SkeletonCard,
 } from '../../../design-system';
 import { formatCurrencyBRL } from '../../../utils/format';
 import {
@@ -232,12 +233,9 @@ export const InventoryListPage: React.FC = () => {
           </div>
 
           {isLoading ? (
-            <div className="space-y-3" aria-busy="true">
-              <p className="text-base font-medium text-ink-secondary">
-                Carregando estoque da unidade...
-              </p>
-              <div className="h-28 animate-pulse rounded-xl bg-slate-200" />
-              <div className="h-28 animate-pulse rounded-xl bg-slate-200" />
+            <div className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4" aria-busy="true">
+              <SkeletonCard />
+              <SkeletonCard />
             </div>
           ) : products.length === 0 ? (
             <div data-testid="inventory-empty-state">
@@ -269,7 +267,7 @@ export const InventoryListPage: React.FC = () => {
               />
             </div>
           ) : (
-            <div data-testid="inventory-products-list" className="space-y-3">
+            <div data-testid="inventory-products-list" className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
               {products.map((p) => {
                 const isTire = p.is_tire;
                 const ownerProduct = isOwner ? (p as ProductOwnerResponse) : null;

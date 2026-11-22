@@ -4,7 +4,7 @@ import { apiClient } from '../../../api/client';
 import { ReceivableResponse } from '../../../api/schema';
 import { useUnit } from '../../../core/units/UnitContext';
 import { AppShell } from '../../../core/layout/AppShell';
-import { Card } from '../../../design-system';
+import { Card, SkeletonCard } from '../../../design-system';
 import { formatCurrencyBRL, formatDateBR } from '../../../utils/format';
 import { ReceivableFilterTab } from '../types';
 
@@ -205,11 +205,12 @@ export const ReceivablesListPage: React.FC = () => {
         </div>
 
         {/* Lista de Devedores */}
-        <div data-testid="receivables-clients-list" className="space-y-3">
+        <div data-testid="receivables-clients-list" className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
           {isLoading ? (
-            <div className="flex justify-center p-8 text-ink-secondary">
-              Carregando devedores...
-            </div>
+            <>
+              <SkeletonCard />
+              <SkeletonCard />
+            </>
           ) : filteredGroups.length === 0 ? (
             <Card className="p-6 text-center text-ink-secondary">
               Nenhum cliente com fiado encontrado neste filtro.

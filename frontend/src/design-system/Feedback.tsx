@@ -140,7 +140,7 @@ export const Toast: React.FC<ToastProps> = ({ message, onDismiss }) => {
     <div
       role="status"
       data-testid="toast-notification"
-      className="mx-auto max-w-xl px-4 pt-3"
+      className="mx-auto max-w-xl md:max-w-3xl lg:max-w-5xl px-4 pt-3"
     >
       <div className="flex items-center justify-between gap-3 rounded-xl border-2 border-status-success-border bg-[#14532D] px-4 py-3 text-base font-bold text-white shadow-lg">
         <span>{message}</span>
