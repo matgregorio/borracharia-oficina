@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button } from '../../../design-system';
+import { BottomSheetModal, Button, SkeletonCard } from '../../../design-system';
 import { formatCurrencyBRL, formatDateTimeBR } from '../../../utils/format';
 import type {
   FiscalAttemptOperation,
@@ -57,148 +57,154 @@ export const FiscalHistoryModal: React.FC<FiscalHistoryModalProps> = ({
   const attempts = document.attempts || [];
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="fiscal-history-modal-title"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/75 p-0 sm:p-4"
+    <BottomSheetModal
+      isOpen={isOpen}
+      onClose={onClose}
+      ariaLabelledBy="fiscal-history-modal-title"
+      testId="fiscal-history-modal"
+      className="max-h-[90vh] overflow-y-auto space-y-4"
     >
-      <div
-        data-testid="fiscal-history-modal"
-        className="w-full max-w-xl rounded-t-2xl sm:rounded-2xl border-2 border-border-strong bg-surface-card p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto"
-      >
-        <div className="flex items-start justify-between gap-3 border-b border-border pb-3">
-          <div>
-            <h2
-              id="fiscal-history-modal-title"
-              className="text-xl font-bold text-ink-primary"
-            >
-              {docTypeLabel} •{' '}
-              {document.number
-                ? `Nº ${String(document.number).padStart(6, '0')}`
-                : 'Sem número'}
-            </h2>
-            <p className="text-xs-safe font-medium text-ink-secondary">
-              Série {document.series} •{' '}
-              {document.work_order_number
-                ? `OS #${String(document.work_order_number).padStart(4, '0')}`
-                : 'OS vinculada'}{' '}
-              •{' '}
-              {document.environment === 'PRODUCTION'
-                ? 'Produção (Valendo)'
-                : 'Homologação (Testes)'}
-            </p>
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-3">
+        <div className="min-w-0 flex-1 space-y-1">
+          <h2
+            id="fiscal-history-modal-title"
+            className="text-xl font-bold text-ink-primary"
+          >
+            {docTypeLabel} •{' '}
+            {document.number
+              ? `Nº ${String(document.number).padStart(6, '0')}`
+              : 'Sem número'}
+          </h2>
+          <p className="text-xs-safe font-medium text-ink-secondary">
+            Série {document.series} •{' '}
+            {document.work_order_number
+              ? `OS #${String(document.work_order_number).padStart(4, '0')}`
+              : 'OS vinculada'}{' '}
+            •{' '}
+            {document.environment === 'PRODUCTION'
+              ? 'Produção (Valendo)'
+              : 'Homologação (Testes)'}
+          </p>
+          <div className="pt-1">
+            <FiscalStatusBadge status={document.status} />
           </div>
-          <FiscalStatusBadge status={document.status} />
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Fechar histórico"
+          className="min-h-[48px] min-w-[48px] shrink-0 rounded-xl text-xl font-bold text-ink-secondary hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div className="rounded-xl border-2 border-border bg-surface-bg p-3.5 space-y-2 text-base">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-semibold text-ink-secondary">Valor Total:</span>
+          <span className="text-xl font-black text-ink-primary">
+            {formatCurrencyBRL(document.total_amount)}
+          </span>
         </div>
 
-        <div className="rounded-xl border-2 border-border bg-surface-bg p-3.5 space-y-2 text-base">
-          <div className="flex items-center justify-between">
-            <span className="font-semibold text-ink-secondary">Valor Total:</span>
-            <span className="text-xl font-black text-ink-primary">
-              {formatCurrencyBRL(document.total_amount)}
-            </span>
-          </div>
+        <div>
+          <span className="block text-xs-safe font-semibold text-ink-secondary">
+            Chave de Acesso / Código Verificador:
+          </span>
+          <span
+            data-testid="fiscal-history-access-key"
+            className="block break-all font-mono text-xs-safe font-bold text-ink-primary"
+          >
+            {document.access_key || 'Ainda não gerada'}
+          </span>
+        </div>
 
+        {document.protocol_number && (
           <div>
             <span className="block text-xs-safe font-semibold text-ink-secondary">
-              Chave de Acesso / Código Verificador:
+              Protocolo:
             </span>
-            <span
-              data-testid="fiscal-history-access-key"
-              className="block break-all font-mono text-xs-safe font-bold text-ink-primary"
-            >
-              {document.access_key || 'Ainda não gerada'}
+            <span className="font-mono text-xs-safe font-bold text-ink-primary">
+              {document.protocol_number}
             </span>
           </div>
+        )}
 
-          {document.protocol_number && (
-            <div>
-              <span className="block text-xs-safe font-semibold text-ink-secondary">
-                Protocolo:
-              </span>
-              <span className="font-mono text-xs-safe font-bold text-ink-primary">
-                {document.protocol_number}
-              </span>
-            </div>
-          )}
-
-          {document.cancellation_reason && (
-            <div className="rounded-lg border border-border-strong bg-surface-card p-2.5">
-              <span className="block text-xs-safe font-bold text-ink-secondary">
-                Motivo do cancelamento:
-              </span>
-              <span className="text-base text-ink-primary">
-                {document.cancellation_reason}
-              </span>
-            </div>
-          )}
-        </div>
-
-        <div className="space-y-2">
-          <h3 className="text-lg font-bold text-ink-primary">
-            Histórico de Tentativas e Retornos
-          </h3>
-
-          {isLoadingDetails ? (
-            <p className="text-base font-medium text-ink-secondary py-2">
-              Carregando histórico detalhado...
-            </p>
-          ) : attempts.length === 0 ? (
-            <p className="text-base text-ink-secondary py-2">
-              Nenhuma tentativa registrada para este documento.
-            </p>
-          ) : (
-            <div data-testid="fiscal-history-attempts-list" className="space-y-2.5">
-              {attempts.map((att) => {
-                const st = ATTEMPT_STATUS_LABELS[att.status] || ATTEMPT_STATUS_LABELS.ERROR;
-                return (
-                  <div
-                    key={att.id}
-                    data-testid="fiscal-history-attempt-item"
-                    className="rounded-xl border-2 border-border bg-surface-bg p-3 space-y-1.5"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-base font-bold text-ink-primary">
-                        #{att.attempt_number} •{' '}
-                        {OPERATION_LABELS[att.operation] || att.operation}
-                      </span>
-                      <span
-                        className={`rounded-lg border px-2.5 py-0.5 text-xs-safe font-bold ${st.className}`}
-                      >
-                        {st.label}
-                      </span>
-                    </div>
-
-                    <p className="text-xs-safe font-medium text-ink-secondary">
-                      {formatDateTimeBR(att.created_at)} • Provedor: {att.provider_name}
-                      {att.provider_code ? ` • Cód: ${att.provider_code}` : ''}
-                    </p>
-
-                    {att.provider_message && (
-                      <p className="text-base font-medium text-ink-primary">
-                        {att.provider_message}
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        <div className="pt-1">
-          <Button
-            type="button"
-            variant="secondary"
-            fullWidth
-            data-testid="fiscal-history-close-button"
-            onClick={onClose}
-          >
-            Fechar Histórico
-          </Button>
-        </div>
+        {document.cancellation_reason && (
+          <div className="rounded-lg border border-border-strong bg-surface-card p-2.5">
+            <span className="block text-xs-safe font-bold text-ink-secondary">
+              Motivo do cancelamento:
+            </span>
+            <span className="text-base text-ink-primary">
+              {document.cancellation_reason}
+            </span>
+          </div>
+        )}
       </div>
-    </div>
+
+      <div className="space-y-2">
+        <h3 className="text-lg font-bold text-ink-primary">
+          Histórico de Tentativas e Retornos
+        </h3>
+
+        {isLoadingDetails ? (
+          <div aria-busy="true">
+            <SkeletonCard />
+          </div>
+        ) : attempts.length === 0 ? (
+          <p className="text-base text-ink-secondary py-2">
+            Nenhuma tentativa registrada para este documento.
+          </p>
+        ) : (
+          <div data-testid="fiscal-history-attempts-list" className="space-y-2.5">
+            {attempts.map((att) => {
+              const st = ATTEMPT_STATUS_LABELS[att.status] || ATTEMPT_STATUS_LABELS.ERROR;
+              return (
+                <div
+                  key={att.id}
+                  data-testid="fiscal-history-attempt-item"
+                  className="rounded-xl border-2 border-border bg-surface-bg p-3 space-y-1.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-base font-bold text-ink-primary">
+                      #{att.attempt_number} •{' '}
+                      {OPERATION_LABELS[att.operation] || att.operation}
+                    </span>
+                    <span
+                      className={`rounded-lg border px-2.5 py-0.5 text-xs-safe font-bold ${st.className}`}
+                    >
+                      {st.label}
+                    </span>
+                  </div>
+
+                  <p className="text-xs-safe font-medium text-ink-secondary">
+                    {formatDateTimeBR(att.created_at)} • Provedor: {att.provider_name}
+                    {att.provider_code ? ` • Cód: ${att.provider_code}` : ''}
+                  </p>
+
+                  {att.provider_message && (
+                    <p className="text-base font-medium text-ink-primary">
+                      {att.provider_message}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="pt-1">
+        <Button
+          type="button"
+          variant="secondary"
+          fullWidth
+          data-testid="fiscal-history-close-button"
+          onClick={onClose}
+        >
+          Fechar Histórico
+        </Button>
+      </div>
+    </BottomSheetModal>
   );
 };

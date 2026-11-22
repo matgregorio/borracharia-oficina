@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../../../api/client';
 import { useAuth } from '../../../core/auth/AuthContext';
-import { AlertBanner, Button, Card } from '../../../design-system';
+import { AlertBanner, Button, Card, SkeletonCard } from '../../../design-system';
 import { formatCurrencyBRL } from '../../../utils/format';
 import { fiscalApi, triggerBlobDownload } from '../api';
 import type {
@@ -121,9 +121,9 @@ export const WorkOrderFiscalSection: React.FC<WorkOrderFiscalSectionProps> = ({
       )}
 
       {isLoading ? (
-        <p className="text-base font-medium text-ink-secondary">
-          Carregando notas fiscais...
-        </p>
+        <div aria-busy="true">
+          <SkeletonCard />
+        </div>
       ) : docs.length > 0 ? (
         <div data-testid="work-order-fiscal-list" className="space-y-2.5">
           <span className="block text-xs-safe font-bold uppercase text-ink-secondary">

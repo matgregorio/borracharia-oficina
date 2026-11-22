@@ -151,24 +151,34 @@ export const UnitProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [user, enabledModuleCodes]
   );
 
-  return (
-    <UnitContext.Provider
-      value={{
-        units,
-        activeUnit,
-        modules,
-        enabledModuleCodes,
-        isLoadingUnits,
-        isLoadingModules,
-        selectUnitBySlug,
-        selectUnitById,
-        refreshModules,
-        isModuleEnabledForActiveUnit,
-      }}
-    >
-      {children}
-    </UnitContext.Provider>
+  const value = useMemo<UnitContextValue>(
+    () => ({
+      units,
+      activeUnit,
+      modules,
+      enabledModuleCodes,
+      isLoadingUnits,
+      isLoadingModules,
+      selectUnitBySlug,
+      selectUnitById,
+      refreshModules,
+      isModuleEnabledForActiveUnit,
+    }),
+    [
+      units,
+      activeUnit,
+      modules,
+      enabledModuleCodes,
+      isLoadingUnits,
+      isLoadingModules,
+      selectUnitBySlug,
+      selectUnitById,
+      refreshModules,
+      isModuleEnabledForActiveUnit,
+    ]
   );
+
+  return <UnitContext.Provider value={value}>{children}</UnitContext.Provider>;
 };
 
 export function useUnit(): UnitContextValue {

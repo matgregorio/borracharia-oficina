@@ -3,7 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { apiClient } from '../../../api/client';
 import { useUnit } from '../../../core/units/UnitContext';
 import { AppShell } from '../../../core/layout/AppShell';
-import { Button, Card } from '../../../design-system';
+import { AlertBanner, Button, Card } from '../../../design-system';
+import { parseCurrencyBRLToNumber } from '../../../utils/format';
+
+const QUICK_BALANCE_AMOUNTS = [50, 100, 200, 300] as const;
 
 export const OpenCashRegisterPage: React.FC = () => {
   const { activeUnit } = useUnit();
@@ -14,15 +17,22 @@ export const OpenCashRegisterPage: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleAddQuickAmount = (amount: number) => {
-    const current = parseFloat(initialBalance) || 0;
+    const current = parseCurrencyBRLToNumber(initialBalance);
     setInitialBalance((current + amount).toFixed(2));
   };
 
   const handleOpen = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeUnit) return;
-    const balanceNum = parseFloat(initialBalance);
-    if (isNaN(balanceNum) || balanceNum < 0) {
+
+    const trimmedBalance = initialBalance.trim();
+    if (!trimmedBalance || !/^\d[\d.,]*$/.test(trimmedBalance)) {
+      setErrorMessage('Informe um valor de troco inicial válido.');
+      return;
+    }
+
+    const balanceNum = parseCurrencyBRLToNumber(trimmedBalance);
+    if (Number.isNaN(balanceNum) || balanceNum < 0) {
       setErrorMessage('Informe um valor de troco inicial válido.');
       return;
     }
@@ -35,8 +45,10 @@ export const OpenCashRegisterPage: React.FC = () => {
         notes: notes.trim() || undefined,
       });
       navigate('/caixa');
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Falha ao abrir caixa.');
+    } catch (err: unknown) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Falha ao abrir caixa.'
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -74,9 +86,11 @@ export const OpenCashRegisterPage: React.FC = () => {
           </div>
 
           {errorMessage && (
-            <div className="rounded-xl bg-status-danger/10 p-3 text-sm font-semibold text-status-danger">
-              {errorMessage}
-            </div>
+            <AlertBanner
+              variant="danger"
+              message={errorMessage}
+              onClose={() => setErrorMessage(null)}
+            />
           )}
 
           <div>
@@ -88,15 +102,14 @@ export const OpenCashRegisterPage: React.FC = () => {
             </label>
             <input
               id="initial-balance"
-              type="number"
-              step="0.01"
-              min="0"
+              type="text"
+              inputMode="decimal"
               data-testid="cash-initial-balance-input"
               value={initialBalance}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setInitialBalance(e.target.value)}
               placeholder="0,00"
               required
-              className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none"
+              className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
             />
           </div>
 
@@ -104,14 +117,14 @@ export const OpenCashRegisterPage: React.FC = () => {
             <span className="block text-xs font-semibold text-ink-secondary mb-2">
               Adicionar valor rápido:
             </span>
-            <div className="grid grid-cols-4 gap-2">
-              {[50, 100, 200, 300].map((amount) => (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {QUICK_BALANCE_AMOUNTS.map((amount) => (
                 <button
                   key={amount}
                   type="button"
                   data-testid={`cash-quick-balance-${amount}`}
                   onClick={() => handleAddQuickAmount(amount)}
-                  className="min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card px-2 py-2 text-xs font-bold text-ink-primary hover:bg-brand-light active:scale-95 transition-all"
+                  className="min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card px-2 py-2 text-xs font-bold text-ink-primary hover:bg-brand-light active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
                 >
                   + R$ {amount}
                 </button>
@@ -132,7 +145,7 @@ export const OpenCashRegisterPage: React.FC = () => {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Ex.: Troco retirado do cofre principal..."
-              className="w-full rounded-xl border-2 border-border-strong bg-surface-card p-3 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+              className="w-full rounded-xl border-2 border-border-strong bg-surface-card p-3 text-xs-safe text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
             />
           </div>
         </Card>

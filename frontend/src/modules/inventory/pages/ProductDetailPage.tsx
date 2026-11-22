@@ -9,7 +9,7 @@ import type {
 import { useAuth } from '../../../core/auth/AuthContext';
 import { AppShell } from '../../../core/layout/AppShell';
 import { useUnit } from '../../../core/units/UnitContext';
-import { AlertBanner, Button, Card } from '../../../design-system';
+import { AlertBanner, Button, Card, SkeletonCard } from '../../../design-system';
 import { formatCurrencyBRL, formatDateBR } from '../../../utils/format';
 import {
   CATEGORY_DEFINITIONS,
@@ -66,8 +66,9 @@ export const ProductDetailPage: React.FC = () => {
   if (isLoading) {
     return (
       <AppShell title="Detalhes do Produto" backTo="/estoque" showBottomNav={false}>
-        <div className="space-y-4 p-4 text-center">
-          <p className="text-lg font-bold text-ink-primary">Carregando dados da peça...</p>
+        <div className="space-y-4" aria-busy="true">
+          <SkeletonCard />
+          <SkeletonCard />
         </div>
       </AppShell>
     );
@@ -124,7 +125,7 @@ export const ProductDetailPage: React.FC = () => {
       <div className="space-y-4">
         {/* Cartão de Identificação Principal */}
         <Card className="p-4 space-y-3">
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <span className="text-xs-safe font-bold uppercase tracking-wider text-ink-secondary">
                 {categoryDef?.icon || '📦'} {categoryDef?.label || product.category}
@@ -237,7 +238,7 @@ export const ProductDetailPage: React.FC = () => {
           </div>
 
           {/* Preço de Venda */}
-          <div className="rounded-xl border-2 border-brand-primary bg-brand-light p-3 flex items-center justify-between">
+          <div className="rounded-xl border-2 border-brand-primary bg-brand-light p-3 flex flex-wrap items-center justify-between gap-2">
             <span className="text-base font-bold text-brand-primary uppercase">
               Preço de Venda
             </span>
@@ -255,7 +256,7 @@ export const ProductDetailPage: React.FC = () => {
               data-testid="product-detail-financial-block"
               className="rounded-xl border-2 border-border-strong bg-slate-100 p-3.5 space-y-2"
             >
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs-safe font-bold uppercase text-ink-secondary">
                   Painel de Lucratividade (Dono)
                 </span>
@@ -356,7 +357,7 @@ export const ProductDetailPage: React.FC = () => {
 
         {/* Histórico de Movimentações Recentes */}
         <Card className="p-4 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-bold text-ink-primary">
               Últimas Movimentações
             </h2>
@@ -386,7 +387,7 @@ export const ProductDetailPage: React.FC = () => {
                 const isPositive = m.quantity_delta > 0;
 
                 return (
-                  <div key={m.id} className="pt-2 flex items-center justify-between text-base">
+                  <div key={m.id} className="pt-2 flex flex-wrap items-center justify-between gap-2 text-base">
                     <div>
                       <div className="flex items-center gap-1.5 font-bold text-ink-primary">
                         <span>{typeDef?.icon || '📦'}</span>

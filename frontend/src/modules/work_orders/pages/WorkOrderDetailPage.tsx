@@ -4,6 +4,7 @@ import { apiClient, ApiError } from '../../../api/client';
 import type {
   ProductResponse,
   WorkOrderItemCreateRequest,
+  WorkOrderItemOwnerResponse,
   WorkOrderItemType,
   WorkOrderOwnerResponse,
   WorkOrderResponse,
@@ -15,6 +16,7 @@ import { getWorkOrderFiscalSection } from '../../../core/registry';
 import { useUnit } from '../../../core/units/UnitContext';
 import {
   AlertBanner,
+  BottomSheetModal,
   Button,
   Card,
   ConfirmModal,
@@ -41,7 +43,9 @@ export const WorkOrderDetailPage: React.FC = () => {
 
   const [order, setOrder] = useState<WorkOrderResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [itemModalError, setItemModalError] = useState<string | null>(null);
   const [actionSuccessMessage, setActionSuccessMessage] = useState<string | null>(null);
 
   // Modal adicionar item
@@ -67,12 +71,12 @@ export const WorkOrderDetailPage: React.FC = () => {
   const loadOrder = useCallback(async () => {
     if (!activeUnit || !id) return;
     setIsLoading(true);
-    setErrorMessage(null);
+    setLoadError(null);
     try {
       const res = await apiClient.getWorkOrder(activeUnit.id, id);
       setOrder(res);
     } catch (err) {
-      setErrorMessage(
+      setLoadError(
         err instanceof ApiError ? err.message : 'Não foi possível carregar a ordem de serviço.'
       );
     } finally {
@@ -103,7 +107,15 @@ export const WorkOrderDetailPage: React.FC = () => {
     setProductId('');
     setItemQuantity('1');
     setItemUnitPrice('');
+    setItemModalError(null);
+    setActionError(null);
     setIsItemModalOpen(true);
+  };
+
+  const handleCloseAddItemModal = () => {
+    if (isSubmittingItem) return;
+    setIsItemModalOpen(false);
+    setItemModalError(null);
   };
 
   const handleProductSelect = (selectedId: string) => {
@@ -119,24 +131,26 @@ export const WorkOrderDetailPage: React.FC = () => {
     e.preventDefault();
     if (!activeUnit || !id) return;
 
+    setItemModalError(null);
+
     if (itemType === 'PRODUCT' && !productId) {
-      setErrorMessage('Por favor, selecione uma peça ou pneu do estoque.');
+      setItemModalError('Por favor, selecione uma peça ou pneu do estoque.');
       return;
     }
     if (!itemName.trim()) {
-      setErrorMessage('Informe a descrição do serviço ou peça.');
+      setItemModalError('Informe a descrição do serviço ou peça.');
       return;
     }
 
     const qty = parseInt(itemQuantity, 10);
     if (isNaN(qty) || qty <= 0) {
-      setErrorMessage('A quantidade deve ser de no mínimo 1.');
+      setItemModalError('A quantidade deve ser de no mínimo 1.');
       return;
     }
 
     const unitPriceNum = parseCurrencyBRLToNumber(itemUnitPrice);
     if (isNaN(unitPriceNum) || unitPriceNum < 0) {
-      setErrorMessage('Informe um valor unitário válido.');
+      setItemModalError('Informe um valor unitário válido.');
       return;
     }
 
@@ -156,11 +170,13 @@ export const WorkOrderDetailPage: React.FC = () => {
 
       const updated = await apiClient.addWorkOrderItem(activeUnit.id, id, payload);
       setOrder(updated);
+      setItemModalError(null);
+      setActionError(null);
       setIsItemModalOpen(false);
       triggerHapticFeedback(40);
       setActionSuccessMessage('Item adicionado à ordem de serviço!');
     } catch (err) {
-      setErrorMessage(
+      setItemModalError(
         err instanceof ApiError ? err.message : 'Não foi possível adicionar o item.'
       );
     } finally {
@@ -170,19 +186,21 @@ export const WorkOrderDetailPage: React.FC = () => {
 
   const handleRemoveItem = async (itemId: string) => {
     if (!activeUnit || !id) return;
+    setActionError(null);
     try {
       const updated = await apiClient.removeWorkOrderItem(activeUnit.id, id, itemId);
       setOrder(updated);
       triggerHapticFeedback(40);
       setActionSuccessMessage('Item removido.');
     } catch (err) {
-      setErrorMessage(
+      setActionError(
         err instanceof ApiError ? err.message : 'Não foi possível remover o item.'
       );
     }
   };
 
   const triggerStatusChange = (newStatus: WorkOrderStatus) => {
+    setActionError(null);
     setPendingStatus(newStatus);
     setConfirmStatusModalOpen(true);
   };
@@ -190,6 +208,7 @@ export const WorkOrderDetailPage: React.FC = () => {
   const handleConfirmStatusChange = async () => {
     if (!activeUnit || !id || !pendingStatus) return;
     setIsUpdatingStatus(true);
+    setActionError(null);
     try {
       const updated = await apiClient.updateWorkOrderStatus(activeUnit.id, id, {
         status: pendingStatus,
@@ -199,7 +218,8 @@ export const WorkOrderDetailPage: React.FC = () => {
       triggerHapticFeedback(40);
       setActionSuccessMessage(`Status atualizado para ${WORK_ORDER_STATUS_DEFINITIONS[pendingStatus].label}!`);
     } catch (err) {
-      setErrorMessage(
+      setConfirmStatusModalOpen(false);
+      setActionError(
         err instanceof ApiError ? err.message : 'Não foi possível alterar o status da OS.'
       );
     } finally {
@@ -223,7 +243,7 @@ export const WorkOrderDetailPage: React.FC = () => {
   if (isLoading) {
     return (
       <AppShell title="Ordem de Serviço" backTo="/ordens-servico" showBottomNav={false}>
-        <div className="space-y-4">
+        <div className="space-y-4" aria-busy="true">
           <SkeletonCard />
           <SkeletonCard />
         </div>
@@ -231,13 +251,13 @@ export const WorkOrderDetailPage: React.FC = () => {
     );
   }
 
-  if (!order || errorMessage) {
+  if (!order || loadError) {
     return (
       <AppShell title="Ordem de Serviço" backTo="/ordens-servico" showBottomNav={false}>
         <div className="space-y-4">
           <AlertBanner
             variant="danger"
-            message={errorMessage || 'Ordem de serviço não encontrada nesta unidade.'}
+            message={loadError || 'Ordem de serviço não encontrada nesta unidade.'}
           />
           <Button variant="primary" fullWidth onClick={() => navigate('/ordens-servico')}>
             Voltar para a Lista de OS
@@ -298,6 +318,15 @@ export const WorkOrderDetailPage: React.FC = () => {
       }
     >
       <div className="space-y-4">
+        {actionError && (
+          <AlertBanner
+            variant="danger"
+            message={actionError}
+            onClose={() => setActionError(null)}
+            testId="work-order-action-error"
+          />
+        )}
+
         {actionSuccessMessage && (
           <AlertBanner
             variant="success"
@@ -308,7 +337,7 @@ export const WorkOrderDetailPage: React.FC = () => {
 
         {/* Ficha Principal de Identificação */}
         <Card className="p-4 space-y-3">
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
                 <span
@@ -365,12 +394,13 @@ export const WorkOrderDetailPage: React.FC = () => {
             <span className="block text-xs-safe font-bold uppercase text-ink-secondary">
               Mudar Andamento do Serviço:
             </span>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-wrap gap-2">
               {order.status !== 'IN_PROGRESS' && (
                 <Button
                   type="button"
                   variant="secondary"
                   size="default"
+                  className="flex-1 min-w-[140px]"
                   data-testid="work-order-status-in-progress-button"
                   onClick={() => triggerStatusChange('IN_PROGRESS')}
                 >
@@ -383,6 +413,7 @@ export const WorkOrderDetailPage: React.FC = () => {
                   type="button"
                   variant="secondary"
                   size="default"
+                  className="flex-1 min-w-[140px]"
                   data-testid="work-order-status-waiting-parts-button"
                   onClick={() => triggerStatusChange('WAITING_PARTS')}
                 >
@@ -394,6 +425,7 @@ export const WorkOrderDetailPage: React.FC = () => {
                 type="button"
                 variant="danger"
                 size="default"
+                className="flex-1 min-w-[140px]"
                 data-testid="work-order-status-cancel-button"
                 onClick={() => triggerStatusChange('CANCELED')}
               >
@@ -437,7 +469,7 @@ export const WorkOrderDetailPage: React.FC = () => {
 
         {/* Itens da Ordem de Serviço */}
         <Card className="p-4 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-bold text-ink-primary">
               Peças e Mão de Obra
             </h2>
@@ -463,7 +495,7 @@ export const WorkOrderDetailPage: React.FC = () => {
             ) : (
               order.items.map((it) => {
                 const isService = it.item_type === 'SERVICE';
-                const ownerItem = isOwner ? (it as any) : null;
+                const ownerItem = isOwner ? (it as WorkOrderItemOwnerResponse) : null;
 
                 return (
                   <div
@@ -504,7 +536,8 @@ export const WorkOrderDetailPage: React.FC = () => {
                           type="button"
                           data-testid={`work-order-item-remove-button-${it.id}`}
                           onClick={() => void handleRemoveItem(it.id)}
-                          className="min-h-[40px] min-w-[40px] text-rose-600 font-bold p-1 rounded-lg hover:bg-rose-50"
+                          aria-label={`Remover ${it.name || 'item'}`}
+                          className="min-h-[48px] min-w-[48px] flex items-center justify-center text-status-danger-text font-bold rounded-xl hover:bg-status-danger-bg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
                           title="Remover item"
                         >
                           ✕
@@ -584,165 +617,185 @@ export const WorkOrderDetailPage: React.FC = () => {
 
         {/* Emissão Manual de Nota Fiscal — VISÍVEL SOMENTE QUANDO O MÓDULO FISCAL ESTIVER LIGADO */}
         {isFiscalEnabled && FiscalSectionComponent && (
-          <FiscalSectionComponent workOrder={order} />
+          <React.Suspense fallback={<SkeletonCard />}>
+            <FiscalSectionComponent workOrder={order} />
+          </React.Suspense>
         )}
       </div>
 
       {/* Modal Adicionar Item */}
-      {isItemModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-        >
-          <div
-            data-testid="work-order-item-modal"
-            className="w-full max-w-md rounded-2xl bg-surface-card p-5 space-y-4 shadow-xl border-2 border-border"
+      <BottomSheetModal
+        isOpen={isItemModalOpen}
+        onClose={handleCloseAddItemModal}
+        ariaLabelledBy="add-item-modal-title"
+        preventBackdropClose={isSubmittingItem}
+        testId="work-order-item-modal"
+        className="max-h-[90vh] overflow-y-auto space-y-4"
+      >
+        <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
+          <h2 id="add-item-modal-title" className="text-xl font-black text-ink-primary">
+            Adicionar Item na OS
+          </h2>
+          <button
+            type="button"
+            onClick={handleCloseAddItemModal}
+            disabled={isSubmittingItem}
+            aria-label="Fechar modal"
+            className="min-h-[48px] min-w-[48px] -mr-2 flex items-center justify-center rounded-xl text-ink-secondary text-2xl font-bold hover:text-ink-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 disabled:opacity-50"
           >
-            <div className="flex items-center justify-between border-b border-border pb-2">
-              <h2 className="text-xl font-black text-ink-primary">Adicionar Item na OS</h2>
-              <button
-                type="button"
-                onClick={() => setIsItemModalOpen(false)}
-                className="text-ink-secondary text-2xl font-bold p-1 hover:text-ink-primary"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form
-              id="add-item-form"
-              onSubmit={handleAddItemSubmit}
-              className="space-y-4"
-            >
-              {/* Seletor do Tipo de Item: Serviço vs Produto */}
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  data-testid="work-order-item-type-SERVICE"
-                  onClick={() => {
-                    setItemType('SERVICE');
-                    setProductId('');
-                    setItemName('');
-                    setItemServiceCode('');
-                    setItemUnitPrice('');
-                  }}
-                  className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold transition-colors ${
-                    itemType === 'SERVICE'
-                      ? 'border-brand-primary bg-brand-primary text-white'
-                      : 'border-border-strong bg-surface-card text-ink-primary'
-                  }`}
-                >
-                  🛠️ Mão de Obra
-                </button>
-
-                <button
-                  type="button"
-                  data-testid="work-order-item-type-PRODUCT"
-                  onClick={() => {
-                    setItemType('PRODUCT');
-                    setItemName('');
-                    setItemServiceCode('');
-                    setItemUnitPrice('');
-                  }}
-                  className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold transition-colors ${
-                    itemType === 'PRODUCT'
-                      ? 'border-brand-primary bg-brand-primary text-white'
-                      : 'border-border-strong bg-surface-card text-ink-primary'
-                  }`}
-                >
-                  📦 Peça do Estoque
-                </button>
-              </div>
-
-              {itemType === 'PRODUCT' ? (
-                <div className="space-y-1.5">
-                  <label className="block text-lg font-semibold text-ink-primary">
-                    Escolha a peça / pneu do estoque *
-                  </label>
-                  <select
-                    data-testid="work-order-item-product-select"
-                    value={productId}
-                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleProductSelect(e.target.value)}
-                    className="min-h-[56px] w-full rounded-xl border-2 border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none"
-                  >
-                    <option value="">Selecione uma peça ou pneu...</option>
-                    {inventoryProducts.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.is_tire && p.tire_measure ? `[${p.tire_measure}] ` : ''}{p.name} — {formatCurrencyBRL(p.sale_price)} (Saldo: {p.stock_quantity})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  <TextField
-                    label="Descrição do Serviço / Mão de Obra *"
-                    placeholder="Ex.: Troca de pneu, Alinhamento, Vulcanização..."
-                    value={itemName}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setItemName(e.target.value)}
-                    data-testid="work-order-item-name-input"
-                  />
-
-                  {isFiscalEnabled && (
-                    <TextField
-                      label="Código do Serviço (NFS-e)"
-                      optionalLabel="opcional"
-                      placeholder="Ex.: 14.01 (Manutenção e conserto)"
-                      maxLength={20}
-                      value={itemServiceCode}
-                      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                        setItemServiceCode(e.target.value)
-                      }
-                      data-testid="work-order-item-service-code-input"
-                      helperText="Código municipal usado na Nota Fiscal de Serviço. Consulte seu contador."
-                    />
-                  )}
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-3">
-                <TextField
-                  label="Quantidade *"
-                  type="number"
-                  min={1}
-                  value={itemQuantity}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setItemQuantity(e.target.value)}
-                  data-testid="work-order-item-quantity-input"
-                />
-
-                <MoneyInput
-                  label="Preço Unitário (R$) *"
-                  value={itemUnitPrice}
-                  onChange={setItemUnitPrice}
-                  data-testid="work-order-item-unit-price-input"
-                />
-              </div>
-
-              <div className="space-y-3 pt-2">
-                <Button
-                  type="submit"
-                  variant="primary"
-                  fullWidth
-                  isLoading={isSubmittingItem}
-                  loadingText="Lançando item..."
-                  data-testid="work-order-item-submit-button"
-                >
-                  Confirmar e Lançar Item
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  fullWidth
-                  onClick={() => setIsItemModalOpen(false)}
-                >
-                  Cancelar
-                </Button>
-              </div>
-            </form>
-          </div>
+            ✕
+          </button>
         </div>
-      )}
+
+        {itemModalError && (
+          <AlertBanner
+            variant="danger"
+            message={itemModalError}
+            onClose={() => setItemModalError(null)}
+            testId="work-order-item-modal-error"
+          />
+        )}
+
+        <form
+          id="add-item-form"
+          onSubmit={handleAddItemSubmit}
+          className="space-y-4"
+        >
+          {/* Seletor do Tipo de Item: Serviço vs Produto */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button
+              type="button"
+              aria-pressed={itemType === 'SERVICE'}
+              data-testid="work-order-item-type-SERVICE"
+              onClick={() => {
+                setItemType('SERVICE');
+                setProductId('');
+                setItemName('');
+                setItemServiceCode('');
+                setItemUnitPrice('');
+                setItemModalError(null);
+              }}
+              className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+                itemType === 'SERVICE'
+                  ? 'border-brand-primary bg-brand-primary text-white'
+                  : 'border-border-strong bg-surface-card text-ink-primary'
+              }`}
+            >
+              🛠️ Mão de Obra
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={itemType === 'PRODUCT'}
+              data-testid="work-order-item-type-PRODUCT"
+              onClick={() => {
+                setItemType('PRODUCT');
+                setItemName('');
+                setItemServiceCode('');
+                setItemUnitPrice('');
+                setItemModalError(null);
+              }}
+              className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+                itemType === 'PRODUCT'
+                  ? 'border-brand-primary bg-brand-primary text-white'
+                  : 'border-border-strong bg-surface-card text-ink-primary'
+              }`}
+            >
+              📦 Peça do Estoque
+            </button>
+          </div>
+
+          {itemType === 'PRODUCT' ? (
+            <div className="space-y-1.5">
+              <label
+                htmlFor="wo-item-product-select"
+                className="block text-lg font-semibold text-ink-primary"
+              >
+                Escolha a peça / pneu do estoque *
+              </label>
+              <select
+                id="wo-item-product-select"
+                data-testid="work-order-item-product-select"
+                value={productId}
+                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleProductSelect(e.target.value)}
+                className="min-h-[56px] w-full rounded-xl border-2 border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+              >
+                <option value="">Selecione uma peça ou pneu...</option>
+                {inventoryProducts.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.is_tire && p.tire_measure ? `[${p.tire_measure}] ` : ''}{p.name} — {formatCurrencyBRL(p.sale_price)} (Saldo: {p.stock_quantity})
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <TextField
+                label="Descrição do Serviço / Mão de Obra *"
+                placeholder="Ex.: Troca de pneu, Alinhamento, Vulcanização..."
+                value={itemName}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setItemName(e.target.value)}
+                data-testid="work-order-item-name-input"
+              />
+
+              {isFiscalEnabled && (
+                <TextField
+                  label="Código do Serviço (NFS-e)"
+                  optionalLabel="opcional"
+                  placeholder="Ex.: 14.01 (Manutenção e conserto)"
+                  maxLength={20}
+                  value={itemServiceCode}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                    setItemServiceCode(e.target.value)
+                  }
+                  data-testid="work-order-item-service-code-input"
+                  helperText="Código municipal usado na Nota Fiscal de Serviço. Consulte seu contador."
+                />
+              )}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <TextField
+              label="Quantidade *"
+              type="number"
+              min={1}
+              value={itemQuantity}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setItemQuantity(e.target.value)}
+              data-testid="work-order-item-quantity-input"
+            />
+
+            <MoneyInput
+              label="Preço Unitário (R$) *"
+              value={itemUnitPrice}
+              onChange={setItemUnitPrice}
+              data-testid="work-order-item-unit-price-input"
+            />
+          </div>
+
+          <div className="space-y-3 pt-2">
+            <Button
+              type="submit"
+              variant="primary"
+              fullWidth
+              isLoading={isSubmittingItem}
+              loadingText="Lançando item..."
+              data-testid="work-order-item-submit-button"
+            >
+              Confirmar e Lançar Item
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              fullWidth
+              disabled={isSubmittingItem}
+              onClick={handleCloseAddItemModal}
+            >
+              Cancelar
+            </Button>
+          </div>
+        </form>
+      </BottomSheetModal>
 
       {/* Modal Confirmação de Mudança de Status */}
       <ConfirmModal

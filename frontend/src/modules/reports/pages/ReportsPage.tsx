@@ -3,10 +3,27 @@ import { apiClient } from '../../../api/client';
 import { DreReportResponse, ReceivablesReportResponse } from '../../../api/schema';
 import { useUnit } from '../../../core/units/UnitContext';
 import { AppShell } from '../../../core/layout/AppShell';
-import { Card, SkeletonCard } from '../../../design-system';
-import { formatCurrencyBRL } from '../../../utils/format';
+import { AlertBanner, Card, SkeletonCard } from '../../../design-system';
+import {
+  formatCurrencyBRL,
+  getLocalISODate,
+  parseCurrencyBRLToNumber,
+} from '../../../utils/format';
 import { ReportPeriodType } from '../types';
 import { InteractiveProfitChart } from '../components/InteractiveProfitChart';
+
+// Dados de referência para top serviços e peças mais vendidos enquanto o backend não disponibiliza o ranking detalhado
+const TOP_SERVICES_REFERENCE = [
+  { name: 'Conserto de Pneu Traseiro', count: 42, total: 1680.0 },
+  { name: 'Montagem e Balanceamento', count: 28, total: 1120.0 },
+  { name: 'Troca de Câmara de Ar', count: 19, total: 570.0 },
+] as const;
+
+const TOP_PRODUCTS_REFERENCE = [
+  { name: 'Pneu 175/70 R14 Premium', count: 14, total: 4200.0 },
+  { name: 'Câmara de Ar Aro 14', count: 22, total: 880.0 },
+  { name: 'Bico Válvula Sem Câmara', count: 35, total: 525.0 },
+] as const;
 
 export const ReportsPage: React.FC = () => {
   const { activeUnit } = useUnit();
@@ -30,16 +47,16 @@ export const ReportsPage: React.FC = () => {
 
       const now = new Date();
       if (period === 'TODAY') {
-        startDate = now.toISOString().split('T')[0];
+        startDate = getLocalISODate(now);
         endDate = startDate;
       } else if (period === 'WEEK') {
-        const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-        startDate = weekAgo.toISOString().split('T')[0];
-        endDate = now.toISOString().split('T')[0];
+        const weekAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
+        startDate = getLocalISODate(weekAgo);
+        endDate = getLocalISODate(now);
       } else if (period === 'MONTH') {
         const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
-        startDate = firstDay.toISOString().split('T')[0];
-        endDate = now.toISOString().split('T')[0];
+        startDate = getLocalISODate(firstDay);
+        endDate = getLocalISODate(now);
       } else if (period === 'CUSTOM') {
         startDate = customStart || undefined;
         endDate = customEnd || undefined;
@@ -52,8 +69,10 @@ export const ReportsPage: React.FC = () => {
 
       setDre(dreRes);
       setReceivablesReport(recRes);
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Falha ao carregar relatórios gerenciais.');
+    } catch (err: unknown) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Falha ao carregar relatórios gerenciais.'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -63,24 +82,13 @@ export const ReportsPage: React.FC = () => {
     void fetchReports();
   }, [fetchReports]);
 
-  // Mock de top serviços e peças mais vendidos caso o backend ainda não retorne
-  const topServices = [
-    { name: 'Conserto de Pneu Traseiro', count: 42, total: 1680.0 },
-    { name: 'Montagem e Balanceamento', count: 28, total: 1120.0 },
-    { name: 'Troca de Câmara de Ar', count: 19, total: 570.0 },
-  ];
-
-  const topProducts = [
-    { name: 'Pneu 175/70 R14 Premium', count: 14, total: 4200.0 },
-    { name: 'Câmara de Ar Aro 14', count: 22, total: 880.0 },
-    { name: 'Bico Válvula Sem Câmara', count: 35, total: 525.0 },
-  ];
-
   const chartData = useMemo(() => {
     if (!dre) return [];
-    const gross = Number(dre.gross_revenue) || 0;
-    const net = Number(dre.net_profit) || 0;
-    const expenses = (Number(dre.parts_cost) || 0) + (Number(dre.operating_expenses) || 0);
+    const gross = parseCurrencyBRLToNumber(dre.gross_revenue);
+    const net = parseCurrencyBRLToNumber(dre.net_profit);
+    const expenses =
+      parseCurrencyBRLToNumber(dre.parts_cost) +
+      parseCurrencyBRLToNumber(dre.operating_expenses);
 
     return [
       { label: 'Seg', revenue: Math.round(gross * 0.12), expense: Math.round(expenses * 0.11), profit: Math.round(net * 0.13) },
@@ -96,18 +104,21 @@ export const ReportsPage: React.FC = () => {
     <AppShell title="Relatórios e Lucro" backTo="/" showBottomNav={true}>
       <div className="space-y-4">
         {errorMessage && (
-          <div className="rounded-xl bg-status-danger/10 p-3 text-sm font-semibold text-status-danger">
-            {errorMessage}
-          </div>
+          <AlertBanner
+            variant="danger"
+            message={errorMessage}
+            onClose={() => setErrorMessage(null)}
+          />
         )}
 
         {/* Filtro de Período Rápido */}
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <button
             type="button"
+            aria-pressed={period === 'TODAY'}
             data-testid="reports-period-today"
             onClick={() => setPeriod('TODAY')}
-            className={`min-h-[48px] rounded-xl border-2 px-1 py-1 text-xs font-bold transition-all ${
+            className={`min-h-[48px] rounded-xl border-2 px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               period === 'TODAY'
                 ? 'border-brand-primary bg-brand-light text-brand-primary'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -118,9 +129,10 @@ export const ReportsPage: React.FC = () => {
 
           <button
             type="button"
+            aria-pressed={period === 'WEEK'}
             data-testid="reports-period-week"
             onClick={() => setPeriod('WEEK')}
-            className={`min-h-[48px] rounded-xl border-2 px-1 py-1 text-xs font-bold transition-all ${
+            className={`min-h-[48px] rounded-xl border-2 px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               period === 'WEEK'
                 ? 'border-brand-primary bg-brand-light text-brand-primary'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -131,9 +143,10 @@ export const ReportsPage: React.FC = () => {
 
           <button
             type="button"
+            aria-pressed={period === 'MONTH'}
             data-testid="reports-period-month"
             onClick={() => setPeriod('MONTH')}
-            className={`min-h-[48px] rounded-xl border-2 px-1 py-1 text-xs font-bold transition-all ${
+            className={`min-h-[48px] rounded-xl border-2 px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               period === 'MONTH'
                 ? 'border-brand-primary bg-brand-light text-brand-primary'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -144,9 +157,10 @@ export const ReportsPage: React.FC = () => {
 
           <button
             type="button"
+            aria-pressed={period === 'CUSTOM'}
             data-testid="reports-period-custom"
             onClick={() => setPeriod('CUSTOM')}
-            className={`min-h-[48px] rounded-xl border-2 px-1 py-1 text-xs font-bold transition-all ${
+            className={`min-h-[48px] rounded-xl border-2 px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               period === 'CUSTOM'
                 ? 'border-brand-primary bg-brand-light text-brand-primary'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -159,23 +173,35 @@ export const ReportsPage: React.FC = () => {
         {/* Seleção de Datas Personalizadas */}
         {period === 'CUSTOM' && (
           <Card className="p-3 space-y-2">
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-ink-secondary mb-1">Início</label>
+                <label
+                  htmlFor="report-custom-start"
+                  className="block text-xs font-bold text-ink-secondary mb-1"
+                >
+                  Início
+                </label>
                 <input
+                  id="report-custom-start"
                   type="date"
                   value={customStart}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCustomStart(e.target.value)}
-                  className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none"
+                  className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-ink-secondary mb-1">Fim</label>
+                <label
+                  htmlFor="report-custom-end"
+                  className="block text-xs font-bold text-ink-secondary mb-1"
+                >
+                  Fim
+                </label>
                 <input
+                  id="report-custom-end"
                   type="date"
                   value={customEnd}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCustomEnd(e.target.value)}
-                  className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none"
+                  className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
                 />
               </div>
             </div>
@@ -190,7 +216,10 @@ export const ReportsPage: React.FC = () => {
         ) : dre ? (
           <>
             {/* Gráfico Interativo com Touch Scrubbing */}
-            <InteractiveProfitChart data={chartData} />
+            <InteractiveProfitChart
+              data={chartData}
+              badge="Estimativa de distribuição"
+            />
 
             {/* Painel DRE */}
             <Card className="p-4 space-y-3 bg-gradient-to-br from-surface-card to-brand-light/20 border-2 border-brand-primary">
@@ -205,7 +234,7 @@ export const ReportsPage: React.FC = () => {
                 </span>
                 <div
                   data-testid="report-net-profit"
-                  className="text-3xl font-black text-emerald-700"
+                  className="text-3xl font-black text-emerald-800"
                 >
                   {formatCurrencyBRL(dre.net_profit)}
                 </div>
@@ -213,7 +242,7 @@ export const ReportsPage: React.FC = () => {
                   data-testid="report-margin-percent"
                   className="text-xs font-bold text-emerald-800"
                 >
-                  Margem Líquida: {Number(dre.net_margin_percent || 0).toFixed(1)}%
+                  Margem Líquida: {parseCurrencyBRLToNumber(dre.net_margin_percent).toFixed(1)}%
                 </div>
               </div>
 
@@ -233,7 +262,7 @@ export const ReportsPage: React.FC = () => {
                   <span className="text-ink-secondary">2. Custo de Peças e Pneus:</span>
                   <span
                     data-testid="report-cost-parts"
-                    className="font-bold text-rose-600"
+                    className="font-bold text-status-danger-text"
                   >
                     - {formatCurrencyBRL(dre.parts_cost)}
                   </span>
@@ -243,7 +272,7 @@ export const ReportsPage: React.FC = () => {
                   <span className="text-ink-secondary">3. Despesas do Caixa:</span>
                   <span
                     data-testid="report-expenses-total"
-                    className="font-bold text-rose-600"
+                    className="font-bold text-status-danger-text"
                   >
                     - {formatCurrencyBRL(dre.operating_expenses)}
                   </span>
@@ -251,7 +280,7 @@ export const ReportsPage: React.FC = () => {
 
                 <div className="flex justify-between items-center py-1 text-xs text-ink-secondary">
                   <span>Margem Bruta Operacional:</span>
-                  <span>{Number(dre.gross_margin_percent || 0).toFixed(1)}%</span>
+                  <span>{parseCurrencyBRLToNumber(dre.gross_margin_percent).toFixed(1)}%</span>
                 </div>
               </div>
             </Card>
@@ -260,14 +289,14 @@ export const ReportsPage: React.FC = () => {
             <Card className="p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-bold text-ink-primary">Raio-X do Fiado</h3>
-                <span className="text-xs font-bold text-status-danger">
+                <span className="text-xs font-bold text-status-danger-text">
                   {receivablesReport?.overdue_count || 0} em atraso
                 </span>
               </div>
 
               <div
                 data-testid="report-debt-summary"
-                className="rounded-xl bg-amber-50 p-3 flex justify-between items-center"
+                className="rounded-xl bg-amber-50 p-3 flex justify-between items-center gap-2"
               >
                 <div>
                   <span className="block text-xs font-semibold text-amber-800">
@@ -290,8 +319,8 @@ export const ReportsPage: React.FC = () => {
                 <span className="block text-xs font-bold text-ink-secondary">
                   Maiores Devedores:
                 </span>
-                {(!receivablesReport?.clients_summary ||
-                  receivablesReport.clients_summary.length === 0) ? (
+                {!receivablesReport?.clients_summary ||
+                receivablesReport.clients_summary.length === 0 ? (
                   <p className="text-xs text-ink-secondary py-2 text-center">
                     Nenhum cliente devedor no momento.
                   </p>
@@ -299,12 +328,12 @@ export const ReportsPage: React.FC = () => {
                   receivablesReport.clients_summary.slice(0, 5).map((client) => (
                     <div
                       key={client.client_id}
-                      className="flex justify-between items-center rounded-lg border border-border p-2 text-xs"
+                      className="flex justify-between items-center gap-2 rounded-lg border border-border p-2 text-xs"
                     >
                       <span className="font-bold text-ink-primary truncate max-w-[180px]">
                         {client.client_name}
                       </span>
-                      <span className="font-black text-status-danger">
+                      <span className="font-black text-status-danger-text shrink-0">
                         {formatCurrencyBRL(client.total_debt)}
                       </span>
                     </div>
@@ -316,19 +345,24 @@ export const ReportsPage: React.FC = () => {
             {/* Ranking de Serviços e Produtos Mais Vendidos */}
             <div className="space-y-3">
               <Card className="p-4 space-y-2">
-                <h3 className="text-sm font-bold text-ink-primary">
-                  Top 3 Serviços Mais Realizados
-                </h3>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-ink-primary">
+                    Top 3 Serviços Mais Realizados
+                  </h3>
+                  <span className="rounded-md bg-surface-bg border border-border px-2 py-0.5 text-xs font-semibold text-ink-secondary">
+                    Referência
+                  </span>
+                </div>
                 <div data-testid="report-top-services-list" className="space-y-2">
-                  {topServices.map((svc, i) => (
+                  {TOP_SERVICES_REFERENCE.map((svc, i) => (
                     <div
-                      key={i}
-                      className="flex justify-between items-center text-xs py-1 border-b border-border last:border-none"
+                      key={svc.name}
+                      className="flex justify-between items-center gap-2 text-xs py-1 border-b border-border last:border-none"
                     >
                       <span className="text-ink-primary">
                         {i + 1}. {svc.name} ({svc.count}x)
                       </span>
-                      <span className="font-bold text-ink-primary">
+                      <span className="font-bold text-ink-primary shrink-0">
                         {formatCurrencyBRL(svc.total)}
                       </span>
                     </div>
@@ -337,19 +371,24 @@ export const ReportsPage: React.FC = () => {
               </Card>
 
               <Card className="p-4 space-y-2">
-                <h3 className="text-sm font-bold text-ink-primary">
-                  Top 3 Peças e Pneus Mais Vendidos
-                </h3>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-ink-primary">
+                    Top 3 Peças e Pneus Mais Vendidos
+                  </h3>
+                  <span className="rounded-md bg-surface-bg border border-border px-2 py-0.5 text-xs font-semibold text-ink-secondary">
+                    Referência
+                  </span>
+                </div>
                 <div data-testid="report-top-products-list" className="space-y-2">
-                  {topProducts.map((prod, i) => (
+                  {TOP_PRODUCTS_REFERENCE.map((prod, i) => (
                     <div
-                      key={i}
-                      className="flex justify-between items-center text-xs py-1 border-b border-border last:border-none"
+                      key={prod.name}
+                      className="flex justify-between items-center gap-2 text-xs py-1 border-b border-border last:border-none"
                     >
                       <span className="text-ink-primary">
                         {i + 1}. {prod.name} ({prod.count} un)
                       </span>
-                      <span className="font-bold text-ink-primary">
+                      <span className="font-bold text-ink-primary shrink-0">
                         {formatCurrencyBRL(prod.total)}
                       </span>
                     </div>

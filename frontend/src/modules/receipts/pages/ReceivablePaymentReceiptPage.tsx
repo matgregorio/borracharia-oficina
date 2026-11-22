@@ -4,6 +4,7 @@ import { apiClient } from '../../../api/client';
 import { ReceivablePaymentReceiptResponse } from '../../../api/schema';
 import { useUnit } from '../../../core/units/UnitContext';
 import { AppShell } from '../../../core/layout/AppShell';
+import { AlertBanner, SkeletonCard } from '../../../design-system';
 import { formatCurrencyBRL, formatDateTimeBR } from '../../../utils/format';
 import { ReceiptActions, ReceiptView } from '../components/ReceiptView';
 
@@ -22,8 +23,10 @@ export const ReceivablePaymentReceiptPage: React.FC = () => {
     try {
       const res = await apiClient.getReceivablePaymentReceipt(activeUnit.id, id);
       setReceipt(res);
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Falha ao carregar recibo de pagamento.');
+    } catch (err: unknown) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Falha ao carregar recibo de pagamento.'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -48,7 +51,7 @@ export const ReceivablePaymentReceiptPage: React.FC = () => {
         `Data: ${formatDateTimeBR(receipt.paid_at)}\n\n` +
         `Agradecemos seu pagamento!`
     );
-    window.open(`https://wa.me/?text=${text}`, '_blank');
+    window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -64,14 +67,16 @@ export const ReceivablePaymentReceiptPage: React.FC = () => {
     >
       <div className="space-y-4">
         {errorMessage && (
-          <div className="rounded-xl bg-status-danger/10 p-3 text-sm font-semibold text-status-danger">
-            {errorMessage}
-          </div>
+          <AlertBanner
+            variant="danger"
+            message={errorMessage}
+            onClose={() => setErrorMessage(null)}
+          />
         )}
 
         {isLoading ? (
-          <div className="flex justify-center p-8 text-ink-secondary">
-            Carregando recibo...
+          <div aria-label="Carregando recibo">
+            <SkeletonCard />
           </div>
         ) : receipt ? (
           <ReceiptView

@@ -117,4 +117,62 @@ test.describe('Fase 11 — Motion Design, Safe Areas iOS e Interatividade 3D/Dat
     await page.mouse.move(chartBox!.x + chartBox!.width - 50, chartBox!.y + chartBox!.height / 2);
     await expect(hud).toBeVisible();
   });
+
+  test('6. Responsividade sem overflow horizontal em 3 viewports (Mobile Estreito, Tablet e Desktop)', async ({
+    page,
+  }) => {
+    await loginViaUI(page, SEED_USERS.owner1, SEED_PASSWORD);
+
+    const viewports = [
+      { name: 'Mobile Estreito', width: 320, height: 568 },
+      { name: 'Tablet', width: 768, height: 1024 },
+      { name: 'Desktop', width: 1280, height: 800 },
+    ] as const;
+
+    const routes = ['/', '/clientes', '/ordens-servico', '/estoque', '/relatorios'] as const;
+
+    for (const vp of viewports) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+
+      for (const route of routes) {
+        await page.goto(route);
+        await expect(page.getByTestId('app-header')).toBeVisible();
+        await expect(page.locator('main')).toBeVisible();
+
+        const metrics = await page.evaluate(() => ({
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+        }));
+
+        expect(
+          metrics.scrollWidth,
+          `Overflow horizontal detectado em ${vp.name} (${vp.width}x${vp.height}) na rota ${route}`
+        ).toBeLessThanOrEqual(metrics.innerWidth + 1);
+
+        if (vp.width >= 1280 && route === '/') {
+          const mainBox = await page.locator('main').boundingBox();
+          expect(mainBox).not.toBeNull();
+          expect(mainBox!.width).toBeGreaterThan(600);
+        }
+      }
+    }
+  });
+
+  test('7. Rota inexistente (404 amigável) e acessibilidade por teclado', async ({ page }) => {
+    await loginViaUI(page, SEED_USERS.owner1, SEED_PASSWORD);
+
+    await page.goto('/pagina-que-nao-existe-xyz');
+
+    const notFound = page.getByTestId('not-found-screen');
+    await expect(notFound).toBeVisible();
+
+    const backHomeBtn = notFound.getByRole('button', { name: /Voltar para o Início/i });
+    await expect(backHomeBtn).toBeVisible();
+    await backHomeBtn.focus();
+    await expect(backHomeBtn).toBeFocused();
+    await backHomeBtn.click();
+
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByTestId('home-primary-action-button')).toBeVisible();
+  });
 });

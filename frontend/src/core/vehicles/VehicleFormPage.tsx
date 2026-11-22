@@ -6,6 +6,7 @@ import {
   AlertBanner,
   Button,
   PlateInput,
+  SkeletonCard,
   TextField,
 } from '../../design-system';
 import { normalizeLicensePlate, triggerHapticFeedback } from '../../utils/format';
@@ -202,7 +203,9 @@ export const VehicleFormPage: React.FC = () => {
       }
     >
       {isLoadingData ? (
-        <p className="text-base text-ink-secondary">Carregando formulário...</p>
+        <div className="space-y-4" aria-busy="true">
+          <SkeletonCard />
+        </div>
       ) : (
         <form
           id="vehicle-form"
@@ -244,21 +247,29 @@ export const VehicleFormPage: React.FC = () => {
             </select>
           </div>
 
-          {/* Tipo de Veículo (Grade 2x2) */}
+          {/* Tipo de Veículo */}
           <div className="space-y-2">
-            <span className="block text-lg font-semibold text-ink-primary">
+            <span
+              id="vehicle-type-label"
+              className="block text-lg font-semibold text-ink-primary"
+            >
               Qual é o tipo de veículo? *
             </span>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div
+              role="group"
+              aria-labelledby="vehicle-type-label"
+              className="grid grid-cols-2 md:grid-cols-4 gap-2.5"
+            >
               {VEHICLE_TYPES.map((item) => {
                 const isSelected = vehicleType === item.type;
                 return (
                   <button
                     key={item.type}
                     type="button"
+                    aria-pressed={isSelected}
                     data-testid={`vehicle-type-option-${item.type}`}
                     onClick={() => setVehicleType(item.type)}
-                    className={`min-h-[64px] rounded-xl border-2 p-3 text-left transition-colors ${
+                    className={`min-h-[64px] rounded-xl border-2 p-3 text-left transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                       isSelected
                         ? 'border-brand-primary bg-brand-light text-ink-primary'
                         : 'border-border bg-surface-card text-ink-primary'
@@ -276,14 +287,25 @@ export const VehicleFormPage: React.FC = () => {
             </div>
           </div>
 
-          <PlateInput
-            label="Placa do veículo *"
-            placeholder="Ex.: ABC1D23 ou ABC1234"
-            value={licensePlate}
-            onChange={setLicensePlate}
-            data-testid="vehicle-form-plate-input"
-            disabled={isSubmitting}
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <PlateInput
+              label="Placa do veículo *"
+              placeholder="Ex.: ABC1D23 ou ABC1234"
+              value={licensePlate}
+              onChange={setLicensePlate}
+              data-testid="vehicle-form-plate-input"
+              disabled={isSubmitting}
+            />
+
+            <TextField
+              label="Modelo *"
+              placeholder="Ex.: CG 160 Titan, Gol, Strada, MF 275"
+              value={model}
+              onChange={(e) => setModel(e.target.value)}
+              data-testid="vehicle-form-model-input"
+              disabled={isSubmitting}
+            />
+          </div>
 
           {/* Marca + Chips de Sugestão */}
           <div className="space-y-2">
@@ -306,8 +328,9 @@ export const VehicleFormPage: React.FC = () => {
                     <button
                       key={suggestion}
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => setBrand(suggestion)}
-                      className={`min-h-[48px] rounded-xl border-2 px-3.5 py-1.5 text-xs-safe font-bold transition-colors ${
+                      className={`min-h-[48px] rounded-xl border-2 px-3.5 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                         isSelected
                           ? 'border-brand-primary bg-brand-light text-brand-primary'
                           : 'border-border-strong bg-surface-card text-ink-primary active:bg-brand-light'
@@ -321,17 +344,8 @@ export const VehicleFormPage: React.FC = () => {
             </div>
           </div>
 
-          <TextField
-            label="Modelo *"
-            placeholder="Ex.: CG 160 Titan, Gol, Strada, MF 275"
-            value={model}
-            onChange={(e) => setModel(e.target.value)}
-            data-testid="vehicle-form-model-input"
-            disabled={isSubmitting}
-          />
-
           {/* Ano e Cor Lado a Lado */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <TextField
               label="Ano"
               optionalLabel="opcional"
@@ -362,8 +376,9 @@ export const VehicleFormPage: React.FC = () => {
                 <button
                   key={c}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => setColor(c)}
-                  className={`min-h-[48px] rounded-xl border-2 px-3.5 py-1.5 text-xs-safe font-bold transition-colors ${
+                  className={`min-h-[48px] rounded-xl border-2 px-3.5 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                     isSelected
                       ? 'border-brand-primary bg-brand-light text-brand-primary'
                       : 'border-border-strong bg-surface-card text-ink-primary active:bg-brand-light'

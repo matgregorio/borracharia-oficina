@@ -29,7 +29,7 @@ export const SkeletonText: React.FC<{ lines?: number; className?: string }> = ({
     <div aria-hidden="true" className={`space-y-2.5 ${className}`}>
       {Array.from({ length: lines }).map((_, i) => (
         <Skeleton
-          key={i}
+          key={`skeleton-line-${i}`}
           height="h-4"
           width={i === lines - 1 ? 'w-2/3' : 'w-full'}
         />

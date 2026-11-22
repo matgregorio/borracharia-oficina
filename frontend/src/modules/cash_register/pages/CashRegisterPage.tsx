@@ -1,10 +1,10 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiClient } from '../../../api/client';
+import { ApiError, apiClient } from '../../../api/client';
 import { CashRegisterResponse } from '../../../api/schema';
 import { useUnit } from '../../../core/units/UnitContext';
 import { AppShell } from '../../../core/layout/AppShell';
-import { Button, Card } from '../../../design-system';
+import { AlertBanner, Button, Card, SkeletonCard } from '../../../design-system';
 import { formatCurrencyBRL, formatDateTimeBR } from '../../../utils/format';
 
 export const CashRegisterPage: React.FC = () => {
@@ -22,11 +22,16 @@ export const CashRegisterPage: React.FC = () => {
     try {
       const res = await apiClient.getCurrentCashRegister(activeUnit.id);
       setCurrentCash(res);
-    } catch (err: any) {
-      if (err?.status === 404 || err?.message?.includes('404')) {
+    } catch (err: unknown) {
+      const isNotFound =
+        (err instanceof ApiError && err.status === 404) ||
+        (err instanceof Error && err.message.includes('404'));
+      if (isNotFound) {
         setCurrentCash(null);
       } else {
-        setErrorMessage(err?.message || 'Falha ao carregar situação do caixa.');
+        setErrorMessage(
+          err instanceof Error ? err.message : 'Falha ao carregar situação do caixa.'
+        );
         setCurrentCash(null);
       }
     } finally {
@@ -44,14 +49,17 @@ export const CashRegisterPage: React.FC = () => {
     <AppShell title="Caixa Diário" backTo="/" showBottomNav={true}>
       <div className="space-y-4">
         {errorMessage && (
-          <div className="rounded-xl bg-status-danger/10 p-3 text-sm font-semibold text-status-danger">
-            {errorMessage}
-          </div>
+          <AlertBanner
+            variant="danger"
+            message={errorMessage}
+            onClose={() => setErrorMessage(null)}
+          />
         )}
 
         {isLoading ? (
-          <div className="flex justify-center p-8 text-ink-secondary">
-            Carregando situação do caixa...
+          <div className="space-y-4" aria-label="Carregando situação do caixa">
+            <SkeletonCard />
+            <SkeletonCard />
           </div>
         ) : !isOpen ? (
           /* Estado Caixa Fechado */
@@ -115,7 +123,7 @@ export const CashRegisterPage: React.FC = () => {
             </Card>
 
             {/* Ações Rápidas de Balcão */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Button
                 type="button"
                 variant="primary"
@@ -145,7 +153,7 @@ export const CashRegisterPage: React.FC = () => {
               </div>
 
               <div data-testid="cash-movements-list" className="space-y-2">
-                {(!currentCash.movements || currentCash.movements.length === 0) ? (
+                {!currentCash.movements || currentCash.movements.length === 0 ? (
                   <p className="text-sm text-ink-secondary text-center py-4">
                     Nenhuma movimentação registrada hoje neste caixa.
                   </p>
@@ -156,10 +164,10 @@ export const CashRegisterPage: React.FC = () => {
                       <div
                         key={m.id}
                         data-testid={`cash-movement-item-${m.id}`}
-                        className="flex items-center justify-between rounded-xl border border-border p-3 bg-surface-card"
+                        className="flex items-center justify-between gap-2 rounded-xl border border-border p-3 bg-surface-card"
                       >
-                        <div className="space-y-0.5">
-                          <div className="flex items-center gap-2">
+                        <div className="space-y-0.5 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
                             <span
                               className={`text-xs font-bold px-2 py-0.5 rounded-md ${
                                 isInflow
@@ -182,7 +190,7 @@ export const CashRegisterPage: React.FC = () => {
                         </div>
 
                         <div
-                          className={`text-base font-black ${
+                          className={`text-base font-black shrink-0 ${
                             isInflow ? 'text-emerald-700' : 'text-rose-700'
                           }`}
                         >

@@ -1,4 +1,3 @@
-import React from 'react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -272,7 +271,7 @@ describe('T-035 — Integração Frontend do Módulo Nota Fiscal (fiscal) — Fa
 
     // 1. Home sem atalho fiscal
     const homeView = render(
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={['/']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -284,7 +283,7 @@ describe('T-035 — Integração Frontend do Módulo Nota Fiscal (fiscal) — Fa
 
     // 2. /notas-fiscais bloqueada pelo ModuleRouteGuard
     const listBlocked = render(
-      <MemoryRouter initialEntries={['/notas-fiscais']}>
+      <MemoryRouter initialEntries={['/notas-fiscais']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -296,7 +295,7 @@ describe('T-035 — Integração Frontend do Módulo Nota Fiscal (fiscal) — Fa
 
     // 3. OS sem seção fiscal e sem botão Emitir Nota
     const osView = render(
-      <MemoryRouter initialEntries={[`/ordens-servico/${mockWorkOrder.id}`]}>
+      <MemoryRouter initialEntries={[`/ordens-servico/${mockWorkOrder.id}`]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -310,7 +309,7 @@ describe('T-035 — Integração Frontend do Módulo Nota Fiscal (fiscal) — Fa
     // 4. OWNER acessa /configuracoes e navega para /configuracoes/fiscal mesmo com módulo desligado
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={['/configuracoes']}>
+      <MemoryRouter initialEntries={['/configuracoes']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -346,7 +345,7 @@ describe('T-035 — Integração Frontend do Módulo Nota Fiscal (fiscal) — Fa
     vi.stubGlobal('fetch', empFetch);
 
     const empView = render(
-      <MemoryRouter initialEntries={['/configuracoes/fiscal']}>
+      <MemoryRouter initialEntries={['/configuracoes/fiscal']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -388,7 +387,7 @@ describe('T-035 — Integração Frontend do Módulo Nota Fiscal (fiscal) — Fa
 
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={['/configuracoes/modulos']}>
+      <MemoryRouter initialEntries={['/configuracoes/modulos']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -490,7 +489,7 @@ describe('T-035 — Integração Frontend do Módulo Nota Fiscal (fiscal) — Fa
 
     // 1. OS com seção fiscal, campo service_code e modal de emissão manual
     const osRender = render(
-      <MemoryRouter initialEntries={[`/ordens-servico/${openOrder.id}`]}>
+      <MemoryRouter initialEntries={[`/ordens-servico/${openOrder.id}`]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -528,7 +527,7 @@ describe('T-035 — Integração Frontend do Módulo Nota Fiscal (fiscal) — Fa
 
     // 2. Tela /notas-fiscais com BottomNav única (DEC-006)
     render(
-      <MemoryRouter initialEntries={['/notas-fiscais']}>
+      <MemoryRouter initialEntries={['/notas-fiscais']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );

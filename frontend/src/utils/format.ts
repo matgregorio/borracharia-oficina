@@ -1,14 +1,14 @@
 import type { UserRole, VehicleType } from '../api/schema';
 
 /**
- * Formata valor decimal em string ("150.00") ou número para moeda R$ 150,00.
+ * Formata valor decimal em string ("150.00", "1.200,00") ou número para moeda R$ 150,00.
  */
 export function formatCurrencyBRL(value?: string | number | null): string {
   if (value === undefined || value === null || value === '') {
     return 'R$ 0,00';
   }
-  const num = typeof value === 'string' ? Number(value.replace(',', '.')) : value;
-  if (Number.isNaN(num)) {
+  const num = parseCurrencyBRLToNumber(value);
+  if (!Number.isFinite(num)) {
     return 'R$ 0,00';
   }
   return new Intl.NumberFormat('pt-BR', {
@@ -22,8 +22,14 @@ export function formatCurrencyBRL(value?: string | number | null): string {
 /**
  * Converte entrada digitada pelo usuário ("300,50", "300.5", "300") em string decimal com 2 casas ("300.50") para envio à API.
  */
-export function toApiDecimalString(input: string | number): string {
+export function toApiDecimalString(input?: string | number | null): string {
+  if (input === undefined || input === null) {
+    return '0.00';
+  }
   if (typeof input === 'number') {
+    if (!Number.isFinite(input) || input < 0) {
+      return '0.00';
+    }
     return input.toFixed(2);
   }
   const trimmed = input.trim();
@@ -34,7 +40,7 @@ export function toApiDecimalString(input: string | number): string {
     : trimmed;
 
   const parsed = Number(normalized);
-  if (Number.isNaN(parsed) || parsed < 0) {
+  if (!Number.isFinite(parsed) || parsed < 0) {
     return '0.00';
   }
   return parsed.toFixed(2);
@@ -45,12 +51,24 @@ export function toApiDecimalString(input: string | number): string {
  */
 export function parseCurrencyBRLToNumber(input?: string | number | null): number {
   if (input === undefined || input === null || input === '') return 0;
-  if (typeof input === 'number') return input;
-  const normalized = input.includes(',')
-    ? input.replace(/\./g, '').replace(',', '.')
-    : input;
+  if (typeof input === 'number') return Number.isFinite(input) ? input : 0;
+  const trimmed = input.trim();
+  if (!trimmed) return 0;
+  const normalized = trimmed.includes(',')
+    ? trimmed.replace(/\./g, '').replace(',', '.')
+    : trimmed;
   const parsed = Number(normalized);
-  return Number.isNaN(parsed) ? 0 : parsed;
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+/**
+ * Retorna data no formato YYYY-MM-DD respeitando o fuso horário local do dispositivo.
+ */
+export function getLocalISODate(date: Date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
 /**

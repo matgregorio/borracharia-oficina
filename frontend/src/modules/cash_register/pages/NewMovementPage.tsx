@@ -4,7 +4,8 @@ import { apiClient } from '../../../api/client';
 import { CashMovementType } from '../../../api/schema';
 import { useUnit } from '../../../core/units/UnitContext';
 import { AppShell } from '../../../core/layout/AppShell';
-import { Button, Card } from '../../../design-system';
+import { AlertBanner, Button, Card } from '../../../design-system';
+import { parseCurrencyBRLToNumber } from '../../../utils/format';
 
 const OUTFLOW_CATEGORIES = [
   'Marmita / Almoço',
@@ -45,8 +46,10 @@ export const NewMovementPage: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeUnit) return;
-    const amountNum = parseFloat(amount);
-    if (isNaN(amountNum) || amountNum <= 0) {
+
+    const trimmedAmount = amount.trim();
+    const amountNum = parseCurrencyBRLToNumber(trimmedAmount);
+    if (!trimmedAmount || !/^\d[\d.,]*$/.test(trimmedAmount) || amountNum <= 0) {
       setErrorMessage('Informe um valor válido maior que zero.');
       return;
     }
@@ -59,11 +62,13 @@ export const NewMovementPage: React.FC = () => {
         amount: amountNum,
         payment_method: paymentMethod,
         category,
-        description: description.trim() || undefined,
+        description: description.trim() || category,
       });
       navigate('/caixa');
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Falha ao registrar movimentação.');
+    } catch (err: unknown) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Falha ao registrar movimentação.'
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -90,21 +95,24 @@ export const NewMovementPage: React.FC = () => {
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {errorMessage && (
-          <div className="rounded-xl bg-status-danger/10 p-3 text-sm font-semibold text-status-danger">
-            {errorMessage}
-          </div>
+          <AlertBanner
+            variant="danger"
+            message={errorMessage}
+            onClose={() => setErrorMessage(null)}
+          />
         )}
 
         {/* Tipo de Movimentação */}
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
+            aria-pressed={type === 'INFLOW'}
             data-testid="cash-movement-type-inflow"
             onClick={() => {
               setType('INFLOW');
               setCategory(INFLOW_CATEGORIES[0]);
             }}
-            className={`min-h-[52px] rounded-xl border-2 px-3 py-2 text-sm font-bold transition-all ${
+            className={`min-h-[52px] rounded-xl border-2 px-3 py-2 text-sm font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               type === 'INFLOW'
                 ? 'border-emerald-600 bg-emerald-50 text-emerald-800 shadow-sm'
                 : 'border-border-strong bg-surface-card text-ink-secondary hover:bg-surface-bg'
@@ -115,12 +123,13 @@ export const NewMovementPage: React.FC = () => {
 
           <button
             type="button"
+            aria-pressed={type === 'OUTFLOW'}
             data-testid="cash-movement-type-outflow"
             onClick={() => {
               setType('OUTFLOW');
               setCategory(OUTFLOW_CATEGORIES[0]);
             }}
-            className={`min-h-[52px] rounded-xl border-2 px-3 py-2 text-sm font-bold transition-all ${
+            className={`min-h-[52px] rounded-xl border-2 px-3 py-2 text-sm font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               type === 'OUTFLOW'
                 ? 'border-rose-600 bg-rose-50 text-rose-800 shadow-sm'
                 : 'border-border-strong bg-surface-card text-ink-secondary hover:bg-surface-bg'
@@ -131,46 +140,47 @@ export const NewMovementPage: React.FC = () => {
         </div>
 
         <Card className="space-y-4 p-4">
-          <div>
-            <label
-              htmlFor="movement-amount"
-              className="block text-sm font-bold text-ink-primary mb-1"
-            >
-              Valor (R$) *
-            </label>
-            <input
-              id="movement-amount"
-              type="number"
-              step="0.01"
-              min="0.01"
-              data-testid="cash-movement-amount-input"
-              value={amount}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAmount(e.target.value)}
-              placeholder="0,00"
-              required
-              className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none"
-            />
-          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label
+                htmlFor="movement-amount"
+                className="block text-sm font-bold text-ink-primary mb-1"
+              >
+                Valor (R$) *
+              </label>
+              <input
+                id="movement-amount"
+                type="text"
+                inputMode="decimal"
+                data-testid="cash-movement-amount-input"
+                value={amount}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAmount(e.target.value)}
+                placeholder="0,00"
+                required
+                className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+              />
+            </div>
 
-          <div>
-            <label
-              htmlFor="payment-method"
-              className="block text-sm font-bold text-ink-primary mb-1"
-            >
-              Forma de Pagamento
-            </label>
-            <select
-              id="payment-method"
-              data-testid="cash-payment-method-select"
-              value={paymentMethod}
-              onChange={(e) => setPaymentMethod(e.target.value)}
-              className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none"
-            >
-              <option value="CASH">Dinheiro</option>
-              <option value="PIX">Pix</option>
-              <option value="DEBIT_CARD">Cartão Débito</option>
-              <option value="CREDIT_CARD">Cartão Crédito</option>
-            </select>
+            <div>
+              <label
+                htmlFor="payment-method"
+                className="block text-sm font-bold text-ink-primary mb-1"
+              >
+                Forma de Pagamento
+              </label>
+              <select
+                id="payment-method"
+                data-testid="cash-payment-method-select"
+                value={paymentMethod}
+                onChange={(e) => setPaymentMethod(e.target.value)}
+                className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+              >
+                <option value="CASH">Dinheiro</option>
+                <option value="PIX">Pix</option>
+                <option value="DEBIT_CARD">Cartão Débito</option>
+                <option value="CREDIT_CARD">Cartão Crédito</option>
+              </select>
+            </div>
           </div>
 
           <div>
@@ -182,8 +192,9 @@ export const NewMovementPage: React.FC = () => {
                 <button
                   key={cat}
                   type="button"
+                  aria-pressed={category === cat}
                   onClick={() => setCategory(cat)}
-                  className={`min-h-[40px] rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
+                  className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                     category === cat
                       ? 'border-brand-primary bg-brand-light text-brand-primary'
                       : 'border-border-strong bg-surface-card text-ink-secondary hover:bg-surface-bg'
@@ -209,7 +220,7 @@ export const NewMovementPage: React.FC = () => {
               value={description}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDescription(e.target.value)}
               placeholder="Ex.: Marmita do Zé e do João..."
-              className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none"
+              className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
             />
           </div>
         </Card>

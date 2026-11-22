@@ -170,49 +170,61 @@ export const WorkOrderFormPage: React.FC = () => {
           </h2>
 
           <div className="space-y-3">
-            <div className="space-y-1.5">
-              <label className="block text-lg font-semibold text-ink-primary">
-                Veículo / Placa *
-              </label>
-              <select
-                data-testid="work-order-form-vehicle-select"
-                value={vehicleId}
-                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleVehicleChange(e.target.value)}
-                className="min-h-[56px] w-full rounded-xl border-2 border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none"
-              >
-                <option value="">
-                  {isLoadingEntities ? 'Carregando veículos...' : 'Selecione o veículo pela placa'}
-                </option>
-                {clientVehicles.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.license_plate} — {v.brand} {v.model} ({v.client_name})
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="wo-vehicle-select"
+                  className="block text-lg font-semibold text-ink-primary"
+                >
+                  Veículo / Placa *
+                </label>
+                <select
+                  id="wo-vehicle-select"
+                  data-testid="work-order-form-vehicle-select"
+                  value={vehicleId}
+                  disabled={isLoadingEntities}
+                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleVehicleChange(e.target.value)}
+                  className="min-h-[56px] w-full rounded-xl border-2 border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200 disabled:bg-surface-muted disabled:text-ink-disabled disabled:cursor-not-allowed"
+                >
+                  <option value="">
+                    {isLoadingEntities ? 'Carregando veículos...' : 'Selecione o veículo pela placa'}
                   </option>
-                ))}
-              </select>
+                  {clientVehicles.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.license_plate} — {v.brand} {v.model} ({v.client_name})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="wo-client-select"
+                  className="block text-lg font-semibold text-ink-primary"
+                >
+                  Cliente Responsável *
+                </label>
+                <select
+                  id="wo-client-select"
+                  data-testid="work-order-form-client-select"
+                  value={clientId}
+                  disabled={isLoadingEntities}
+                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setClientId(e.target.value)}
+                  className="min-h-[56px] w-full rounded-xl border-2 border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200 disabled:bg-surface-muted disabled:text-ink-disabled disabled:cursor-not-allowed"
+                >
+                  <option value="">
+                    {isLoadingEntities ? 'Carregando clientes...' : 'Selecione o cliente'}
+                  </option>
+                  {clients.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.full_name} ({c.phone})
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="block text-lg font-semibold text-ink-primary">
-                Cliente Responsável *
-              </label>
-              <select
-                data-testid="work-order-form-client-select"
-                value={clientId}
-                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setClientId(e.target.value)}
-                className="min-h-[56px] w-full rounded-xl border-2 border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none"
-              >
-                <option value="">
-                  {isLoadingEntities ? 'Carregando clientes...' : 'Selecione o cliente'}
-                </option>
-                {clients.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.full_name} ({c.phone})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <Button
                 type="button"
                 variant="secondary"
@@ -243,16 +255,20 @@ export const WorkOrderFormPage: React.FC = () => {
           </h2>
 
           <div className="space-y-1.5">
-            <label className="block text-lg font-semibold text-ink-primary">
+            <label
+              htmlFor="wo-description"
+              className="block text-lg font-semibold text-ink-primary"
+            >
               Relato do Cliente / Problema *
             </label>
             <textarea
+              id="wo-description"
               data-testid="work-order-description-input"
               rows={3}
               placeholder="Ex.: Furo no pneu traseiro direito, cliente pediu para verificar alinhamento..."
               value={description}
               onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setDescription(e.target.value)}
-              className="w-full rounded-xl border-2 border-border-strong bg-surface-card p-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none"
+              className="w-full rounded-xl border-2 border-border-strong bg-surface-card p-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
             />
           </div>
 
@@ -261,12 +277,12 @@ export const WorkOrderFormPage: React.FC = () => {
               Atalhos rápidos de serviço:
             </span>
             <div className="flex flex-wrap gap-2">
-              {QUICK_SERVICE_DESCRIPTIONS.map((desc, idx) => (
+              {QUICK_SERVICE_DESCRIPTIONS.map((desc) => (
                 <button
-                  key={idx}
+                  key={desc}
                   type="button"
                   onClick={() => handleQuickDesc(desc)}
-                  className="rounded-xl border-2 border-border-strong bg-surface-card px-3 py-1.5 text-xs-safe font-bold text-ink-primary active:bg-brand-light"
+                  className="min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card px-3 py-2 text-left text-xs-safe font-bold text-ink-primary active:bg-brand-light active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
                 >
                   + {desc}
                 </button>
@@ -283,22 +299,30 @@ export const WorkOrderFormPage: React.FC = () => {
 
           {/* Nível de Combustível com 5 Chips Horizontais */}
           <div className="space-y-1.5">
-            <label className="block text-xs-safe font-bold uppercase text-ink-secondary">
+            <span
+              id="fuel-level-label"
+              className="block text-xs-safe font-bold uppercase text-ink-secondary"
+            >
               Nível de Combustível (Marque no pátio):
-            </label>
-            <div className="grid grid-cols-5 gap-1.5">
+            </span>
+            <div
+              role="group"
+              aria-labelledby="fuel-level-label"
+              className="grid grid-cols-3 sm:grid-cols-5 gap-2"
+            >
               {FUEL_LEVEL_OPTIONS.map((opt) => {
                 const isSelected = fuelLevel === opt.level;
                 return (
                   <button
                     key={opt.level}
                     type="button"
+                    aria-pressed={isSelected}
                     data-testid={`checklist-fuel-${opt.level}`}
                     onClick={() => {
                       setFuelLevel(opt.level);
                       triggerHapticFeedback(40);
                     }}
-                    className={`min-h-[48px] rounded-xl border-2 px-1 py-1.5 text-xs-safe font-bold transition-colors text-center ${
+                    className={`min-h-[48px] rounded-xl border-2 px-2 py-1.5 text-xs-safe font-bold transition-all active:scale-95 text-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                       isSelected
                         ? 'border-brand-primary bg-brand-primary text-white font-black'
                         : 'border-border-strong bg-surface-card text-ink-primary'
@@ -323,16 +347,20 @@ export const WorkOrderFormPage: React.FC = () => {
 
           {/* Avarias Prévias / Pertences */}
           <div className="space-y-1.5">
-            <label className="block text-lg font-semibold text-ink-primary">
+            <label
+              htmlFor="wo-damage-notes"
+              className="block text-lg font-semibold text-ink-primary"
+            >
               Avarias Prévias / Pertences deixados no veículo (Opcional)
             </label>
             <textarea
+              id="wo-damage-notes"
               data-testid="checklist-notes-input"
               rows={2}
               placeholder="Ex.: Para-choque dianteiro ralado lado esquerdo; estepe no porta-malas..."
               value={checklistNotes}
               onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setChecklistNotes(e.target.value)}
-              className="w-full rounded-xl border-2 border-border-strong bg-surface-card p-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none"
+              className="w-full rounded-xl border-2 border-border-strong bg-surface-card p-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
             />
           </div>
         </Card>

@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   apiClient,
   clearTokens,
@@ -138,24 +138,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [showToast]);
 
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        isAuthenticated: Boolean(user),
-        isInitializing,
-        toastMessage,
-        showToast,
-        dismissToast,
-        sessionExpiredBanner,
-        clearSessionExpiredBanner,
-        login,
-        logout,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      isAuthenticated: Boolean(user),
+      isInitializing,
+      toastMessage,
+      showToast,
+      dismissToast,
+      sessionExpiredBanner,
+      clearSessionExpiredBanner,
+      login,
+      logout,
+    }),
+    [
+      user,
+      isInitializing,
+      toastMessage,
+      showToast,
+      dismissToast,
+      sessionExpiredBanner,
+      clearSessionExpiredBanner,
+      login,
+      logout,
+    ]
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
 export function useAuth(): AuthContextValue {

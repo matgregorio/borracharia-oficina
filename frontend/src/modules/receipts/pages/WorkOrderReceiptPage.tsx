@@ -4,6 +4,7 @@ import { apiClient } from '../../../api/client';
 import { WorkOrderReceiptResponse } from '../../../api/schema';
 import { useUnit } from '../../../core/units/UnitContext';
 import { AppShell } from '../../../core/layout/AppShell';
+import { AlertBanner, SkeletonCard } from '../../../design-system';
 import { formatCurrencyBRL, formatDateTimeBR } from '../../../utils/format';
 import { ReceiptActions, ReceiptView } from '../components/ReceiptView';
 
@@ -22,8 +23,10 @@ export const WorkOrderReceiptPage: React.FC = () => {
     try {
       const res = await apiClient.getWorkOrderReceipt(activeUnit.id, id);
       setReceipt(res);
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Falha ao carregar recibo da ordem de serviço.');
+    } catch (err: unknown) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Falha ao carregar recibo da ordem de serviço.'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -40,6 +43,7 @@ export const WorkOrderReceiptPage: React.FC = () => {
   const handleWhatsApp = () => {
     if (!receipt) return;
     const phone = receipt.client_phone ? receipt.client_phone.replace(/\D/g, '') : '';
+    const fullPhone = phone ? (phone.startsWith('55') ? phone : `55${phone}`) : '';
     const text = encodeURIComponent(
       `*RECIBO DE SERVIÇO #${receipt.order_number}*\n` +
         `Oficina: ${receipt.unit_name}\n` +
@@ -49,7 +53,11 @@ export const WorkOrderReceiptPage: React.FC = () => {
         `Data: ${formatDateTimeBR(receipt.completed_at)}\n\n` +
         `Agradecemos a preferência!`
     );
-    window.open(`https://wa.me/${phone ? `55${phone}` : ''}?text=${text}`, '_blank');
+    window.open(
+      `https://wa.me/${fullPhone}?text=${text}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
   };
 
   return (
@@ -65,14 +73,16 @@ export const WorkOrderReceiptPage: React.FC = () => {
     >
       <div className="space-y-4">
         {errorMessage && (
-          <div className="rounded-xl bg-status-danger/10 p-3 text-sm font-semibold text-status-danger">
-            {errorMessage}
-          </div>
+          <AlertBanner
+            variant="danger"
+            message={errorMessage}
+            onClose={() => setErrorMessage(null)}
+          />
         )}
 
         {isLoading ? (
-          <div className="flex justify-center p-8 text-ink-secondary">
-            Carregando recibo...
+          <div aria-label="Carregando recibo">
+            <SkeletonCard />
           </div>
         ) : receipt ? (
           <ReceiptView

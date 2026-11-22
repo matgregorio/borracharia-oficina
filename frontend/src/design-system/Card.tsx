@@ -8,14 +8,38 @@ export const Card: React.FC<CardProps> = ({
   interactive = false,
   className = '',
   children,
+  onClick,
+  onKeyDown,
+  role,
+  tabIndex,
   ...rest
 }) => {
+  const isKeyboardInteractive = interactive && Boolean(onClick);
+
   const interactiveClasses = interactive
-    ? 'cursor-pointer active:bg-brand-light active:border-brand-primary transition-colors'
+    ? 'cursor-pointer active:bg-brand-light active:border-brand-primary transition-transform duration-150 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] active:scale-[0.99] touch-manipulation focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400'
     : '';
+
+  const handleKeyDown: React.KeyboardEventHandler<HTMLDivElement> = (e) => {
+    onKeyDown?.(e);
+    if (e.defaultPrevented) return;
+    if (
+      isKeyboardInteractive &&
+      onClick &&
+      e.target === e.currentTarget &&
+      (e.key === 'Enter' || e.key === ' ')
+    ) {
+      e.preventDefault();
+      onClick(e as unknown as React.MouseEvent<HTMLDivElement>);
+    }
+  };
 
   return (
     <div
+      role={role ?? (isKeyboardInteractive ? 'button' : undefined)}
+      tabIndex={tabIndex ?? (isKeyboardInteractive ? 0 : undefined)}
+      onClick={onClick}
+      onKeyDown={isKeyboardInteractive || onKeyDown ? handleKeyDown : undefined}
       className={`rounded-xl border-2 border-border bg-surface-card p-4 shadow-sm ${interactiveClasses} ${className}`}
       {...rest}
     >

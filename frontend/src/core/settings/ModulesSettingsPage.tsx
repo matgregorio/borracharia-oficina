@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError, apiClient } from '../../api/client';
-import { AlertBanner, Button, ModuleSwitchCard } from '../../design-system';
+import {
+  AlertBanner,
+  Button,
+  ModuleSwitchCard,
+  SkeletonCard,
+} from '../../design-system';
 import { triggerHapticFeedback } from '../../utils/format';
 import { useAuth } from '../auth/AuthContext';
 import { AppShell, ForbiddenScreen } from '../layout/AppShell';
@@ -108,9 +113,10 @@ export const ModulesSettingsPage: React.FC = () => {
           <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
+              aria-pressed={isBorracharia}
               data-testid="modules-unit-switch-borracharia"
               onClick={() => void handleSwitchUnit('borracharia')}
-              className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold flex items-center justify-center gap-1.5 ${
+              className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                 isBorracharia
                   ? 'border-unit-borracharia-dark bg-unit-borracharia text-white'
                   : 'border-border bg-surface-card text-ink-primary'
@@ -122,9 +128,10 @@ export const ModulesSettingsPage: React.FC = () => {
 
             <button
               type="button"
+              aria-pressed={!isBorracharia}
               data-testid="modules-unit-switch-mecanica_motos"
               onClick={() => void handleSwitchUnit('mecanica_motos')}
-              className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold flex items-center justify-center gap-1.5 ${
+              className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                 !isBorracharia
                   ? 'border-unit-mecanica-dark bg-unit-mecanica text-white'
                   : 'border-border bg-surface-card text-ink-primary'
@@ -170,15 +177,15 @@ export const ModulesSettingsPage: React.FC = () => {
         )}
 
         {isLoadingModules && sortedModules.length === 0 ? (
-          <div className="space-y-3" aria-busy="true">
-            <p className="text-base font-medium text-ink-secondary">
-              Carregando módulos da unidade...
-            </p>
-            <div className="h-32 animate-pulse rounded-xl bg-slate-300" />
-            <div className="h-32 animate-pulse rounded-xl bg-slate-300" />
+          <div
+            className="space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-4"
+            aria-busy="true"
+          >
+            <SkeletonCard />
+            <SkeletonCard />
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-4">
             {sortedModules.map((mod) => {
               const def = MODULE_CATALOG[mod.module_code as CanonicalModuleCode];
               return (

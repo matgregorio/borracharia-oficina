@@ -4,7 +4,13 @@ import { ApiError } from '../../../api/client';
 import { useAuth } from '../../../core/auth/AuthContext';
 import { AppShell } from '../../../core/layout/AppShell';
 import { useUnit } from '../../../core/units/UnitContext';
-import { AlertBanner, Button, Card, SearchInput } from '../../../design-system';
+import {
+  AlertBanner,
+  Button,
+  Card,
+  SearchInput,
+  SkeletonCard,
+} from '../../../design-system';
 import {
   formatCurrencyBRL,
   formatDateTimeBR,
@@ -275,9 +281,10 @@ export const FiscalDocumentsPage: React.FC = () => {
               <button
                 key={st.key}
                 type="button"
+                aria-pressed={active}
                 data-testid={`fiscal-filter-status-${st.key}`}
                 onClick={() => setStatusFilter(st.key)}
-                className={`min-h-[48px] rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-colors ${
+                className={`min-h-[48px] rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                   active
                     ? 'border-brand-primary bg-brand-light text-brand-primary'
                     : 'border-border-strong bg-surface-card text-ink-primary'
@@ -304,9 +311,10 @@ export const FiscalDocumentsPage: React.FC = () => {
               <button
                 key={tp.key}
                 type="button"
+                aria-pressed={active}
                 data-testid={`fiscal-filter-type-${tp.key}`}
                 onClick={() => setTypeFilter(tp.key)}
-                className={`min-h-[48px] rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-colors ${
+                className={`min-h-[48px] rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                   active
                     ? 'border-brand-primary bg-brand-light text-brand-primary'
                     : 'border-border-strong bg-surface-card text-ink-primary'
@@ -329,11 +337,13 @@ export const FiscalDocumentsPage: React.FC = () => {
         {/* Lista de Cartões */}
         <div data-testid="fiscal-invoices-list" className="space-y-3">
           {isLoading ? (
-            <Card className="p-6 text-center">
-              <p className="text-base font-semibold text-ink-secondary">
-                Carregando notas fiscais...
-              </p>
-            </Card>
+            <div
+              className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4"
+              aria-busy="true"
+            >
+              <SkeletonCard />
+              <SkeletonCard />
+            </div>
           ) : documents.length === 0 ? (
             <Card
               data-testid="fiscal-empty-state"
@@ -359,178 +369,181 @@ export const FiscalDocumentsPage: React.FC = () => {
               </Button>
             </Card>
           ) : (
-            documents.map((doc) => {
-              const typeLabel = DOC_TYPE_LABELS[doc.doc_type]?.short || doc.doc_type;
-              const isBusy = busyDocId === doc.id;
-              const isRejectedOrError = doc.status === 'REJECTED' || doc.status === 'ERROR';
-              const isProcessing = doc.status === 'PROCESSING' || doc.status === 'PENDING';
+            <div className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
+              {documents.map((doc) => {
+                const typeLabel = DOC_TYPE_LABELS[doc.doc_type]?.short || doc.doc_type;
+                const isBusy = busyDocId === doc.id;
+                const isRejectedOrError = doc.status === 'REJECTED' || doc.status === 'ERROR';
+                const isProcessing = doc.status === 'PROCESSING' || doc.status === 'PENDING';
 
-              return (
-                <Card
-                  key={doc.id}
-                  data-testid="fiscal-invoice-card"
-                  data-fiscal-id={doc.id}
-                  className="p-4 space-y-3 border-2 border-border-strong"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border pb-2.5">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          data-testid="fiscal-card-type"
-                          className="text-lg font-black text-ink-primary"
-                        >
-                          {typeLabel}
+                return (
+                  <Card
+                    key={doc.id}
+                    data-testid="fiscal-invoice-card"
+                    data-fiscal-id={doc.id}
+                    className="p-4 space-y-3 border-2 border-border-strong"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border pb-2.5">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            data-testid="fiscal-card-type"
+                            className="text-lg font-black text-ink-primary"
+                          >
+                            {typeLabel}
+                          </span>
+                          <span
+                            data-testid="fiscal-card-number"
+                            className="text-lg font-bold text-ink-secondary"
+                          >
+                            {doc.number
+                              ? `Nº ${String(doc.number).padStart(6, '0')} (Série ${doc.series})`
+                              : 'Aguardando número'}
+                          </span>
+                        </div>
+                        {doc.environment === 'HOMOLOGATION' && (
+                          <span
+                            data-testid="fiscal-card-env"
+                            className="mt-1 inline-block rounded-lg border border-status-warning-border bg-status-warning-bg px-2.5 py-0.5 text-xs-safe font-bold text-status-warning-text"
+                          >
+                            🧪 Homologação
+                          </span>
+                        )}
+                      </div>
+
+                      <FiscalStatusBadge status={doc.status} testId="fiscal-card-status" />
+                    </div>
+
+                    <div className="space-y-1 text-base">
+                      <p className="font-bold text-ink-primary">
+                        👤 {doc.client_name || 'Consumidor Final'}
+                      </p>
+                      <p className="text-xs-safe font-medium text-ink-secondary">
+                        🛠️ OS #{String(doc.work_order_number || 0).padStart(4, '0')}
+                        {doc.vehicle_plate ? ` • Placa: ${doc.vehicle_plate}` : ''}
+                      </p>
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <span className="text-xs-safe font-medium text-ink-secondary">
+                          📅 {formatDateTimeBR(doc.created_at)}
                         </span>
                         <span
-                          data-testid="fiscal-card-number"
-                          className="text-lg font-bold text-ink-secondary"
+                          data-testid="fiscal-card-amount"
+                          className="text-xl font-black text-ink-primary"
                         >
-                          {doc.number
-                            ? `Nº ${String(doc.number).padStart(6, '0')} (Série ${doc.series})`
-                            : 'Aguardando número'}
+                          {formatCurrencyBRL(doc.total_amount)}
                         </span>
                       </div>
-                      {doc.environment === 'HOMOLOGATION' && (
-                        <span
-                          data-testid="fiscal-card-env"
-                          className="mt-1 inline-block rounded-lg border border-status-warning-border bg-status-warning-bg px-2.5 py-0.5 text-xs-safe font-bold text-status-warning-text"
-                        >
-                          🧪 Homologação
-                        </span>
-                      )}
                     </div>
 
-                    <FiscalStatusBadge status={doc.status} testId="fiscal-card-status" />
-                  </div>
-
-                  <div className="space-y-1 text-base">
-                    <p className="font-bold text-ink-primary">
-                      👤 {doc.client_name || 'Consumidor Final'}
-                    </p>
-                    <p className="text-xs-safe font-medium text-ink-secondary">
-                      🛠️ OS #{String(doc.work_order_number || 0).padStart(4, '0')}
-                      {doc.vehicle_plate ? ` • Placa: ${doc.vehicle_plate}` : ''}
-                    </p>
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                      <span className="text-xs-safe font-medium text-ink-secondary">
-                        📅 {formatDateTimeBR(doc.created_at)}
-                      </span>
-                      <span
-                        data-testid="fiscal-card-amount"
-                        className="text-xl font-black text-ink-primary"
+                    {isRejectedOrError && doc.last_error_message && (
+                      <div
+                        role="alert"
+                        data-testid="fiscal-card-error"
+                        className="rounded-xl border-2 border-status-danger-border bg-status-danger-bg p-3 text-base font-semibold text-status-danger-text"
                       >
-                        {formatCurrencyBRL(doc.total_amount)}
-                      </span>
-                    </div>
-                  </div>
-
-                  {isRejectedOrError && doc.last_error_message && (
-                    <div
-                      data-testid="fiscal-card-error"
-                      className="rounded-xl border-2 border-status-danger-border bg-status-danger-bg p-3 text-base font-semibold text-status-danger-text"
-                    >
-                      {doc.last_error_message}
-                    </div>
-                  )}
-
-                  {isProcessing && (
-                    <p className="text-xs-safe font-semibold text-status-info-text">
-                      Aguardando resposta do provedor fiscal...
-                    </p>
-                  )}
-
-                  {doc.status === 'CANCELED' && doc.cancellation_reason && (
-                    <p className="text-xs-safe font-medium text-ink-secondary">
-                      Motivo: {doc.cancellation_reason}
-                    </p>
-                  )}
-
-                  {/* Botões de Ação (>= 48px, gap-3) */}
-                  <div className="grid grid-cols-2 gap-3 pt-1">
-                    {doc.status === 'AUTHORIZED' && doc.has_pdf && (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="default"
-                        disabled={isBusy}
-                        data-testid="fiscal-download-pdf-button"
-                        onClick={() => void handleDownload(doc.id, 'pdf')}
-                      >
-                        📄 Baixar PDF
-                      </Button>
+                        {doc.last_error_message}
+                      </div>
                     )}
 
-                    {(doc.status === 'AUTHORIZED' || doc.status === 'CANCELED') &&
-                      doc.has_xml && (
+                    {isProcessing && (
+                      <p className="text-xs-safe font-semibold text-status-info-text">
+                        Aguardando resposta do provedor fiscal...
+                      </p>
+                    )}
+
+                    {doc.status === 'CANCELED' && doc.cancellation_reason && (
+                      <p className="text-xs-safe font-medium text-ink-secondary">
+                        Motivo: {doc.cancellation_reason}
+                      </p>
+                    )}
+
+                    {/* Botões de Ação (>= 48px, gap-3) */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                      {doc.status === 'AUTHORIZED' && doc.has_pdf && (
                         <Button
                           type="button"
                           variant="secondary"
                           size="default"
                           disabled={isBusy}
-                          data-testid="fiscal-download-xml-button"
-                          onClick={() => void handleDownload(doc.id, 'xml')}
+                          data-testid="fiscal-download-pdf-button"
+                          onClick={() => void handleDownload(doc.id, 'pdf')}
                         >
-                          📋 Baixar XML
+                          📄 Baixar PDF
                         </Button>
                       )}
 
-                    {isProcessing && (
+                      {(doc.status === 'AUTHORIZED' || doc.status === 'CANCELED') &&
+                        doc.has_xml && (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="default"
+                            disabled={isBusy}
+                            data-testid="fiscal-download-xml-button"
+                            onClick={() => void handleDownload(doc.id, 'xml')}
+                          >
+                            📋 Baixar XML
+                          </Button>
+                        )}
+
+                      {isProcessing && (
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="default"
+                          isLoading={isBusy}
+                          loadingText="Consultando..."
+                          data-testid="fiscal-refresh-status-button"
+                          onClick={() => void handleRefreshStatus(doc.id)}
+                        >
+                          🔄 Atualizar Status
+                        </Button>
+                      )}
+
+                      {isRejectedOrError && (
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="default"
+                          isLoading={isBusy}
+                          loadingText="Reenviando..."
+                          data-testid="fiscal-retry-button"
+                          onClick={() => void handleRetry(doc)}
+                        >
+                          🔄 Reenviar Nota
+                        </Button>
+                      )}
+
+                      {doc.status === 'AUTHORIZED' && isOwner && (
+                        <Button
+                          type="button"
+                          variant="danger"
+                          size="default"
+                          disabled={isBusy}
+                          data-testid="fiscal-cancel-button"
+                          onClick={() => {
+                            setCancelApiError(null);
+                            setDocToCancel(doc);
+                          }}
+                        >
+                          🚫 Cancelar Nota
+                        </Button>
+                      )}
+
                       <Button
                         type="button"
-                        variant="primary"
+                        variant="secondary"
                         size="default"
-                        isLoading={isBusy}
-                        loadingText="Consultando..."
-                        data-testid="fiscal-refresh-status-button"
-                        onClick={() => void handleRefreshStatus(doc.id)}
+                        data-testid="fiscal-history-button"
+                        onClick={() => void openHistoryModal(doc.id, doc)}
                       >
-                        🔄 Atualizar Status
+                        📜 Histórico
                       </Button>
-                    )}
-
-                    {isRejectedOrError && (
-                      <Button
-                        type="button"
-                        variant="primary"
-                        size="default"
-                        isLoading={isBusy}
-                        loadingText="Reenviando..."
-                        data-testid="fiscal-retry-button"
-                        onClick={() => void handleRetry(doc)}
-                      >
-                        🔄 Reenviar Nota
-                      </Button>
-                    )}
-
-                    {doc.status === 'AUTHORIZED' && isOwner && (
-                      <Button
-                        type="button"
-                        variant="danger"
-                        size="default"
-                        disabled={isBusy}
-                        data-testid="fiscal-cancel-button"
-                        onClick={() => {
-                          setCancelApiError(null);
-                          setDocToCancel(doc);
-                        }}
-                      >
-                        🚫 Cancelar Nota
-                      </Button>
-                    )}
-
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="default"
-                      data-testid="fiscal-history-button"
-                      onClick={() => void openHistoryModal(doc.id, doc)}
-                    >
-                      📜 Histórico
-                    </Button>
-                  </div>
-                </Card>
-              );
-            })
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
           )}
         </div>
       </div>

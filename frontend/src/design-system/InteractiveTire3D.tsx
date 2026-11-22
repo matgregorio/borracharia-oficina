@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 
 export interface InteractiveTire3DProps {
   tireSize?: string;
-  treadDepthMm?: number;
+  treadDepthMm?: number | string | null;
   condition?: 'good' | 'warning' | 'critical';
   onInspectPoint?: (point: string) => void;
   className?: string;
@@ -15,6 +15,9 @@ export const InteractiveTire3D: React.FC<InteractiveTire3DProps> = ({
   onInspectPoint,
   className = '',
 }) => {
+  const safeTreadDepth = Number(treadDepthMm ?? 4.2);
+  const displayTreadDepth = Number.isFinite(safeTreadDepth) ? safeTreadDepth : 4.2;
+
   const [rotation, setRotation] = useState<{ x: number; y: number }>({ x: 10, y: 35 });
   const [isDragging, setIsDragging] = useState(false);
   const lastPosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -61,7 +64,7 @@ export const InteractiveTire3D: React.FC<InteractiveTire3DProps> = ({
 
     setRotation((prev) => ({
       x: Math.max(-45, Math.min(45, prev.x - deltaY * 0.4)),
-      y: (prev.y + deltaX * 0.5) % 360,
+      y: (((prev.y + deltaX * 0.5) % 360) + 360) % 360,
     }));
   };
 
@@ -74,23 +77,98 @@ export const InteractiveTire3D: React.FC<InteractiveTire3DProps> = ({
     }
   };
 
-  // Rotação suave contínua quando ocioso (se prefers-reduced-motion não estiver ativo)
+  // Rotação suave contínua via rAF (~15fps) pausada automaticamente fora de foco/viewport ou com reduced motion
   useEffect(() => {
     if (isDragging) return;
-    const isReduced =
-      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-        ? window.matchMedia('(prefers-reduced-motion: reduce)')?.matches
-        : false;
-    if (isReduced) return;
+    if (typeof window === 'undefined' || typeof requestAnimationFrame !== 'function') return;
 
-    const interval = setInterval(() => {
-      setRotation((prev) => ({
-        ...prev,
-        y: (prev.y + 0.3) % 360,
-      }));
-    }, 40);
+    const mediaQuery =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-motion: reduce)')
+        : null;
+    if (mediaQuery?.matches) return;
 
-    return () => clearInterval(interval);
+    let rafId: number | null = null;
+    let lastFrameTime = 0;
+    let isElementVisible = true;
+    let isDocumentVisible = typeof document !== 'undefined' ? !document.hidden : true;
+
+    const stopLoop = () => {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+
+    const tick = (timestamp: number) => {
+      if (!isElementVisible || !isDocumentVisible) {
+        rafId = null;
+        return;
+      }
+
+      if (lastFrameTime === 0 || timestamp - lastFrameTime >= 66) {
+        lastFrameTime = timestamp;
+        setRotation((prev) => ({
+          ...prev,
+          y: (prev.y + 0.5) % 360,
+        }));
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const startLoop = () => {
+      if (rafId === null && isElementVisible && isDocumentVisible && !mediaQuery?.matches) {
+        lastFrameTime = 0;
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      isDocumentVisible = !document.hidden;
+      if (isDocumentVisible) {
+        startLoop();
+      } else {
+        stopLoop();
+      }
+    };
+
+    const handleReducedMotionChange = (event: MediaQueryListEvent) => {
+      if (event.matches) {
+        stopLoop();
+      } else {
+        startLoop();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    mediaQuery?.addEventListener?.('change', handleReducedMotionChange);
+
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined' && containerRef.current) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          isElementVisible = entry ? entry.isIntersecting : true;
+          if (isElementVisible) {
+            startLoop();
+          } else {
+            stopLoop();
+          }
+        },
+        { threshold: 0.1 }
+      );
+      observer.observe(containerRef.current);
+    }
+
+    startLoop();
+
+    return () => {
+      stopLoop();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      mediaQuery?.removeEventListener?.('change', handleReducedMotionChange);
+      observer?.disconnect();
+    };
   }, [isDragging]);
 
   const handleResetView = useCallback(() => {
@@ -114,7 +192,7 @@ export const InteractiveTire3D: React.FC<InteractiveTire3DProps> = ({
           className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${statusConfig.badgeClass}`}
         >
           <span aria-hidden="true">{statusConfig.icon}</span>
-          <span>{treadDepthMm.toFixed(1)} mm</span>
+          <span>{displayTreadDepth.toFixed(1)} mm</span>
         </div>
       </div>
 
@@ -126,7 +204,7 @@ export const InteractiveTire3D: React.FC<InteractiveTire3DProps> = ({
         <button
           type="button"
           onClick={handleResetView}
-          className="rounded px-2 py-0.5 text-xs text-brand-light hover:underline active:opacity-75"
+          className="rounded px-2 py-0.5 text-xs text-brand-light hover:underline active:opacity-75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
         >
           Centralizar
         </button>
@@ -193,16 +271,22 @@ export const InteractiveTire3D: React.FC<InteractiveTire3DProps> = ({
             </div>
 
             {/* Indicador interativo de ponto de desgaste / TWI */}
-            <div
-              onClick={() => onInspectPoint?.('sulco_central')}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onInspectPoint?.('sulco_central');
+              }}
+              onPointerDown={(e) => e.stopPropagation()}
+              aria-label="Inspecionar sulco central e TWI"
               title="Sulco de escoamento e TWI"
-              className="absolute top-2 left-1/2 -translate-x-1/2 flex items-center gap-1 cursor-pointer"
+              className="absolute top-2 left-1/2 -translate-x-1/2 flex items-center justify-center p-3 -m-3 rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
             >
               <span className="flex h-3 w-3 relative">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-3 w-3 bg-amber-500" />
               </span>
-            </div>
+            </button>
           </div>
         </div>
       </div>
@@ -214,7 +298,7 @@ export const InteractiveTire3D: React.FC<InteractiveTire3DProps> = ({
             🔍
           </span>
           <span>
-            Profundidade: <strong>{treadDepthMm.toFixed(1)} mm</strong> (Mínimo legal Contran: 1.6 mm)
+            Profundidade: <strong>{displayTreadDepth.toFixed(1)} mm</strong> (Mínimo legal Contran: 1.6 mm)
           </span>
         </div>
         <span className="font-semibold text-slate-400">

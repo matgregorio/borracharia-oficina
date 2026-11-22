@@ -45,26 +45,38 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({
   return (
     <div
       data-testid="receipt-container"
-      className="mx-auto max-w-[360px] rounded-xl border-2 border-dashed border-border-strong bg-white p-5 font-mono text-xs text-black shadow-md print:border-none print:shadow-none print:p-0"
+      className="mx-auto max-w-[360px] rounded-xl border-2 border-dashed border-border-strong bg-white p-5 font-mono text-sm text-ink-primary shadow-md print:border-none print:shadow-none print:p-0 print:text-xs print:text-black"
     >
       {/* Cabeçalho da Oficina */}
-      <div className="text-center border-b border-dashed border-gray-400 pb-3 space-y-1">
-        <h2 className="text-sm font-bold uppercase tracking-wider">{unitName}</h2>
-        {unitCnpj && <p className="text-[10px]">CNPJ: {unitCnpj}</p>}
-        {unitPhone && <p className="text-[10px]">Tel: {unitPhone}</p>}
-        <div className="pt-1 text-[11px] font-bold">
+      <div className="text-center border-b border-dashed border-border pb-3 space-y-1">
+        <h2 className="text-base font-bold uppercase tracking-wider print:text-sm">
+          {unitName}
+        </h2>
+        {unitCnpj && (
+          <p className="text-sm text-ink-secondary print:text-[10px] print:text-black">
+            CNPJ: {unitCnpj}
+          </p>
+        )}
+        {unitPhone && (
+          <p className="text-sm text-ink-secondary print:text-[10px] print:text-black">
+            Tel: {unitPhone}
+          </p>
+        )}
+        <div className="pt-1 text-sm font-bold print:text-[11px]">
           COMPROVANTE DE PAGAMENTO / RECIBO
         </div>
-        <div data-testid="receipt-number" className="font-bold text-xs">
+        <div data-testid="receipt-number" className="font-bold text-base print:text-xs">
           #{receiptNumber}
         </div>
-        <p className="text-[10px] text-gray-600">{dateStr}</p>
+        <p className="text-sm text-ink-secondary print:text-[10px] print:text-black">
+          {dateStr}
+        </p>
       </div>
 
       {/* Dados do Cliente */}
       <div
         data-testid="receipt-client-info"
-        className="py-2.5 border-b border-dashed border-gray-400 space-y-0.5 text-[11px]"
+        className="py-2.5 border-b border-dashed border-border space-y-1 text-sm print:text-[11px]"
       >
         <p>
           <strong>Cliente:</strong> {clientName}
@@ -83,11 +95,13 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({
 
       {/* Itens */}
       {items && items.length > 0 && (
-        <div className="py-2.5 border-b border-dashed border-gray-400 space-y-1.5">
-          <div className="font-bold text-[11px] uppercase">Itens / Serviços:</div>
-          <div data-testid="receipt-items-list" className="space-y-1 text-[11px]">
+        <div className="py-2.5 border-b border-dashed border-border space-y-1.5">
+          <div className="font-bold text-sm uppercase print:text-[11px]">
+            Itens / Serviços:
+          </div>
+          <div data-testid="receipt-items-list" className="space-y-1.5 text-sm print:text-[11px]">
             {items.map((item, idx) => (
-              <div key={idx} className="flex justify-between items-start">
+              <div key={`${item.name}-${idx}`} className="flex justify-between items-start gap-2">
                 <span className="flex-1 pr-2">
                   {item.quantity}x {item.name}
                 </span>
@@ -101,32 +115,36 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({
       )}
 
       {/* Totais e Pagamento */}
-      <div className="py-2.5 border-b border-dashed border-gray-400 space-y-1 text-[11px]">
-        <div className="flex justify-between text-xs font-bold">
+      <div className="py-2.5 border-b border-dashed border-border space-y-1.5 text-sm print:text-[11px]">
+        <div className="flex justify-between text-base font-bold print:text-xs">
           <span>TOTAL PAGO:</span>
           <span data-testid="receipt-total-amount">
             {formatCurrencyBRL(totalAmount)}
           </span>
         </div>
-        <div className="flex justify-between">
+        <div className="flex justify-between gap-2">
           <span>Forma de Pagamento:</span>
           <span data-testid="receipt-payment-method" className="font-bold uppercase">
             {paymentMethod}
           </span>
         </div>
         {remainingBalance !== undefined && remainingBalance !== null && (
-          <div className="flex justify-between text-gray-700">
+          <div className="flex justify-between gap-2 text-ink-secondary print:text-black">
             <span>Saldo Devedor Restante:</span>
-            <span>{formatCurrencyBRL(remainingBalance)}</span>
+            <span className="font-semibold">{formatCurrencyBRL(remainingBalance)}</span>
           </div>
         )}
       </div>
 
       {/* Rodapé / Mensagem */}
-      <div className="pt-3 text-center space-y-1 text-[10px] text-gray-600">
+      <div className="pt-3 text-center space-y-1 text-sm text-ink-secondary print:text-[10px] print:text-black">
         {notes && <p className="italic">{notes}</p>}
-        <p className="font-bold">Obrigado pela preferência! Volte sempre!</p>
-        <p className="text-[8px] text-gray-400">Sistema de Gestão Borracharia & Oficina</p>
+        <p className="font-bold text-ink-primary print:text-black">
+          Obrigado pela preferência! Volte sempre!
+        </p>
+        <p className="text-xs text-ink-secondary print:text-[8px] print:text-black">
+          Sistema de Gestão Borracharia & Oficina
+        </p>
       </div>
     </div>
   );
@@ -137,7 +155,7 @@ export const ReceiptActions: React.FC<{
   onWhatsApp: () => void;
 }> = ({ onPrint, onWhatsApp }) => {
   return (
-    <div className="flex gap-3 print:hidden">
+    <div className="flex flex-col sm:flex-row gap-3 print:hidden">
       <Button
         type="button"
         variant="secondary"

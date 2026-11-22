@@ -8,7 +8,7 @@ import type {
 import { useAuth } from '../../../core/auth/AuthContext';
 import { AppShell } from '../../../core/layout/AppShell';
 import { useUnit } from '../../../core/units/UnitContext';
-import { AlertBanner, Card, EmptyState } from '../../../design-system';
+import { AlertBanner, Card, EmptyState, SkeletonCard } from '../../../design-system';
 import { formatCurrencyBRL, formatDateBR } from '../../../utils/format';
 import { STOCK_MOVEMENT_TYPE_LABELS } from '../types';
 
@@ -73,9 +73,10 @@ export const StockMovementsPage: React.FC = () => {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            aria-pressed={activeTab === 'ALL'}
             data-testid="movements-filter-type-ALL"
             onClick={() => setActiveTab('ALL')}
-            className={`min-h-[48px] rounded-xl border-2 px-3.5 py-1.5 text-xs-safe font-bold transition-colors ${
+            className={`min-h-[48px] rounded-xl border-2 px-3.5 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
               activeTab === 'ALL'
                 ? 'border-brand-primary bg-brand-primary text-white'
                 : 'border-border-strong bg-surface-card text-ink-primary'
@@ -86,9 +87,10 @@ export const StockMovementsPage: React.FC = () => {
 
           <button
             type="button"
+            aria-pressed={activeTab === 'PURCHASE_ENTRY'}
             data-testid="movements-filter-type-PURCHASE_ENTRY"
             onClick={() => setActiveTab('PURCHASE_ENTRY')}
-            className={`min-h-[48px] rounded-xl border-2 px-3.5 py-1.5 text-xs-safe font-bold transition-colors ${
+            className={`min-h-[48px] rounded-xl border-2 px-3.5 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
               activeTab === 'PURCHASE_ENTRY'
                 ? 'border-emerald-600 bg-emerald-600 text-white'
                 : 'border-border-strong bg-surface-card text-ink-primary'
@@ -99,9 +101,10 @@ export const StockMovementsPage: React.FC = () => {
 
           <button
             type="button"
+            aria-pressed={activeTab === 'WORK_ORDER_OUT'}
             data-testid="movements-filter-type-WORK_ORDER_OUT"
             onClick={() => setActiveTab('WORK_ORDER_OUT')}
-            className={`min-h-[48px] rounded-xl border-2 px-3.5 py-1.5 text-xs-safe font-bold transition-colors ${
+            className={`min-h-[48px] rounded-xl border-2 px-3.5 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
               activeTab === 'WORK_ORDER_OUT'
                 ? 'border-brand-primary bg-brand-primary text-white'
                 : 'border-border-strong bg-surface-card text-ink-primary'
@@ -112,11 +115,12 @@ export const StockMovementsPage: React.FC = () => {
 
           <button
             type="button"
+            aria-pressed={activeTab === 'MANUAL_ADJUSTMENT'}
             data-testid="movements-filter-type-MANUAL_ADJUSTMENT"
             onClick={() => setActiveTab('MANUAL_ADJUSTMENT')}
-            className={`min-h-[48px] rounded-xl border-2 px-3.5 py-1.5 text-xs-safe font-bold transition-colors ${
+            className={`min-h-[48px] rounded-xl border-2 px-3.5 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
               activeTab === 'MANUAL_ADJUSTMENT'
-                ? 'border-amber-600 bg-amber-600 text-white'
+                ? 'border-status-warning-border bg-status-warning-solid text-white'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >
@@ -125,9 +129,10 @@ export const StockMovementsPage: React.FC = () => {
 
           <button
             type="button"
+            aria-pressed={activeTab === 'WORK_ORDER_REVERSAL'}
             data-testid="movements-filter-type-WORK_ORDER_REVERSAL"
             onClick={() => setActiveTab('WORK_ORDER_REVERSAL')}
-            className={`min-h-[48px] rounded-xl border-2 px-3.5 py-1.5 text-xs-safe font-bold transition-colors ${
+            className={`min-h-[48px] rounded-xl border-2 px-3.5 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
               activeTab === 'WORK_ORDER_REVERSAL'
                 ? 'border-blue-600 bg-blue-600 text-white'
                 : 'border-border-strong bg-surface-card text-ink-primary'
@@ -140,12 +145,12 @@ export const StockMovementsPage: React.FC = () => {
         {/* Lista de Movimentações */}
         <section className="space-y-3 pt-1">
           {isLoading ? (
-            <div className="space-y-3" aria-busy="true">
-              <p className="text-base font-medium text-ink-secondary">
-                Carregando histórico da unidade...
-              </p>
-              <div className="h-24 animate-pulse rounded-xl bg-slate-200" />
-              <div className="h-24 animate-pulse rounded-xl bg-slate-200" />
+            <div
+              className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4"
+              aria-busy="true"
+            >
+              <SkeletonCard />
+              <SkeletonCard />
             </div>
           ) : movements.length === 0 ? (
             <EmptyState
@@ -154,7 +159,10 @@ export const StockMovementsPage: React.FC = () => {
               description="Quando você der entrada de compra, usar peças em uma OS ou fizer ajustes, o histórico detalhado aparecerá aqui."
             />
           ) : (
-            <div data-testid="stock-movements-list" className="space-y-3">
+            <div
+              data-testid="stock-movements-list"
+              className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4"
+            >
               {movements.map((m) => {
                 const typeDef = STOCK_MOVEMENT_TYPE_LABELS[m.movement_type];
                 const isPositive = m.quantity_delta > 0;

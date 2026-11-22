@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScheduleResponse, ScheduleStatus } from '../../../api/schema';
+import type { ScheduleResponse, ScheduleStatus } from '../../../api/schema';
 import { Button } from '../../../design-system';
 
 interface ScheduleCardProps {
@@ -59,7 +59,11 @@ export const ScheduleCard: React.FC<ScheduleCardProps> = ({
         `🛠️ Serviço: ${schedule.service_description}\n\n` +
         `Nossa equipe e o elevador já estão reservados para recebê-lo. Te aguardamos!`
     );
-    window.open(`https://wa.me/${cleanPhone ? `55${cleanPhone}` : ''}?text=${message}`, '_blank');
+    window.open(
+      `https://wa.me/${cleanPhone ? `55${cleanPhone}` : ''}?text=${message}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
   };
 
   const canConvert =
@@ -73,7 +77,7 @@ export const ScheduleCard: React.FC<ScheduleCardProps> = ({
       className="rounded-2xl border-2 border-border-strong bg-surface-card p-4 shadow-sm space-y-3 transition-all hover:border-brand-primary"
     >
       {/* Horário e Badge de Status */}
-      <div className="flex items-center justify-between border-b border-border pb-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
         <span
           data-testid="schedule-card-time"
           className="text-base font-black text-ink-primary flex items-center gap-1.5"
@@ -100,7 +104,7 @@ export const ScheduleCard: React.FC<ScheduleCardProps> = ({
           </span>
         </div>
 
-        <div data-testid="schedule-card-client" className="text-xs text-ink-secondary flex items-center gap-2">
+        <div data-testid="schedule-card-client" className="text-xs text-ink-secondary flex flex-wrap items-center gap-2">
           <span>👤 {schedule.client_name}</span>
           {schedule.client_phone && <span>📞 {schedule.client_phone}</span>}
         </div>
@@ -144,9 +148,10 @@ export const ScheduleCard: React.FC<ScheduleCardProps> = ({
           <Button
             type="button"
             variant="secondary"
+            aria-label="Editar agendamento"
             data-testid="schedule-edit-button"
             onClick={() => onEdit(schedule)}
-            className="min-h-[48px] px-3 shrink-0"
+            className="min-h-[48px] min-w-[48px] px-3 shrink-0"
           >
             ✏️
           </Button>

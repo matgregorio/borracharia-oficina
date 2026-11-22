@@ -43,12 +43,8 @@ export const PurchaseFormPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Somente OWNER pode acessar
-  if (user && user.role !== 'OWNER') {
-    return <ForbiddenScreen reason="owner_only" />;
-  }
-
   useEffect(() => {
+    if (user && user.role !== 'OWNER') return;
     let mounted = true;
     const loadDependencies = async () => {
       if (!activeUnit) return;
@@ -91,7 +87,12 @@ export const PurchaseFormPage: React.FC = () => {
     return () => {
       mounted = false;
     };
-  }, [activeUnit, preselectedProductId]);
+  }, [activeUnit, preselectedProductId, user]);
+
+  // Somente OWNER pode acessar (após todos os hooks)
+  if (user && user.role !== 'OWNER') {
+    return <ForbiddenScreen reason="owner_only" />;
+  }
 
   const handleProductChange = (idVal: string) => {
     setProductId(idVal);
@@ -239,7 +240,7 @@ export const PurchaseFormPage: React.FC = () => {
                   type="button"
                   data-testid={`purchase-qty-chip-${q}`}
                   onClick={() => handleQuickQty(q)}
-                  className="min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card text-base font-bold text-ink-primary active:bg-brand-light"
+                  className="min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card text-base font-bold text-ink-primary transition-all active:bg-brand-light active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation"
                 >
                   +{q}
                 </button>
@@ -273,13 +274,13 @@ export const PurchaseFormPage: React.FC = () => {
           </div>
 
           {/* Opção para atualizar preço de custo no cadastro */}
-          <label className="flex items-center gap-3 pt-1 cursor-pointer">
+          <label className="flex min-h-[48px] items-center gap-3 pt-1 cursor-pointer">
             <input
               type="checkbox"
               checked={updateProductCost}
               onChange={(e) => setUpdateProductCost(e.target.checked)}
               data-testid="purchase-form-update-cost-toggle"
-              className="h-6 w-6 rounded-lg border-2 border-border-strong text-brand-primary focus:ring-brand-primary"
+              className="h-6 w-6 shrink-0 rounded-lg border-2 border-border-strong text-brand-primary focus:ring-brand-primary"
             />
             <span className="text-base font-semibold text-ink-primary">
               Atualizar o preço de custo no cadastro deste produto
@@ -289,37 +290,39 @@ export const PurchaseFormPage: React.FC = () => {
 
         {/* Fornecedor e Documento */}
         <Card className="p-4 space-y-3">
-          <div className="space-y-1.5">
-            <label
-              htmlFor="purchase-form-supplier-select"
-              className="block text-base font-semibold text-ink-primary"
-            >
-              Fornecedor / Distribuidor (opcional)
-            </label>
-            <select
-              id="purchase-form-supplier-select"
-              data-testid="purchase-form-supplier-select"
-              value={supplierId}
-              onChange={(e) => setSupplierId(e.target.value)}
-              className="min-h-[56px] w-full rounded-xl border-2 border-border bg-surface-card px-4 py-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
-            >
-              <option value="">Não informado</option>
-              {suppliers.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="purchase-form-supplier-select"
+                className="block text-lg font-semibold text-ink-primary"
+              >
+                Fornecedor / Distribuidor (opcional)
+              </label>
+              <select
+                id="purchase-form-supplier-select"
+                data-testid="purchase-form-supplier-select"
+                value={supplierId}
+                onChange={(e) => setSupplierId(e.target.value)}
+                className="min-h-[56px] w-full rounded-xl border-2 border-border bg-surface-card px-4 py-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+              >
+                <option value="">Não informado</option>
+                {suppliers.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          <TextField
-            label="Número da Nota / Recibo"
-            optionalLabel="opcional"
-            placeholder="Ex.: NF 123456"
-            value={invoiceNumber}
-            onChange={(e) => setInvoiceNumber(e.target.value)}
-            data-testid="purchase-form-invoice-input"
-          />
+            <TextField
+              label="Número da Nota / Recibo"
+              optionalLabel="opcional"
+              placeholder="Ex.: NF 123456"
+              value={invoiceNumber}
+              onChange={(e) => setInvoiceNumber(e.target.value)}
+              data-testid="purchase-form-invoice-input"
+            />
+          </div>
 
           <TextField
             label="Observações da Compra"

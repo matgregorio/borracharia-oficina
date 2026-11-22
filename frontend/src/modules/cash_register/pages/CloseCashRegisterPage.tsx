@@ -4,8 +4,8 @@ import { apiClient } from '../../../api/client';
 import { CashRegisterCloseResponse } from '../../../api/schema';
 import { useUnit } from '../../../core/units/UnitContext';
 import { AppShell } from '../../../core/layout/AppShell';
-import { Button, Card } from '../../../design-system';
-import { formatCurrencyBRL } from '../../../utils/format';
+import { AlertBanner, BottomSheetModal, Button, Card } from '../../../design-system';
+import { formatCurrencyBRL, parseCurrencyBRLToNumber } from '../../../utils/format';
 
 export const CloseCashRegisterPage: React.FC = () => {
   const { activeUnit } = useUnit();
@@ -23,8 +23,15 @@ export const CloseCashRegisterPage: React.FC = () => {
   const handleClose = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeUnit) return;
-    const cashNum = parseFloat(countedCash);
-    if (isNaN(cashNum) || cashNum < 0) {
+
+    const trimmedCash = countedCash.trim();
+    if (!trimmedCash || !/^\d[\d.,]*$/.test(trimmedCash)) {
+      setErrorMessage('Informe o valor de dinheiro físico contado na gaveta.');
+      return;
+    }
+
+    const cashNum = parseCurrencyBRLToNumber(trimmedCash);
+    if (Number.isNaN(cashNum) || cashNum < 0) {
       setErrorMessage('Informe o valor de dinheiro físico contado na gaveta.');
       return;
     }
@@ -34,20 +41,23 @@ export const CloseCashRegisterPage: React.FC = () => {
     try {
       const res = await apiClient.closeCashRegister(activeUnit.id, {
         counted_cash: cashNum,
-        counted_pix: countedPix ? parseFloat(countedPix) : undefined,
-        counted_cards: countedCards ? parseFloat(countedCards) : undefined,
+        counted_pix: countedPix.trim() ? parseCurrencyBRLToNumber(countedPix) : undefined,
+        counted_cards: countedCards.trim() ? parseCurrencyBRLToNumber(countedCards) : undefined,
         notes: notes.trim() || undefined,
       });
       setCloseResult(res);
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Falha ao fechar o caixa.');
+    } catch (err: unknown) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Falha ao fechar o caixa.'
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const getDifferenceBadge = (diff: number, status: string) => {
-    if (status === 'EXACT' || diff === 0) {
+  const getDifferenceBadge = (diff: number | string, status: string) => {
+    const numericDiff = parseCurrencyBRLToNumber(diff);
+    if (status === 'EXACT' || numericDiff === 0) {
       return (
         <span
           data-testid="cash-close-difference-badge"
@@ -57,13 +67,13 @@ export const CloseCashRegisterPage: React.FC = () => {
         </span>
       );
     }
-    if (diff < 0 || status === 'SHORTAGE') {
+    if (numericDiff < 0 || status === 'SHORTAGE') {
       return (
         <span
           data-testid="cash-close-difference-badge"
           className="inline-flex items-center rounded-xl bg-rose-100 px-3 py-1.5 text-sm font-bold text-rose-800"
         >
-          ⚠️ Quebra de Caixa: - {formatCurrencyBRL(Math.abs(diff))}
+          ⚠️ Quebra de Caixa: - {formatCurrencyBRL(Math.abs(numericDiff))}
         </span>
       );
     }
@@ -72,7 +82,7 @@ export const CloseCashRegisterPage: React.FC = () => {
         data-testid="cash-close-difference-badge"
         className="inline-flex items-center rounded-xl bg-blue-100 px-3 py-1.5 text-sm font-bold text-blue-800"
       >
-        🟢 Sobra de Caixa: + {formatCurrencyBRL(diff)}
+        🟢 Sobra de Caixa: + {formatCurrencyBRL(numericDiff)}
       </span>
     );
   };
@@ -100,9 +110,11 @@ export const CloseCashRegisterPage: React.FC = () => {
     >
       <form onSubmit={handleClose} className="space-y-4">
         {errorMessage && (
-          <div className="rounded-xl bg-status-danger/10 p-3 text-sm font-semibold text-status-danger">
-            {errorMessage}
-          </div>
+          <AlertBanner
+            variant="danger"
+            message={errorMessage}
+            onClose={() => setErrorMessage(null)}
+          />
         )}
 
         <Card className="space-y-4 p-4">
@@ -126,19 +138,18 @@ export const CloseCashRegisterPage: React.FC = () => {
             </label>
             <input
               id="closing-cash"
-              type="number"
-              step="0.01"
-              min="0"
+              type="text"
+              inputMode="decimal"
               data-testid="cash-closing-cash-input"
               value={countedCash}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCountedCash(e.target.value)}
               placeholder="0,00"
               required
-              className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none"
+              className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label
                 htmlFor="closing-pix"
@@ -148,13 +159,12 @@ export const CloseCashRegisterPage: React.FC = () => {
               </label>
               <input
                 id="closing-pix"
-                type="number"
-                step="0.01"
-                min="0"
+                type="text"
+                inputMode="decimal"
                 value={countedPix}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCountedPix(e.target.value)}
                 placeholder="0,00 (opcional)"
-                className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none"
+                className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
               />
             </div>
 
@@ -167,13 +177,12 @@ export const CloseCashRegisterPage: React.FC = () => {
               </label>
               <input
                 id="closing-cards"
-                type="number"
-                step="0.01"
-                min="0"
+                type="text"
+                inputMode="decimal"
                 value={countedCards}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCountedCards(e.target.value)}
                 placeholder="0,00 (opcional)"
-                className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none"
+                className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
               />
             </div>
           </div>
@@ -192,36 +201,42 @@ export const CloseCashRegisterPage: React.FC = () => {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Ex.: Troco restante guardado no cofre..."
-              className="w-full rounded-xl border-2 border-border-strong bg-surface-card p-3 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+              className="w-full rounded-xl border-2 border-border-strong bg-surface-card p-3 text-xs-safe text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
             />
           </div>
         </Card>
       </form>
 
       {/* Modal de Resumo e Diferença pós-fechamento */}
-      {closeResult && (
-        <div
-          data-testid="cash-close-summary-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-        >
-          <div className="w-full max-w-sm rounded-2xl bg-surface-card p-6 shadow-2xl space-y-4 text-center">
+      <BottomSheetModal
+        isOpen={Boolean(closeResult)}
+        onClose={() => navigate('/caixa')}
+        ariaLabelledBy="cash-close-success-title"
+        preventBackdropClose={true}
+        testId="cash-close-summary-modal"
+        className="max-w-sm"
+      >
+        {closeResult && (
+          <div className="space-y-4 text-center">
             <span className="text-4xl" aria-hidden="true">🏁</span>
-            <h3 className="text-xl font-bold text-ink-primary">Caixa Encerrado com Sucesso!</h3>
+            <h3 id="cash-close-success-title" className="text-xl font-bold text-ink-primary">
+              Caixa Encerrado com Sucesso!
+            </h3>
 
             <div className="space-y-2 rounded-xl bg-surface-bg p-4 text-left">
-              <div className="flex justify-between text-sm">
+              <div className="flex justify-between text-sm gap-2">
                 <span className="text-ink-secondary">Saldo Esperado (Sistema):</span>
                 <span className="font-bold text-ink-primary">
                   {formatCurrencyBRL(closeResult.expected_balance)}
                 </span>
               </div>
-              <div className="flex justify-between text-sm">
+              <div className="flex justify-between text-sm gap-2">
                 <span className="text-ink-secondary">Dinheiro Contado:</span>
                 <span className="font-bold text-ink-primary">
                   {formatCurrencyBRL(closeResult.counted_cash)}
                 </span>
               </div>
-              <div className="pt-2 border-t border-border flex justify-between items-center">
+              <div className="pt-2 border-t border-border flex flex-wrap justify-between items-center gap-2">
                 <span className="text-xs font-semibold text-ink-secondary">Resultado:</span>
                 <div>{getDifferenceBadge(closeResult.difference, closeResult.status)}</div>
               </div>
@@ -237,8 +252,8 @@ export const CloseCashRegisterPage: React.FC = () => {
               OK, Concluir Fechamento
             </Button>
           </div>
-        </div>
-      )}
+        )}
+      </BottomSheetModal>
     </AppShell>
   );
 };

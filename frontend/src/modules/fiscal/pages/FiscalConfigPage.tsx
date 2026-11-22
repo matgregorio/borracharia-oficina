@@ -9,6 +9,7 @@ import {
   Button,
   Card,
   PasswordInput,
+  SkeletonCard,
   TextField,
 } from '../../../design-system';
 import { formatDateBR, triggerHapticFeedback } from '../../../utils/format';
@@ -405,9 +406,10 @@ export const FiscalConfigPage: React.FC = () => {
           <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
+              aria-pressed={isBorracharia}
               data-testid="fiscal-config-unit-switch-borracharia"
               onClick={() => void selectUnitBySlug('borracharia')}
-              className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold flex items-center justify-center gap-1.5 ${
+              className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                 isBorracharia
                   ? 'border-unit-borracharia-dark bg-unit-borracharia text-white'
                   : 'border-border-strong bg-surface-card text-ink-primary'
@@ -419,9 +421,10 @@ export const FiscalConfigPage: React.FC = () => {
 
             <button
               type="button"
+              aria-pressed={!isBorracharia}
               data-testid="fiscal-config-unit-switch-mecanica_motos"
               onClick={() => void selectUnitBySlug('mecanica_motos')}
-              className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold flex items-center justify-center gap-1.5 ${
+              className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                 !isBorracharia
                   ? 'border-unit-mecanica-dark bg-unit-mecanica text-white'
                   : 'border-border-strong bg-surface-card text-ink-primary'
@@ -443,11 +446,10 @@ export const FiscalConfigPage: React.FC = () => {
         )}
 
         {isLoading ? (
-          <Card className="p-6 text-center">
-            <p className="text-base font-semibold text-ink-secondary">
-              Carregando configuração fiscal...
-            </p>
-          </Card>
+          <div className="space-y-4" aria-busy="true">
+            <SkeletonCard />
+            <SkeletonCard />
+          </div>
         ) : (
           <form id="fiscal-config-form" onSubmit={handleSaveConfig} className="space-y-4">
             {/* Indicador visual de Prontidão */}
@@ -507,22 +509,24 @@ export const FiscalConfigPage: React.FC = () => {
                 1. Dados da Empresa (Emitente)
               </h2>
 
-              <TextField
-                label="CNPJ da unidade *"
-                inputMode="numeric"
-                placeholder="00.000.000/0001-00"
-                value={cnpj}
-                onChange={(e) => setCnpj(e.target.value)}
-                data-testid="fiscal-config-cnpj-input"
-              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <TextField
+                  label="CNPJ da unidade *"
+                  inputMode="numeric"
+                  placeholder="00.000.000/0001-00"
+                  value={cnpj}
+                  onChange={(e) => setCnpj(e.target.value)}
+                  data-testid="fiscal-config-cnpj-input"
+                />
 
-              <TextField
-                label="Razão Social (Nome na Receita) *"
-                placeholder="Ex.: Borracharia Exemplo LTDA"
-                value={legalName}
-                onChange={(e) => setLegalName(e.target.value)}
-                data-testid="fiscal-config-legal-name-input"
-              />
+                <TextField
+                  label="Razão Social (Nome na Receita) *"
+                  placeholder="Ex.: Borracharia Exemplo LTDA"
+                  value={legalName}
+                  onChange={(e) => setLegalName(e.target.value)}
+                  data-testid="fiscal-config-legal-name-input"
+                />
+              </div>
 
               <TextField
                 label="Nome Fantasia"
@@ -547,9 +551,10 @@ export const FiscalConfigPage: React.FC = () => {
                       <button
                         key={opt.value}
                         type="button"
+                        aria-pressed={selected}
                         data-testid={`fiscal-config-regime-${opt.value}`}
                         onClick={() => setTaxRegime(opt.value)}
-                        className={`min-h-[56px] rounded-xl border-2 px-3.5 py-2 text-left text-base font-bold transition-colors ${
+                        className={`min-h-[56px] rounded-xl border-2 px-3.5 py-2 text-left text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                           selected
                             ? 'border-brand-primary bg-brand-light text-brand-primary'
                             : 'border-border-strong bg-surface-card text-ink-primary'
@@ -574,13 +579,14 @@ export const FiscalConfigPage: React.FC = () => {
                 />
                 <button
                   type="button"
+                  aria-pressed={isIeExempt}
                   data-testid="fiscal-config-ie-exempt-toggle"
                   onClick={() => {
                     const next = !isIeExempt;
                     setIsIeExempt(next);
                     setStateRegistration(next ? 'ISENTO' : '');
                   }}
-                  className={`min-h-[48px] w-full rounded-xl border-2 px-3 py-2 text-base font-bold ${
+                  className={`min-h-[48px] w-full rounded-xl border-2 px-3 py-2 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                     isIeExempt
                       ? 'border-brand-primary bg-brand-light text-brand-primary'
                       : 'border-border-strong bg-surface-card text-ink-primary'
@@ -614,7 +620,7 @@ export const FiscalConfigPage: React.FC = () => {
                   Endereço Fiscal da Unidade *
                 </h3>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <TextField
                     label="CEP *"
                     inputMode="numeric"
@@ -643,7 +649,7 @@ export const FiscalConfigPage: React.FC = () => {
                   data-testid="fiscal-config-street-input"
                 />
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <TextField
                     label="Número *"
                     placeholder="Ex.: 120"
@@ -670,8 +676,8 @@ export const FiscalConfigPage: React.FC = () => {
                   data-testid="fiscal-config-neighborhood-input"
                 />
 
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="col-span-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="sm:col-span-2">
                     <TextField
                       label="Cidade *"
                       placeholder="Ex.: São Paulo"
@@ -718,9 +724,10 @@ export const FiscalConfigPage: React.FC = () => {
               <div className="rounded-xl border-2 border-border bg-surface-bg p-3 space-y-3">
                 <button
                   type="button"
+                  aria-pressed={nfseEnabled}
                   data-testid="fiscal-config-nfse-enabled-toggle"
                   onClick={() => setNfseEnabled((v) => !v)}
-                  className={`min-h-[48px] w-full rounded-xl border-2 px-3.5 py-2 text-left text-base font-bold ${
+                  className={`min-h-[48px] w-full rounded-xl border-2 px-3.5 py-2 text-left text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                     nfseEnabled
                       ? 'border-brand-primary bg-brand-light text-brand-primary'
                       : 'border-border-strong bg-surface-card text-ink-primary'
@@ -730,7 +737,7 @@ export const FiscalConfigPage: React.FC = () => {
                 </button>
 
                 {nfseEnabled && (
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <TextField
                       label="Série NFS-e"
                       value={nfseSeries}
@@ -752,9 +759,10 @@ export const FiscalConfigPage: React.FC = () => {
               <div className="rounded-xl border-2 border-border bg-surface-bg p-3 space-y-3">
                 <button
                   type="button"
+                  aria-pressed={nfceEnabled}
                   data-testid="fiscal-config-nfce-enabled-toggle"
                   onClick={() => setNfceEnabled((v) => !v)}
-                  className={`min-h-[48px] w-full rounded-xl border-2 px-3.5 py-2 text-left text-base font-bold ${
+                  className={`min-h-[48px] w-full rounded-xl border-2 px-3.5 py-2 text-left text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                     nfceEnabled
                       ? 'border-brand-primary bg-brand-light text-brand-primary'
                       : 'border-border-strong bg-surface-card text-ink-primary'
@@ -767,7 +775,7 @@ export const FiscalConfigPage: React.FC = () => {
 
                 {nfceEnabled && (
                   <div className="space-y-3">
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <TextField
                         label="Série NFC-e"
                         value={nfceSeries}
@@ -820,9 +828,10 @@ export const FiscalConfigPage: React.FC = () => {
               <div className="rounded-xl border-2 border-border bg-surface-bg p-3 space-y-3">
                 <button
                   type="button"
+                  aria-pressed={nfeEnabled}
                   data-testid="fiscal-config-nfe-enabled-toggle"
                   onClick={() => setNfeEnabled((v) => !v)}
-                  className={`min-h-[48px] w-full rounded-xl border-2 px-3.5 py-2 text-left text-base font-bold ${
+                  className={`min-h-[48px] w-full rounded-xl border-2 px-3.5 py-2 text-left text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                     nfeEnabled
                       ? 'border-brand-primary bg-brand-light text-brand-primary'
                       : 'border-border-strong bg-surface-card text-ink-primary'
@@ -834,7 +843,7 @@ export const FiscalConfigPage: React.FC = () => {
                 </button>
 
                 {nfeEnabled && (
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <TextField
                       label="Série NF-e"
                       value={nfeSeries}
@@ -860,7 +869,7 @@ export const FiscalConfigPage: React.FC = () => {
                 <p className="text-xs-safe font-medium text-ink-secondary">
                   Ajuda a evitar digitação repetitiva quando confirmado com o contador.
                 </p>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <TextField
                     label="Cód. Serviço Padrão"
                     optionalLabel="NFS-e"
@@ -879,7 +888,7 @@ export const FiscalConfigPage: React.FC = () => {
                     data-testid="fiscal-config-default-iss-rate-input"
                   />
                 </div>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <TextField
                     label="NCM Padrão"
                     inputMode="numeric"
@@ -945,6 +954,8 @@ export const FiscalConfigPage: React.FC = () => {
                   ref={certInputRef}
                   type="file"
                   accept=".pfx,.p12"
+                  tabIndex={-1}
+                  aria-label="Selecionar arquivo de certificado digital A1"
                   data-testid="fiscal-config-cert-file-input"
                   onChange={handleSelectCertFile}
                   className="sr-only"
@@ -1027,33 +1038,35 @@ export const FiscalConfigPage: React.FC = () => {
                 data-testid="fiscal-config-provider-account-input"
               />
 
-              <PasswordInput
-                label="Chave / Token da API do Provedor"
-                optionalLabel="secreto"
-                placeholder={
-                  config?.has_provider_credentials
-                    ? 'Salvo — digite apenas se quiser trocar'
-                    : 'Cole aqui quando contratar o provedor'
-                }
-                value={providerApiKey}
-                onChange={(e) => setProviderApiKey(e.target.value)}
-                data-testid="fiscal-config-provider-api-key-input"
-                toggleTestId="fiscal-config-provider-api-key-toggle"
-              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <PasswordInput
+                  label="Chave / Token da API do Provedor"
+                  optionalLabel="secreto"
+                  placeholder={
+                    config?.has_provider_credentials
+                      ? 'Salvo — digite apenas se quiser trocar'
+                      : 'Cole aqui quando contratar o provedor'
+                  }
+                  value={providerApiKey}
+                  onChange={(e) => setProviderApiKey(e.target.value)}
+                  data-testid="fiscal-config-provider-api-key-input"
+                  toggleTestId="fiscal-config-provider-api-key-toggle"
+                />
 
-              <PasswordInput
-                label="Segredo da API do Provedor"
-                optionalLabel="secreto"
-                placeholder={
-                  config?.has_provider_credentials
-                    ? 'Salvo — digite apenas se quiser trocar'
-                    : 'Segredo opcional do provedor'
-                }
-                value={providerApiSecret}
-                onChange={(e) => setProviderApiSecret(e.target.value)}
-                data-testid="fiscal-config-provider-api-secret-input"
-                toggleTestId="fiscal-config-provider-api-secret-toggle"
-              />
+                <PasswordInput
+                  label="Segredo da API do Provedor"
+                  optionalLabel="secreto"
+                  placeholder={
+                    config?.has_provider_credentials
+                      ? 'Salvo — digite apenas se quiser trocar'
+                      : 'Segredo opcional do provedor'
+                  }
+                  value={providerApiSecret}
+                  onChange={(e) => setProviderApiSecret(e.target.value)}
+                  data-testid="fiscal-config-provider-api-secret-input"
+                  toggleTestId="fiscal-config-provider-api-secret-toggle"
+                />
+              </div>
 
               {config?.has_provider_credentials && (
                 <span
@@ -1090,13 +1103,14 @@ export const FiscalConfigPage: React.FC = () => {
                 confirmação explícita do dono.
               </p>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
                   type="button"
+                  aria-pressed={config?.environment !== 'PRODUCTION'}
                   disabled={isChangingEnv}
                   data-testid="fiscal-config-env-HOMOLOGATION"
                   onClick={() => void handleSelectEnvironment('HOMOLOGATION')}
-                  className={`min-h-[64px] rounded-xl border-2 p-3 text-left transition-colors ${
+                  className={`min-h-[64px] rounded-xl border-2 p-3 text-left transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                     config?.environment !== 'PRODUCTION'
                       ? 'border-brand-primary bg-brand-light text-brand-primary'
                       : 'border-border-strong bg-surface-card text-ink-primary'
@@ -1112,10 +1126,11 @@ export const FiscalConfigPage: React.FC = () => {
 
                 <button
                   type="button"
+                  aria-pressed={config?.environment === 'PRODUCTION'}
                   disabled={isChangingEnv}
                   data-testid="fiscal-config-env-PRODUCTION"
                   onClick={() => void handleSelectEnvironment('PRODUCTION')}
-                  className={`min-h-[64px] rounded-xl border-2 p-3 text-left transition-colors ${
+                  className={`min-h-[64px] rounded-xl border-2 p-3 text-left transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                     config?.environment === 'PRODUCTION'
                       ? 'border-status-danger-border bg-status-danger-bg text-status-danger-text'
                       : 'border-border-strong bg-surface-card text-ink-primary'

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Button } from '../../design-system';
+import { BottomSheetModal, Button } from '../../design-system';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -66,51 +66,49 @@ export const PwaInstallBanner: React.FC = () => {
         📲 Instalar aplicativo no celular
       </Button>
 
-      {showIosModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          data-testid="pwa-ios-instructions-modal"
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/75 p-0 sm:p-4"
-        >
-          <div className="w-full max-w-xl rounded-t-2xl sm:rounded-2xl border-2 border-border-strong bg-surface-card p-5 space-y-4 shadow-2xl">
-            <h2 className="text-xl font-bold text-ink-primary">
-              📲 Como instalar no celular (iPhone / Android)
-            </h2>
+      <BottomSheetModal
+        isOpen={showIosModal}
+        onClose={() => setShowIosModal(false)}
+        ariaLabelledBy="pwa-ios-modal-title"
+        testId="pwa-ios-instructions-modal"
+      >
+        <div className="space-y-4">
+          <h2 id="pwa-ios-modal-title" className="text-xl font-bold text-ink-primary">
+            📲 Como instalar no celular (iPhone / Android)
+          </h2>
 
-            <div className="space-y-3 text-base text-ink-primary">
-              <div className="rounded-xl border border-border bg-surface-bg p-3">
-                <strong>No iPhone (Safari):</strong>
-                <ol className="mt-1 list-decimal pl-5 space-y-1 text-xs-safe text-ink-secondary">
-                  <li>
-                    Toque no botão <strong>Compartilhar [⬆️]</strong> na barra do Safari lá embaixo.
-                  </li>
-                  <li>
-                    Role para baixo e toque em <strong>"Adicionar à Tela de Início" [➕]</strong>.
-                  </li>
-                </ol>
-              </div>
-
-              <div className="rounded-xl border border-border bg-surface-bg p-3">
-                <strong>No Android (Chrome):</strong>
-                <ol className="mt-1 list-decimal pl-5 space-y-1 text-xs-safe text-ink-secondary">
-                  <li>
-                    Toque nos <strong>3 pontinhos [⋮]</strong> no canto superior direito do Chrome.
-                  </li>
-                  <li>
-                    Toque em <strong>"Instalar aplicativo"</strong> ou{' '}
-                    <strong>"Adicionar à tela inicial"</strong>.
-                  </li>
-                </ol>
-              </div>
+          <div className="space-y-3 text-base text-ink-primary">
+            <div className="rounded-xl border border-border bg-surface-bg p-3">
+              <strong>No iPhone (Safari):</strong>
+              <ol className="mt-1 list-decimal pl-5 space-y-1 text-xs-safe text-ink-secondary">
+                <li>
+                  Toque no botão <strong>Compartilhar [⬆️]</strong> na barra do Safari lá embaixo.
+                </li>
+                <li>
+                  Role para baixo e toque em <strong>"Adicionar à Tela de Início" [➕]</strong>.
+                </li>
+              </ol>
             </div>
 
-            <Button variant="primary" fullWidth onClick={() => setShowIosModal(false)}>
-              Entendi, fechar
-            </Button>
+            <div className="rounded-xl border border-border bg-surface-bg p-3">
+              <strong>No Android (Chrome):</strong>
+              <ol className="mt-1 list-decimal pl-5 space-y-1 text-xs-safe text-ink-secondary">
+                <li>
+                  Toque nos <strong>3 pontinhos [⋮]</strong> no canto superior direito do Chrome.
+                </li>
+                <li>
+                  Toque em <strong>"Instalar aplicativo"</strong> ou{' '}
+                  <strong>"Adicionar à tela inicial"</strong>.
+                </li>
+              </ol>
+            </div>
           </div>
+
+          <Button variant="primary" fullWidth onClick={() => setShowIosModal(false)}>
+            Entendi, fechar
+          </Button>
         </div>
-      )}
+      </BottomSheetModal>
     </div>
   );
 };

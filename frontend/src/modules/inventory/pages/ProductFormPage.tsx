@@ -15,6 +15,7 @@ import {
   Button,
   Card,
   MoneyInput,
+  SkeletonCard,
   TextField,
 } from '../../../design-system';
 import {
@@ -77,12 +78,8 @@ export const ProductFormPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Somente OWNER pode acessar
-  if (user && user.role !== 'OWNER') {
-    return <ForbiddenScreen reason="owner_only" />;
-  }
-
   useEffect(() => {
+    if (user && user.role !== 'OWNER') return;
     let mounted = true;
     const init = async () => {
       if (!activeUnit) return;
@@ -137,7 +134,12 @@ export const ProductFormPage: React.FC = () => {
     return () => {
       mounted = false;
     };
-  }, [activeUnit, id, isEditing]);
+  }, [activeUnit, id, isEditing, user]);
+
+  // Somente OWNER pode acessar (após todos os hooks)
+  if (user && user.role !== 'OWNER') {
+    return <ForbiddenScreen reason="owner_only" />;
+  }
 
   // Atualiza isTire ao mudar category
   const handleSelectCategory = (cat: ProductCategory) => {
@@ -180,7 +182,6 @@ export const ProductFormPage: React.FC = () => {
       return;
     }
 
-    const costNum = parseCurrencyBRLToNumber(costPrice);
     const minStockNum = Math.max(0, parseInt(minStock, 10) || 0);
 
     const fiscalPayload = isFiscalEnabled
@@ -266,6 +267,7 @@ export const ProductFormPage: React.FC = () => {
           form="product-form"
           variant="primary"
           fullWidth
+          disabled={isLoadingData}
           isLoading={isSubmitting}
           loadingText={isEditing ? 'Salvando...' : 'Cadastrando produto...'}
           data-testid="product-form-submit-button"
@@ -274,367 +276,391 @@ export const ProductFormPage: React.FC = () => {
         </Button>
       }
     >
-      <form id="product-form" onSubmit={handleSubmit} className="space-y-4">
-        {errorMessage && (
-          <div data-testid="product-form-error-banner">
-            <AlertBanner
-              variant="danger"
-              message={errorMessage}
-              onClose={() => setErrorMessage(null)}
-            />
-          </div>
-        )}
-
-        {/* Escolha da Categoria em Botões Grandes */}
-        <div className="space-y-2">
-          <label className="block text-lg font-bold text-ink-primary">
-            Qual é a categoria do item? *
-          </label>
-          <div className="grid grid-cols-2 gap-3">
-            {(Object.keys(CATEGORY_DEFINITIONS) as ProductCategory[]).map((catKey) => {
-              const item = CATEGORY_DEFINITIONS[catKey];
-              const isSelected = category === catKey;
-
-              return (
-                <button
-                  key={catKey}
-                  type="button"
-                  data-testid={`product-category-option-${catKey}`}
-                  onClick={() => handleSelectCategory(catKey)}
-                  className={`flex min-h-[56px] items-center gap-2.5 rounded-xl border-2 p-3 text-left font-bold transition-colors ${
-                    isSelected
-                      ? 'border-brand-primary bg-brand-light text-brand-primary'
-                      : 'border-border-strong bg-surface-card text-ink-primary'
-                  }`}
-                >
-                  <span aria-hidden="true" className="text-2xl">
-                    {item.icon}
-                  </span>
-                  <span className="text-base leading-tight">
-                    {item.label} {isSelected ? '✓' : ''}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+      {isLoadingData ? (
+        <div className="space-y-4" aria-busy="true">
+          <SkeletonCard />
+          <SkeletonCard />
         </div>
-
-        {/* Bloco Condicional de Pneu */}
-        {isTire && (
-          <Card className="p-4 space-y-3 border-2 border-brand-primary bg-blue-50/50">
-            <h3 className="text-lg font-bold text-brand-primary flex items-center gap-1.5">
-              <span>🛞</span>
-              <span>Especificações do Pneu</span>
-            </h3>
-
-            {/* Condição: Novo ou Usado */}
-            <div className="space-y-1.5">
-              <span className="block text-base font-semibold text-ink-primary">
-                Condição do Pneu *
-              </span>
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  data-testid="tire-condition-option-NEW"
-                  onClick={() => setTireCondition('NEW')}
-                  className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold transition-colors ${
-                    tireCondition === 'NEW'
-                      ? 'border-emerald-600 bg-emerald-600 text-white'
-                      : 'border-border-strong bg-surface-card text-ink-primary'
-                  }`}
-                >
-                  ✨ Novo {tireCondition === 'NEW' ? '✓' : ''}
-                </button>
-
-                <button
-                  type="button"
-                  data-testid="tire-condition-option-USED"
-                  onClick={() => setTireCondition('USED')}
-                  className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold transition-colors ${
-                    tireCondition === 'USED'
-                      ? 'border-amber-600 bg-amber-600 text-white'
-                      : 'border-border-strong bg-surface-card text-ink-primary'
-                  }`}
-                >
-                  🔄 Usado / Remold {tireCondition === 'USED' ? '✓' : ''}
-                </button>
-              </div>
-            </div>
-
-            {/* Medida do Pneu + Chips de Toque Rápido */}
-            <div className="space-y-1.5">
-              <TextField
-                label="Medida do Pneu *"
-                placeholder="Ex.: 175/70 R14, 90/90-18, 295/80 R22.5"
-                value={tireMeasure}
-                onChange={(e) => handleMeasureChange(e.target.value)}
-                data-testid="product-form-tire-measure-input"
+      ) : (
+        <form id="product-form" onSubmit={handleSubmit} className="space-y-4">
+          {errorMessage && (
+            <div data-testid="product-form-error-banner">
+              <AlertBanner
+                variant="danger"
+                message={errorMessage}
+                onClose={() => setErrorMessage(null)}
               />
+            </div>
+          )}
 
-              <div className="space-y-1 pt-1">
-                <span className="block text-xs-safe font-bold text-ink-secondary">
-                  Medidas mais comuns ({isBorracharia ? 'Carros' : 'Motos'}):
+          {/* Escolha da Categoria em Botões Grandes */}
+          <div className="space-y-2">
+            <span id="product-category-label" className="block text-lg font-bold text-ink-primary">
+              Qual é a categoria do item? *
+            </span>
+            <div
+              role="group"
+              aria-labelledby="product-category-label"
+              className="grid grid-cols-2 gap-3"
+            >
+              {(Object.keys(CATEGORY_DEFINITIONS) as ProductCategory[]).map((catKey) => {
+                const item = CATEGORY_DEFINITIONS[catKey];
+                const isSelected = category === catKey;
+
+                return (
+                  <button
+                    key={catKey}
+                    type="button"
+                    aria-pressed={isSelected}
+                    data-testid={`product-category-option-${catKey}`}
+                    onClick={() => handleSelectCategory(catKey)}
+                    className={`flex min-h-[56px] items-center gap-2.5 rounded-xl border-2 p-3 text-left font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                      isSelected
+                        ? 'border-brand-primary bg-brand-light text-brand-primary'
+                        : 'border-border-strong bg-surface-card text-ink-primary'
+                    }`}
+                  >
+                    <span aria-hidden="true" className="text-2xl">
+                      {item.icon}
+                    </span>
+                    <span className="text-base leading-tight">
+                      {item.label} {isSelected ? '✓' : ''}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Bloco Condicional de Pneu */}
+          {isTire && (
+            <Card className="p-4 space-y-3 border-2 border-brand-primary bg-blue-50/50">
+              <h3 className="text-lg font-bold text-brand-primary flex items-center gap-1.5">
+                <span>🛞</span>
+                <span>Especificações do Pneu</span>
+              </h3>
+
+              {/* Condição: Novo ou Usado */}
+              <div className="space-y-1.5">
+                <span
+                  id="tire-condition-label"
+                  className="block text-base font-semibold text-ink-primary"
+                >
+                  Condição do Pneu *
                 </span>
-                <div className="flex flex-wrap gap-2">
-                  {commonMeasures.map((measure) => {
-                    const slug = measure.toLowerCase().replace(/[\/\s.]/g, '-');
-                    const isSelected = tireMeasure.toLowerCase() === measure.toLowerCase();
+                <div
+                  role="group"
+                  aria-labelledby="tire-condition-label"
+                  className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={tireCondition === 'NEW'}
+                    data-testid="tire-condition-option-NEW"
+                    onClick={() => setTireCondition('NEW')}
+                    className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                      tireCondition === 'NEW'
+                        ? 'border-emerald-600 bg-emerald-600 text-white'
+                        : 'border-border-strong bg-surface-card text-ink-primary'
+                    }`}
+                  >
+                    ✨ Novo {tireCondition === 'NEW' ? '✓' : ''}
+                  </button>
 
-                    return (
-                      <button
-                        key={measure}
-                        type="button"
-                        data-testid={`tire-measure-chip-${slug}`}
-                        onClick={() => handleMeasureChange(measure)}
-                        className={`min-h-[48px] rounded-xl border-2 px-3.5 py-1.5 text-xs-safe font-bold transition-colors ${
-                          isSelected
-                            ? 'border-brand-primary bg-brand-light text-brand-primary'
-                            : 'border-border-strong bg-surface-card text-ink-primary'
-                        }`}
-                      >
-                        {measure} {isSelected ? '✓' : ''}
-                      </button>
-                    );
-                  })}
+                  <button
+                    type="button"
+                    aria-pressed={tireCondition === 'USED'}
+                    data-testid="tire-condition-option-USED"
+                    onClick={() => setTireCondition('USED')}
+                    className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                      tireCondition === 'USED'
+                        ? 'border-status-warning-border bg-status-warning-solid text-white'
+                        : 'border-border-strong bg-surface-card text-ink-primary'
+                    }`}
+                  >
+                    🔄 Usado / Remold {tireCondition === 'USED' ? '✓' : ''}
+                  </button>
                 </div>
               </div>
-            </div>
 
-            {/* Marca e Modelo do Pneu */}
-            <div className="grid grid-cols-2 gap-3">
-              <TextField
-                label="Marca do Pneu"
-                optionalLabel="opcional"
-                placeholder="Ex.: Pirelli, Michelin"
-                value={tireBrand}
-                onChange={(e) => setTireBrand(e.target.value)}
-                data-testid="product-form-tire-brand-input"
-              />
+              {/* Medida do Pneu + Chips de Toque Rápido */}
+              <div className="space-y-1.5">
+                <TextField
+                  label="Medida do Pneu *"
+                  placeholder="Ex.: 175/70 R14, 90/90-18, 295/80 R22.5"
+                  value={tireMeasure}
+                  onChange={(e) => handleMeasureChange(e.target.value)}
+                  data-testid="product-form-tire-measure-input"
+                />
 
-              <TextField
-                label="Modelo"
-                optionalLabel="opcional"
-                placeholder="Ex.: Cinturato P1, City Dragon"
-                value={tireModel}
-                onChange={(e) => setTireModel(e.target.value)}
-                data-testid="product-form-tire-model-input"
-              />
-            </div>
-          </Card>
-        )}
+                <div className="space-y-1 pt-1">
+                  <span className="block text-xs-safe font-bold text-ink-secondary">
+                    Medidas mais comuns ({isBorracharia ? 'Carros' : 'Motos'}):
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    {commonMeasures.map((measure) => {
+                      const slug = measure.toLowerCase().replace(/[\/\s.]/g, '-');
+                      const isSelected = tireMeasure.toLowerCase() === measure.toLowerCase();
 
-        {/* Nome do Produto e SKU */}
-        <TextField
-          label="Nome / Descrição da Peça ou Pneu *"
-          placeholder="Ex.: Pneu 175/70 R14 Pirelli Cinturato P1 ou Câmara de Ar 18"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          data-testid="product-form-name-input"
-        />
+                      return (
+                        <button
+                          key={measure}
+                          type="button"
+                          aria-pressed={isSelected}
+                          data-testid={`tire-measure-chip-${slug}`}
+                          onClick={() => handleMeasureChange(measure)}
+                          className={`min-h-[48px] rounded-xl border-2 px-3.5 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                            isSelected
+                              ? 'border-brand-primary bg-brand-light text-brand-primary'
+                              : 'border-border-strong bg-surface-card text-ink-primary'
+                          }`}
+                        >
+                          {measure} {isSelected ? '✓' : ''}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
 
-        <div className="grid grid-cols-2 gap-3">
+              {/* Marca e Modelo do Pneu */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <TextField
+                  label="Marca do Pneu"
+                  optionalLabel="opcional"
+                  placeholder="Ex.: Pirelli, Michelin"
+                  value={tireBrand}
+                  onChange={(e) => setTireBrand(e.target.value)}
+                  data-testid="product-form-tire-brand-input"
+                />
+
+                <TextField
+                  label="Modelo"
+                  optionalLabel="opcional"
+                  placeholder="Ex.: Cinturato P1, City Dragon"
+                  value={tireModel}
+                  onChange={(e) => setTireModel(e.target.value)}
+                  data-testid="product-form-tire-model-input"
+                />
+              </div>
+            </Card>
+          )}
+
+          {/* Nome do Produto e SKU */}
           <TextField
-            label="Código / SKU"
-            optionalLabel="opcional"
-            placeholder="Ex.: PN-17570-01"
-            value={sku}
-            onChange={(e) => setSku(e.target.value.toUpperCase())}
-            data-testid="product-form-sku-input"
+            label="Nome / Descrição da Peça ou Pneu *"
+            placeholder="Ex.: Pneu 175/70 R14 Pirelli Cinturato P1 ou Câmara de Ar 18"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            data-testid="product-form-name-input"
           />
 
-          <TextField
-            label="Localização / Prateleira"
-            optionalLabel="opcional"
-            placeholder="Ex.: Prateleira A-02"
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            data-testid="product-form-location-input"
-          />
-        </div>
-
-        {/* Preços e Margem em Tempo Real */}
-        <Card className="p-4 space-y-3 border-2 border-border-strong">
-          <h3 className="text-lg font-bold text-ink-primary">
-            Preços e Lucratividade
-          </h3>
-
-          <div className="grid grid-cols-2 gap-3">
-            <MoneyInput
-              label="Preço de Custo (Pago) *"
-              value={costPrice}
-              onChange={setCostPrice}
-              data-testid="product-form-cost-price-input"
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <TextField
+              label="Código / SKU"
+              optionalLabel="opcional"
+              placeholder="Ex.: PN-17570-01"
+              value={sku}
+              onChange={(e) => setSku(e.target.value.toUpperCase())}
+              data-testid="product-form-sku-input"
             />
-
-            <MoneyInput
-              label="Preço de Venda *"
-              value={salePrice}
-              onChange={setSalePrice}
-              data-testid="product-form-sale-price-input"
-            />
-          </div>
-
-          {/* Prévia de Margem e Lucro ao Vivo */}
-          <div
-            data-testid="product-form-live-margin-preview"
-            className="rounded-xl border-2 border-slate-300 bg-slate-100 p-3 flex items-center justify-between"
-          >
-            <div>
-              <span className="block text-xs-safe font-bold text-ink-secondary uppercase">
-                Lucro Bruto Previsto
-              </span>
-              <span className="text-xl font-black text-emerald-800">
-                R$ {marginAmount}
-              </span>
-            </div>
-
-            <div className="text-right">
-              <span className="block text-xs-safe font-bold text-ink-secondary uppercase">
-                Margem de Lucro
-              </span>
-              <span className="text-xl font-black text-brand-primary">
-                {marginPercent}%
-              </span>
-            </div>
-          </div>
-        </Card>
-
-        {/* Estoque e Alerta */}
-        <Card className="p-4 space-y-3">
-          <h3 className="text-lg font-bold text-ink-primary">
-            Controle de Quantidade
-          </h3>
-
-          <div className="grid grid-cols-2 gap-3">
-            {!isEditing && (
-              <TextField
-                label="Quantidade Inicial *"
-                placeholder="Ex.: 10"
-                inputMode="numeric"
-                value={initialStock}
-                onChange={(e) => setInitialStock(e.target.value.replace(/\D/g, ''))}
-                data-testid="product-form-initial-stock-input"
-              />
-            )}
 
             <TextField
-              label="Estoque Mínimo de Alerta *"
-              placeholder="Ex.: 2"
-              inputMode="numeric"
-              value={minStock}
-              onChange={(e) => setMinStock(e.target.value.replace(/\D/g, ''))}
-              data-testid="product-form-min-stock-input"
-              helperText="O sistema avisará quando o saldo atingir esta quantidade."
+              label="Localização / Prateleira"
+              optionalLabel="opcional"
+              placeholder="Ex.: Prateleira A-02"
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              data-testid="product-form-location-input"
             />
           </div>
 
-          <div className="space-y-1.5 pt-1">
-            <label
-              htmlFor="product-form-supplier-select"
-              className="block text-lg font-semibold text-ink-primary"
-            >
-              Fornecedor Padrão (opcional)
-            </label>
-            <select
-              id="product-form-supplier-select"
-              data-testid="product-form-supplier-select"
-              value={supplierId}
-              onChange={(e) => setSupplierId(e.target.value)}
-              className="min-h-[56px] w-full rounded-xl border-2 border-border bg-surface-card px-4 py-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
-            >
-              <option value="">Nenhum fornecedor vinculado</option>
-              {suppliers.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </Card>
+          {/* Preços e Margem em Tempo Real */}
+          <Card className="p-4 space-y-3 border-2 border-border-strong">
+            <h3 className="text-lg font-bold text-ink-primary">
+              Preços e Lucratividade
+            </h3>
 
-        {/* Campos Fiscais — visíveis SOMENTE quando o módulo fiscal estiver ligado */}
-        {isFiscalEnabled && (
-          <Card
-            data-testid="product-form-fiscal-section"
-            className="p-4 space-y-3 border-2 border-border-strong"
-          >
-            <div>
-              <h3 className="text-lg font-bold text-ink-primary flex items-center gap-1.5">
-                <span aria-hidden="true">🏛️</span>
-                <span>Dados Fiscais para Nota Fiscal</span>
-              </h3>
-              <p className="text-xs-safe text-ink-secondary">
-                Preencha para poder emitir NFC-e ou NF-e desta peça/pneu. Se não souber, veja na nota de compra ou pergunte ao contador.
-              </p>
-            </div>
-
-            <TextField
-              label="Código NCM"
-              optionalLabel="8 dígitos"
-              placeholder="Ex.: 40111000"
-              inputMode="numeric"
-              maxLength={10}
-              value={ncm}
-              onChange={(e) => setNcm(e.target.value.replace(/\D/g, ''))}
-              data-testid="product-form-ncm-input"
-              helperText="Identifica o tipo da peça ou pneu para a Receita (ex.: 40111000 para pneu novo)."
-            />
-
-            <div className="space-y-2">
-              <TextField
-                label="CFOP de venda"
-                optionalLabel="4 dígitos"
-                placeholder="Ex.: 5102 ou 5405"
-                inputMode="numeric"
-                maxLength={4}
-                value={cfop}
-                onChange={(e) => setCfop(e.target.value.replace(/\D/g, ''))}
-                data-testid="product-form-cfop-input"
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <MoneyInput
+                label="Preço de Custo (Pago) *"
+                value={costPrice}
+                onChange={setCostPrice}
+                data-testid="product-form-cost-price-input"
               />
 
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  data-testid="product-form-cfop-chip-5102"
-                  onClick={() => setCfop('5102')}
-                  className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-xs-safe font-bold transition-colors ${
-                    cfop === '5102'
-                      ? 'border-brand-primary bg-brand-light text-brand-primary'
-                      : 'border-border-strong bg-surface-card text-ink-primary'
-                  }`}
-                >
-                  5102 • Venda normal {cfop === '5102' ? '✓' : ''}
-                </button>
+              <MoneyInput
+                label="Preço de Venda *"
+                value={salePrice}
+                onChange={setSalePrice}
+                data-testid="product-form-sale-price-input"
+              />
+            </div>
 
-                <button
-                  type="button"
-                  data-testid="product-form-cfop-chip-5405"
-                  onClick={() => setCfop('5405')}
-                  className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-xs-safe font-bold transition-colors ${
-                    cfop === '5405'
-                      ? 'border-brand-primary bg-brand-light text-brand-primary'
-                      : 'border-border-strong bg-surface-card text-ink-primary'
-                  }`}
-                >
-                  5405 • Subst. Tributária {cfop === '5405' ? '✓' : ''}
-                </button>
+            {/* Prévia de Margem e Lucro ao Vivo */}
+            <div
+              data-testid="product-form-live-margin-preview"
+              className="rounded-xl border-2 border-slate-300 bg-slate-100 p-3 flex flex-wrap items-center justify-between gap-2"
+            >
+              <div>
+                <span className="block text-xs-safe font-bold text-ink-secondary uppercase">
+                  Lucro Bruto Previsto
+                </span>
+                <span className="text-xl font-black text-emerald-800">
+                  R$ {marginAmount}
+                </span>
+              </div>
+
+              <div className="text-right">
+                <span className="block text-xs-safe font-bold text-ink-secondary uppercase">
+                  Margem de Lucro
+                </span>
+                <span className="text-xl font-black text-brand-primary">
+                  {marginPercent}%
+                </span>
               </div>
             </div>
-
-            <TextField
-              label="Código CEST"
-              optionalLabel="opcional — 7 dígitos"
-              placeholder="Ex.: 1600100"
-              inputMode="numeric"
-              maxLength={9}
-              value={cest}
-              onChange={(e) => setCest(e.target.value.replace(/\D/g, ''))}
-              data-testid="product-form-cest-input"
-              helperText="Preencha apenas se o produto tiver Substituição Tributária (ST)."
-            />
           </Card>
-        )}
-      </form>
+
+          {/* Estoque e Alerta */}
+          <Card className="p-4 space-y-3">
+            <h3 className="text-lg font-bold text-ink-primary">
+              Controle de Quantidade
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {!isEditing && (
+                <TextField
+                  label="Quantidade Inicial *"
+                  placeholder="Ex.: 10"
+                  inputMode="numeric"
+                  value={initialStock}
+                  onChange={(e) => setInitialStock(e.target.value.replace(/\D/g, ''))}
+                  data-testid="product-form-initial-stock-input"
+                />
+              )}
+
+              <TextField
+                label="Estoque Mínimo de Alerta *"
+                placeholder="Ex.: 2"
+                inputMode="numeric"
+                value={minStock}
+                onChange={(e) => setMinStock(e.target.value.replace(/\D/g, ''))}
+                data-testid="product-form-min-stock-input"
+                helperText="O sistema avisará quando o saldo atingir esta quantidade."
+              />
+            </div>
+
+            <div className="space-y-1.5 pt-1">
+              <label
+                htmlFor="product-form-supplier-select"
+                className="block text-lg font-semibold text-ink-primary"
+              >
+                Fornecedor Padrão (opcional)
+              </label>
+              <select
+                id="product-form-supplier-select"
+                data-testid="product-form-supplier-select"
+                value={supplierId}
+                onChange={(e) => setSupplierId(e.target.value)}
+                className="min-h-[56px] w-full rounded-xl border-2 border-border bg-surface-card px-4 py-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+              >
+                <option value="">Nenhum fornecedor vinculado</option>
+                {suppliers.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </Card>
+
+          {/* Campos Fiscais — visíveis SOMENTE quando o módulo fiscal estiver ligado */}
+          {isFiscalEnabled && (
+            <Card
+              data-testid="product-form-fiscal-section"
+              className="p-4 space-y-3 border-2 border-border-strong"
+            >
+              <div>
+                <h3 className="text-lg font-bold text-ink-primary flex items-center gap-1.5">
+                  <span aria-hidden="true">🏛️</span>
+                  <span>Dados Fiscais para Nota Fiscal</span>
+                </h3>
+                <p className="text-xs-safe text-ink-secondary">
+                  Preencha para poder emitir NFC-e ou NF-e desta peça/pneu. Se não souber, veja na nota de compra ou pergunte ao contador.
+                </p>
+              </div>
+
+              <TextField
+                label="Código NCM"
+                optionalLabel="8 dígitos"
+                placeholder="Ex.: 40111000"
+                inputMode="numeric"
+                maxLength={10}
+                value={ncm}
+                onChange={(e) => setNcm(e.target.value.replace(/\D/g, ''))}
+                data-testid="product-form-ncm-input"
+                helperText="Identifica o tipo da peça ou pneu para a Receita (ex.: 40111000 para pneu novo)."
+              />
+
+              <div className="space-y-2">
+                <TextField
+                  label="CFOP de venda"
+                  optionalLabel="4 dígitos"
+                  placeholder="Ex.: 5102 ou 5405"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={cfop}
+                  onChange={(e) => setCfop(e.target.value.replace(/\D/g, ''))}
+                  data-testid="product-form-cfop-input"
+                />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    aria-pressed={cfop === '5102'}
+                    data-testid="product-form-cfop-chip-5102"
+                    onClick={() => setCfop('5102')}
+                    className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                      cfop === '5102'
+                        ? 'border-brand-primary bg-brand-light text-brand-primary'
+                        : 'border-border-strong bg-surface-card text-ink-primary'
+                    }`}
+                  >
+                    5102 • Venda normal {cfop === '5102' ? '✓' : ''}
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-pressed={cfop === '5405'}
+                    data-testid="product-form-cfop-chip-5405"
+                    onClick={() => setCfop('5405')}
+                    className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                      cfop === '5405'
+                        ? 'border-brand-primary bg-brand-light text-brand-primary'
+                        : 'border-border-strong bg-surface-card text-ink-primary'
+                    }`}
+                  >
+                    5405 • Subst. Tributária {cfop === '5405' ? '✓' : ''}
+                  </button>
+                </div>
+              </div>
+
+              <TextField
+                label="Código CEST"
+                optionalLabel="opcional — 7 dígitos"
+                placeholder="Ex.: 1600100"
+                inputMode="numeric"
+                maxLength={9}
+                value={cest}
+                onChange={(e) => setCest(e.target.value.replace(/\D/g, ''))}
+                data-testid="product-form-cest-input"
+                helperText="Preencha apenas se o produto tiver Substituição Tributária (ST)."
+              />
+            </Card>
+          )}
+        </form>
+      )}
     </AppShell>
   );
 };

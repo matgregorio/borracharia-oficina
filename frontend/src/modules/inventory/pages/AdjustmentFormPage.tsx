@@ -29,12 +29,8 @@ export const AdjustmentFormPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Somente OWNER pode acessar
-  if (user && user.role !== 'OWNER') {
-    return <ForbiddenScreen reason="owner_only" />;
-  }
-
   useEffect(() => {
+    if (user && user.role !== 'OWNER') return;
     let mounted = true;
     const loadProducts = async () => {
       if (!activeUnit) return;
@@ -63,7 +59,12 @@ export const AdjustmentFormPage: React.FC = () => {
     return () => {
       mounted = false;
     };
-  }, [activeUnit, preselectedProductId]);
+  }, [activeUnit, preselectedProductId, user]);
+
+  // Somente OWNER pode acessar (após todos os hooks)
+  if (user && user.role !== 'OWNER') {
+    return <ForbiddenScreen reason="owner_only" />;
+  }
 
   const selectedProduct = products.find((p) => p.id === productId);
   const currentStock = selectedProduct ? selectedProduct.stock_quantity : 0;
@@ -198,18 +199,22 @@ export const AdjustmentFormPage: React.FC = () => {
 
         {/* Modo de Ajuste */}
         <div className="space-y-2">
-          <span className="block text-base font-semibold text-ink-primary">
+          <span
+            id="adjustment-mode-label"
+            className="block text-base font-semibold text-ink-primary"
+          >
             Qual tipo de acerto você vai fazer? *
           </span>
-          <div className="space-y-2">
-            <div className="grid grid-cols-2 gap-3">
+          <div role="group" aria-labelledby="adjustment-mode-label" className="space-y-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 type="button"
+                aria-pressed={mode === 'SUBTRACTION'}
                 data-testid="adjustment-mode-subtraction"
                 onClick={() => setMode('SUBTRACTION')}
-                className={`min-h-[56px] rounded-xl border-2 p-3 text-base font-bold transition-colors ${
+                className={`min-h-[56px] rounded-xl border-2 p-3 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                   mode === 'SUBTRACTION'
-                    ? 'border-status-danger-border bg-red-600 text-white'
+                    ? 'border-status-danger-border bg-status-danger-solid text-white'
                     : 'border-border-strong bg-surface-card text-ink-primary'
                 }`}
               >
@@ -218,9 +223,10 @@ export const AdjustmentFormPage: React.FC = () => {
 
               <button
                 type="button"
+                aria-pressed={mode === 'ADDITION'}
                 data-testid="adjustment-mode-addition"
                 onClick={() => setMode('ADDITION')}
-                className={`min-h-[56px] rounded-xl border-2 p-3 text-base font-bold transition-colors ${
+                className={`min-h-[56px] rounded-xl border-2 p-3 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                   mode === 'ADDITION'
                     ? 'border-emerald-600 bg-emerald-600 text-white'
                     : 'border-border-strong bg-surface-card text-ink-primary'
@@ -232,12 +238,13 @@ export const AdjustmentFormPage: React.FC = () => {
 
             <button
               type="button"
+              aria-pressed={mode === 'EXACT_COUNT'}
               data-testid="adjustment-mode-exact-count"
               onClick={() => {
                 setMode('EXACT_COUNT');
                 setInputValue(String(currentStock));
               }}
-              className={`w-full min-h-[48px] rounded-xl border-2 p-2.5 text-base font-bold transition-colors ${
+              className={`w-full min-h-[48px] rounded-xl border-2 p-2.5 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                 mode === 'EXACT_COUNT'
                   ? 'border-brand-primary bg-brand-primary text-white'
                   : 'border-border-strong bg-surface-card text-ink-primary'
@@ -294,7 +301,7 @@ export const AdjustmentFormPage: React.FC = () => {
             </div>
 
             {isNegativeStock && (
-              <p className="text-xs-safe font-bold text-red-700 pt-1">
+              <p role="alert" className="text-xs-safe font-bold text-status-danger-text pt-1">
                 ⚠️ Erro: o saldo não pode ficar negativo. Ajuste a quantidade.
               </p>
             )}
@@ -314,9 +321,10 @@ export const AdjustmentFormPage: React.FC = () => {
                   <button
                     key={s.slug}
                     type="button"
+                    aria-pressed={isSelected}
                     data-testid={`adjustment-reason-chip-${s.slug}`}
                     onClick={() => setReason(s.label)}
-                    className={`min-h-[48px] rounded-xl border-2 px-3 py-1.5 text-xs-safe font-bold transition-colors ${
+                    className={`min-h-[48px] rounded-xl border-2 px-3 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                       isSelected
                         ? 'border-brand-primary bg-brand-light text-brand-primary'
                         : 'border-border-strong bg-surface-card text-ink-primary'

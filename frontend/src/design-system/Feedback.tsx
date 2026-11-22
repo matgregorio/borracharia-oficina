@@ -53,7 +53,7 @@ export const AlertBanner: React.FC<AlertBannerProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Fechar aviso"
-          className="min-h-[48px] min-w-[48px] -m-2 flex items-center justify-center rounded-lg font-bold"
+          className="min-h-[48px] min-w-[48px] -m-2 flex items-center justify-center rounded-lg font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
         >
           ✕
         </button>
@@ -69,17 +69,23 @@ export const OfflineBanner: React.FC = () => {
   const [showRestored, setShowRestored] = useState<boolean>(false);
 
   useEffect(() => {
-    let timer: NodeJS.Timeout;
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
     const handleOnline = () => {
       setIsOffline(false);
       setShowRestored(true);
+      if (timer !== undefined) {
+        clearTimeout(timer);
+      }
       timer = setTimeout(() => {
         setShowRestored(false);
       }, 3000);
     };
 
     const handleOffline = () => {
+      if (timer !== undefined) {
+        clearTimeout(timer);
+      }
       setShowRestored(false);
       setIsOffline(true);
     };
@@ -87,7 +93,9 @@ export const OfflineBanner: React.FC = () => {
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
     return () => {
-      clearTimeout(timer);
+      if (timer !== undefined) {
+        clearTimeout(timer);
+      }
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
@@ -98,7 +106,7 @@ export const OfflineBanner: React.FC = () => {
       <div
         role="status"
         data-testid="offline-indicator-banner"
-        className="w-full bg-amber-500 px-4 py-2 text-center text-xs font-bold text-white shadow-md"
+        className="w-full bg-status-warning-bg text-status-warning-text border-b-2 border-status-warning-border px-4 py-2 text-center text-xs font-bold shadow-md"
       >
         ⚠️ Você está sem internet. O sistema continuará exibindo as telas carregadas.
       </div>
@@ -110,7 +118,7 @@ export const OfflineBanner: React.FC = () => {
       <div
         role="status"
         data-testid="online-restored-toast"
-        className="w-full bg-emerald-600 px-4 py-2 text-center text-xs font-bold text-white shadow-md animate-fade-in"
+        className="w-full bg-status-success-solid px-4 py-2 text-center text-xs font-bold text-white shadow-md animate-spring-fade"
       >
         ✓ Conexão com a internet restabelecida.
       </div>
@@ -148,7 +156,7 @@ export const Toast: React.FC<ToastProps> = ({ message, onDismiss }) => {
           type="button"
           onClick={onDismiss}
           aria-label="Fechar notificação"
-          className="min-h-[48px] min-w-[48px] -my-2 -mr-2 flex items-center justify-center rounded-lg font-bold text-white"
+          className="min-h-[48px] min-w-[48px] -my-2 -mr-2 flex items-center justify-center rounded-lg font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
         >
           ✕
         </button>

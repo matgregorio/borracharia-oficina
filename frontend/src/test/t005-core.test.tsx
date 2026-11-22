@@ -2,7 +2,6 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import React from 'react';
 import { App } from '../App';
 import { apiRequest, saveTokens, STORAGE_KEYS } from '../api/client';
 import { MODULE_CATALOG } from '../core/registry';
@@ -134,7 +133,7 @@ describe('T-005 — Login, Cliente HTTP / Refresh, Unidades, Home e Configuraç�
 
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={['/login']}>
+      <MemoryRouter initialEntries={['/login']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -230,7 +229,7 @@ describe('T-005 — Login, Cliente HTTP / Refresh, Unidades, Home e Configuraç�
     vi.stubGlobal('fetch', fetchMock);
 
     render(
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={['/']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -290,7 +289,7 @@ describe('T-005 — Login, Cliente HTTP / Refresh, Unidades, Home e Configuraç�
 
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={['/configuracoes/modulos']}>
+      <MemoryRouter initialEntries={['/configuracoes/modulos']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );

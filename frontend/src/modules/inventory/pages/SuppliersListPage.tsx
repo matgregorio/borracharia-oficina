@@ -9,6 +9,7 @@ import {
   Button,
   Card,
   EmptyState,
+  SkeletonCard,
   TextField,
 } from '../../../design-system';
 import {
@@ -34,13 +35,8 @@ export const SuppliersListPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Somente OWNER pode acessar
-  if (user && user.role !== 'OWNER') {
-    return <ForbiddenScreen reason="owner_only" />;
-  }
-
   const loadSuppliers = useCallback(async () => {
-    if (!activeUnit) return;
+    if (!activeUnit || (user && user.role !== 'OWNER')) return;
     setIsLoading(true);
     setErrorMessage(null);
     try {
@@ -55,11 +51,17 @@ export const SuppliersListPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [activeUnit]);
+  }, [activeUnit, user]);
 
   useEffect(() => {
+    if (user && user.role !== 'OWNER') return;
     void loadSuppliers();
-  }, [loadSuppliers]);
+  }, [loadSuppliers, user]);
+
+  // Somente OWNER pode acessar (após todos os hooks)
+  if (user && user.role !== 'OWNER') {
+    return <ForbiddenScreen reason="owner_only" />;
+  }
 
   const handleSaveSupplier = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -126,14 +128,14 @@ export const SuppliersListPage: React.FC = () => {
         {/* Formulário Inline de Cadastro de Fornecedor */}
         {isCreating && (
           <Card className="p-4 space-y-3 border-2 border-brand-primary bg-blue-50/40">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-lg font-bold text-ink-primary">
                 Novo Fornecedor
               </h3>
               <button
                 type="button"
                 onClick={() => setIsCreating(false)}
-                className="text-base font-bold text-ink-secondary hover:text-ink-primary"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-xl px-3 text-base font-bold text-ink-secondary hover:text-ink-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
               >
                 ✕ Fechar
               </button>
@@ -157,7 +159,7 @@ export const SuppliersListPage: React.FC = () => {
                 disabled={isSubmitting}
               />
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <TextField
                   label="Telefone / WhatsApp"
                   optionalLabel="opcional"
@@ -220,11 +222,12 @@ export const SuppliersListPage: React.FC = () => {
           </h2>
 
           {isLoading ? (
-            <div className="space-y-3" aria-busy="true">
-              <p className="text-base font-medium text-ink-secondary">
-                Carregando fornecedores...
-              </p>
-              <div className="h-24 animate-pulse rounded-xl bg-slate-200" />
+            <div
+              className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4"
+              aria-busy="true"
+            >
+              <SkeletonCard />
+              <SkeletonCard />
             </div>
           ) : suppliers.length === 0 ? (
             <EmptyState
@@ -244,14 +247,17 @@ export const SuppliersListPage: React.FC = () => {
               }
             />
           ) : (
-            <div data-testid="suppliers-list" className="space-y-3">
+            <div
+              data-testid="suppliers-list"
+              className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4"
+            >
               {suppliers.map((s) => (
                 <Card
                   key={s.id}
                   data-testid={`supplier-card-${s.id}`}
                   className="p-4 space-y-2.5"
                 >
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <h3 className="text-lg font-bold text-ink-primary">{s.name}</h3>
                       {s.cpf_cnpj && (
@@ -267,7 +273,7 @@ export const SuppliersListPage: React.FC = () => {
                   )}
 
                   {s.phone && (
-                    <div className="pt-1 flex items-center justify-between border-t border-border">
+                    <div className="pt-1 flex flex-wrap items-center justify-between gap-2 border-t border-border">
                       <span className="text-base font-medium text-ink-primary">
                         📞 {formatPhoneBR(s.phone)}
                       </span>

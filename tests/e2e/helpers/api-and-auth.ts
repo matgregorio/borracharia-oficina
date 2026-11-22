@@ -110,6 +110,11 @@ export async function loginViaUI(
   password: string = SEED_PASSWORD
 ): Promise<void> {
   await page.goto('/login');
+  await page.evaluate(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+  });
+  await page.goto('/login');
   await expect(page.getByTestId('login-username-input')).toBeVisible();
   await page.getByTestId('login-username-input').fill(username);
   await page.getByTestId('login-password-input').fill(password);

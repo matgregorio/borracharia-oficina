@@ -5,8 +5,12 @@ import { ClientResponse, ReceivableResponse } from '../../../api/schema';
 import { useAuth } from '../../../core/auth/AuthContext';
 import { useUnit } from '../../../core/units/UnitContext';
 import { AppShell } from '../../../core/layout/AppShell';
-import { Button, Card } from '../../../design-system';
-import { formatCurrencyBRL, formatDateBR } from '../../../utils/format';
+import { AlertBanner, Button, Card, SkeletonCard } from '../../../design-system';
+import {
+  formatCurrencyBRL,
+  formatDateBR,
+  parseCurrencyBRLToNumber,
+} from '../../../utils/format';
 import { DebtPaymentModal } from '../components/DebtPaymentModal';
 
 export const ReceivableDetailPage: React.FC = () => {
@@ -36,8 +40,10 @@ export const ReceivableDetailPage: React.FC = () => {
 
       setClient(clientData);
       setReceivables(receivablesData.items || []);
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Falha ao carregar conta do cliente.');
+    } catch (err: unknown) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Falha ao carregar conta do cliente.'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -47,23 +53,39 @@ export const ReceivableDetailPage: React.FC = () => {
     void fetchData();
   }, [fetchData]);
 
-  const totalDebt = receivables.reduce((sum, r) => sum + (r.current_balance || 0), 0);
-  const activeReceivable = receivables.find((r) => r.current_balance > 0) || receivables[0];
+  const totalDebt = receivables.reduce(
+    (sum, r) => sum + parseCurrencyBRLToNumber(r.current_balance),
+    0
+  );
+  const activeReceivable =
+    receivables.find((r) => parseCurrencyBRLToNumber(r.current_balance) > 0) || receivables[0];
 
-  // Limite de crédito do cliente (padrão 500 se não configurado)
-  const creditLimit = client?.credit_limit ? parseFloat(String(client.credit_limit)) : 500.0;
+  const creditLimit =
+    client?.credit_limit !== undefined && client?.credit_limit !== null
+      ? parseCurrencyBRLToNumber(client.credit_limit)
+      : 0;
   const isCreditExceeded = totalDebt > creditLimit;
-  const creditUsedPercent = Math.min(100, Math.round((totalDebt / (creditLimit || 1)) * 100));
+  const creditUsedPercent =
+    creditLimit > 0
+      ? Math.min(100, Math.round((totalDebt / creditLimit) * 100))
+      : totalDebt > 0
+      ? 100
+      : 0;
 
   const handleWhatsAppCharge = () => {
     if (!client?.phone) return;
     const cleanPhone = client.phone.replace(/\D/g, '');
+    const fullPhone = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
     const message = encodeURIComponent(
       `Olá, ${client.full_name}! Tudo bem? Passando para lembrar sobre seu saldo pendente de ${formatCurrencyBRL(
         totalDebt
       )} na ${activeUnit?.name || 'oficina'}. Qualquer dúvida estamos à disposição!`
     );
-    window.open(`https://wa.me/55${cleanPhone}?text=${message}`, '_blank');
+    window.open(
+      `https://wa.me/${fullPhone}?text=${message}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
   };
 
   return (
@@ -73,11 +95,12 @@ export const ReceivableDetailPage: React.FC = () => {
       showBottomNav={false}
       bottomAction={
         totalDebt > 0 && activeReceivable ? (
-          <div className="flex gap-3">
+          <div className="flex flex-col sm:flex-row gap-3">
             <Button
               type="button"
               variant="secondary"
               data-testid="client-debt-whatsapp-button"
+              disabled={!client?.phone}
               onClick={handleWhatsAppCharge}
               className="flex-1"
             >
@@ -98,35 +121,38 @@ export const ReceivableDetailPage: React.FC = () => {
     >
       <div className="space-y-4">
         {errorMessage && (
-          <div className="rounded-xl bg-status-danger/10 p-3 text-sm font-semibold text-status-danger">
-            {errorMessage}
-          </div>
+          <AlertBanner
+            variant="danger"
+            message={errorMessage}
+            onClose={() => setErrorMessage(null)}
+          />
         )}
 
         {isLoading ? (
-          <div className="flex justify-center p-8 text-ink-secondary">
-            Carregando conta do cliente...
+          <div className="space-y-4" aria-label="Carregando conta do cliente">
+            <SkeletonCard />
+            <SkeletonCard />
           </div>
         ) : (
           <>
             {/* Ficha do Cliente e Limite de Crédito */}
             <Card className="p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-xl font-bold text-ink-primary">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="text-xl font-bold text-ink-primary truncate">
                     {client?.full_name || activeReceivable?.client_name || 'Cliente'}
                   </h2>
                   <p className="text-xs text-ink-secondary">
                     {client?.phone || 'Telefone não cadastrado'}
                   </p>
                 </div>
-                <div className="text-right">
+                <div className="text-right shrink-0">
                   <span className="text-xs font-semibold text-ink-secondary block">
                     Saldo Total Devedor:
                   </span>
                   <span
                     data-testid="client-total-debt-amount"
-                    className="text-2xl font-black text-status-danger"
+                    className="text-2xl font-black text-status-danger-text"
                   >
                     {formatCurrencyBRL(totalDebt)}
                   </span>
@@ -135,19 +161,24 @@ export const ReceivableDetailPage: React.FC = () => {
 
               {/* Barra de Limite de Crédito */}
               <div className="space-y-1.5 pt-2 border-t border-border">
-                <div className="flex justify-between text-xs font-semibold">
+                <div className="flex justify-between text-xs font-semibold gap-2">
                   <span className="text-ink-secondary">Limite de Crédito Fiado:</span>
                   <span className="text-ink-primary font-bold">
                     {formatCurrencyBRL(totalDebt)} de {formatCurrencyBRL(creditLimit)}
                   </span>
                 </div>
                 <div
+                  role="progressbar"
+                  aria-valuenow={Math.round(creditUsedPercent)}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label="Uso do limite de fiado"
                   data-testid="client-credit-limit-bar"
                   className="h-3 w-full rounded-full bg-surface-muted overflow-hidden"
                 >
                   <div
                     className={`h-full transition-all ${
-                      isCreditExceeded ? 'bg-status-danger' : 'bg-brand-primary'
+                      isCreditExceeded ? 'bg-status-danger-solid' : 'bg-brand-primary'
                     }`}
                     style={{ width: `${creditUsedPercent}%` }}
                   />
@@ -158,10 +189,10 @@ export const ReceivableDetailPage: React.FC = () => {
               {isCreditExceeded && (
                 <div
                   data-testid="client-credit-limit-exceeded-alert"
-                  className="rounded-xl bg-status-danger/10 border border-status-danger/30 p-3 space-y-2"
+                  className="rounded-xl bg-status-danger-bg border-2 border-status-danger-border p-3 space-y-2"
                 >
-                  <div className="flex items-center gap-2 text-status-danger font-bold text-xs uppercase">
-                    <span>⚠️</span>
+                  <div className="flex items-center gap-2 text-status-danger-text font-bold text-xs uppercase">
+                    <span aria-hidden="true">⚠️</span>
                     <span>Limite de Crédito Excedido</span>
                   </div>
                   <p className="text-xs text-ink-secondary">
@@ -183,7 +214,7 @@ export const ReceivableDetailPage: React.FC = () => {
                         : '🔓 Liberar Exceção e Confirmar Fiado'}
                     </Button>
                   ) : (
-                    <p className="text-xs font-semibold text-status-danger">
+                    <p className="text-xs font-semibold text-status-danger-text">
                       Consulte o dono para liberar novos serviços no fiado para este cliente.
                     </p>
                   )}
@@ -201,51 +232,58 @@ export const ReceivableDetailPage: React.FC = () => {
                     Nenhum título pendente para este cliente.
                   </p>
                 ) : (
-                  receivables.map((rec) => (
-                    <div
-                      key={rec.id}
-                      className="rounded-xl border border-border p-3 bg-surface-card space-y-2"
-                    >
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <span className="text-xs font-bold text-ink-primary">
-                            {rec.work_order_id ? `OS #${rec.work_order_id.slice(0, 8)}` : 'Serviço Avulso'}
-                          </span>
-                          <span className="block text-xs text-ink-secondary">
-                            Vencimento: {formatDateBR(rec.due_date)}
-                          </span>
-                        </div>
-                        <div className="text-right">
-                          <span className="block text-xs text-ink-secondary">Restante:</span>
-                          <span className="text-base font-bold text-status-danger">
-                            {formatCurrencyBRL(rec.current_balance)}
-                          </span>
-                        </div>
-                      </div>
+                  receivables.map((rec) => {
+                    const currentBalance = parseCurrencyBRLToNumber(rec.current_balance);
+                    const originalAmount = parseCurrencyBRLToNumber(rec.original_amount);
 
-                      <div className="flex justify-between text-xs text-ink-secondary pt-1 border-t border-border">
-                        <span>Original: {formatCurrencyBRL(rec.original_amount)}</span>
-                        <span>
-                          Status:{' '}
-                          <strong
-                            className={
-                              rec.status === 'PAID'
-                                ? 'text-emerald-700'
+                    return (
+                      <div
+                        key={rec.id}
+                        className="rounded-xl border border-border p-3 bg-surface-card space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <span className="text-xs font-bold text-ink-primary">
+                              {rec.work_order_id
+                                ? `OS #${rec.work_order_id.slice(0, 8)}`
+                                : 'Serviço Avulso'}
+                            </span>
+                            <span className="block text-xs text-ink-secondary">
+                              Vencimento: {formatDateBR(rec.due_date)}
+                            </span>
+                          </div>
+                          <div className="text-right">
+                            <span className="block text-xs text-ink-secondary">Restante:</span>
+                            <span className="text-base font-bold text-status-danger-text">
+                              {formatCurrencyBRL(currentBalance)}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex justify-between text-xs text-ink-secondary pt-1 border-t border-border">
+                          <span>Original: {formatCurrencyBRL(originalAmount)}</span>
+                          <span>
+                            Status:{' '}
+                            <strong
+                              className={
+                                rec.status === 'PAID'
+                                  ? 'text-emerald-700'
+                                  : rec.status === 'PARTIALLY_PAID'
+                                  ? 'text-blue-700'
+                                  : 'text-amber-800'
+                              }
+                            >
+                              {rec.status === 'PAID'
+                                ? 'Quitado'
                                 : rec.status === 'PARTIALLY_PAID'
-                                ? 'text-blue-700'
-                                : 'text-amber-700'
-                            }
-                          >
-                            {rec.status === 'PAID'
-                              ? 'Quitado'
-                              : rec.status === 'PARTIALLY_PAID'
-                              ? 'Parcial'
-                              : 'Pendente'}
-                          </strong>
-                        </span>
+                                ? 'Parcial'
+                                : 'Pendente'}
+                            </strong>
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
             </Card>

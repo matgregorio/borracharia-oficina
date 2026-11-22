@@ -37,10 +37,7 @@ import type {
   VehicleType,
   VehicleUpdateRequest,
   WorkOrderStatus,
-  WorkOrderItemType,
   QuoteStatus,
-  FuelLevel,
-  WhatsAppMessageType,
   WorkOrderResponse,
   WorkOrderCreateRequest,
   WorkOrderUpdateRequest,
@@ -550,7 +547,7 @@ export const apiClient = {
     payload: WorkOrderStatusUpdateRequest
   ) =>
     apiRequest<WorkOrderResponse>(`/units/${unitId}/work-orders/${id}/status`, {
-      method: 'POST',
+      method: 'PATCH',
       body: payload,
     }),
 

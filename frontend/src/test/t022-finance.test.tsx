@@ -2,7 +2,6 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import React from 'react';
 import { App } from '../App';
 import { saveTokens } from '../api/client';
 import type {
@@ -394,7 +393,7 @@ describe('T-022 — Frontend dos Módulos de Caixa, Fiado, Recibos e Relatórios
     setupBaseFetch({ cashRegister: null });
 
     render(
-      <MemoryRouter initialEntries={['/caixa']}>
+      <MemoryRouter initialEntries={['/caixa']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -412,7 +411,7 @@ describe('T-022 — Frontend dos Módulos de Caixa, Fiado, Recibos e Relatórios
     const fetchMock = setupBaseFetch({ cashRegister: null });
 
     render(
-      <MemoryRouter initialEntries={['/caixa/abrir']}>
+      <MemoryRouter initialEntries={['/caixa/abrir']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -446,7 +445,7 @@ describe('T-022 — Frontend dos Módulos de Caixa, Fiado, Recibos e Relatórios
     setupBaseFetch({ cashRegister: mockCashRegisterOpen });
 
     render(
-      <MemoryRouter initialEntries={['/caixa']}>
+      <MemoryRouter initialEntries={['/caixa']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -472,7 +471,7 @@ describe('T-022 — Frontend dos Módulos de Caixa, Fiado, Recibos e Relatórios
     const fetchMock = setupBaseFetch({ cashRegister: mockCashRegisterOpen });
 
     render(
-      <MemoryRouter initialEntries={['/caixa/movimentacoes/nova?type=INFLOW']}>
+      <MemoryRouter initialEntries={['/caixa/movimentacoes/nova?type=INFLOW']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -498,7 +497,7 @@ describe('T-022 — Frontend dos Módulos de Caixa, Fiado, Recibos e Relatórios
     setupBaseFetch({ cashRegister: mockCashRegisterOpen });
 
     render(
-      <MemoryRouter initialEntries={['/caixa/fechar']}>
+      <MemoryRouter initialEntries={['/caixa/fechar']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -525,7 +524,7 @@ describe('T-022 — Frontend dos Módulos de Caixa, Fiado, Recibos e Relatórios
     setupBaseFetch({ role: 'EMPLOYEE' });
 
     render(
-      <MemoryRouter initialEntries={['/caixa']}>
+      <MemoryRouter initialEntries={['/caixa']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -543,7 +542,7 @@ describe('T-022 — Frontend dos Módulos de Caixa, Fiado, Recibos e Relatórios
     setupBaseFetch();
 
     render(
-      <MemoryRouter initialEntries={['/fiado']}>
+      <MemoryRouter initialEntries={['/fiado']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -570,7 +569,7 @@ describe('T-022 — Frontend dos Módulos de Caixa, Fiado, Recibos e Relatórios
     setupBaseFetch({ role: 'OWNER' });
 
     render(
-      <MemoryRouter initialEntries={['/fiado/client-1']}>
+      <MemoryRouter initialEntries={['/fiado/client-1']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -595,7 +594,7 @@ describe('T-022 — Frontend dos Módulos de Caixa, Fiado, Recibos e Relatórios
     setupBaseFetch({ role: 'EMPLOYEE' });
 
     render(
-      <MemoryRouter initialEntries={['/fiado/client-1']}>
+      <MemoryRouter initialEntries={['/fiado/client-1']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -612,7 +611,7 @@ describe('T-022 — Frontend dos Módulos de Caixa, Fiado, Recibos e Relatórios
     const fetchMock = setupBaseFetch();
 
     render(
-      <MemoryRouter initialEntries={['/fiado/client-1']}>
+      <MemoryRouter initialEntries={['/fiado/client-1']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -654,7 +653,7 @@ describe('T-022 — Frontend dos Módulos de Caixa, Fiado, Recibos e Relatórios
     setupBaseFetch();
 
     render(
-      <MemoryRouter initialEntries={['/recibos/os/wo-42']}>
+      <MemoryRouter initialEntries={['/recibos/os/wo-42']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -681,7 +680,7 @@ describe('T-022 — Frontend dos Módulos de Caixa, Fiado, Recibos e Relatórios
     setupBaseFetch();
 
     render(
-      <MemoryRouter initialEntries={['/recibos/pagamentos/pay-999']}>
+      <MemoryRouter initialEntries={['/recibos/pagamentos/pay-999']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -703,7 +702,7 @@ describe('T-022 — Frontend dos Módulos de Caixa, Fiado, Recibos e Relatórios
     setupBaseFetch({ role: 'OWNER' });
 
     render(
-      <MemoryRouter initialEntries={['/relatorios']}>
+      <MemoryRouter initialEntries={['/relatorios']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -738,7 +737,7 @@ describe('T-022 — Frontend dos Módulos de Caixa, Fiado, Recibos e Relatórios
     setupBaseFetch({ role: 'EMPLOYEE' });
 
     render(
-      <MemoryRouter initialEntries={['/relatorios']}>
+      <MemoryRouter initialEntries={['/relatorios']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );

@@ -2,7 +2,6 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import React from 'react';
 import { App } from '../App';
 import { saveTokens } from '../api/client';
 import type {
@@ -290,7 +289,7 @@ describe('T-027 — Frontend do Módulo de Agendamentos e PWA Final — Fase 5',
     setupBaseFetch();
 
     render(
-      <MemoryRouter initialEntries={['/agendamentos']}>
+      <MemoryRouter initialEntries={['/agendamentos']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -349,7 +348,7 @@ describe('T-027 — Frontend do Módulo de Agendamentos e PWA Final — Fase 5',
     setupBaseFetch({ schedules: [] });
 
     render(
-      <MemoryRouter initialEntries={['/agendamentos']}>
+      <MemoryRouter initialEntries={['/agendamentos']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -367,7 +366,7 @@ describe('T-027 — Frontend do Módulo de Agendamentos e PWA Final — Fase 5',
     const fetchMock = setupBaseFetch();
 
     render(
-      <MemoryRouter initialEntries={['/agendamentos/novo']}>
+      <MemoryRouter initialEntries={['/agendamentos/novo']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -416,7 +415,7 @@ describe('T-027 — Frontend do Módulo de Agendamentos e PWA Final — Fase 5',
     setupBaseFetch();
 
     render(
-      <MemoryRouter initialEntries={['/agendamentos/novo']}>
+      <MemoryRouter initialEntries={['/agendamentos/novo']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -448,7 +447,7 @@ describe('T-027 — Frontend do Módulo de Agendamentos e PWA Final — Fase 5',
     const fetchMock = setupBaseFetch();
 
     render(
-      <MemoryRouter initialEntries={['/agendamentos']}>
+      <MemoryRouter initialEntries={['/agendamentos']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -484,7 +483,7 @@ describe('T-027 — Frontend do Módulo de Agendamentos e PWA Final — Fase 5',
     setupBaseFetch();
 
     render(
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={['/']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );

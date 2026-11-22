@@ -11,63 +11,113 @@ export interface ChartDataPoint {
 export interface InteractiveProfitChartProps {
   data: ChartDataPoint[];
   title?: string;
+  badge?: string;
   className?: string;
 }
+
+const CHART_WIDTH = 360;
+const CHART_HEIGHT = 180;
+const CHART_PADDING = { top: 20, right: 16, bottom: 30, left: 16 } as const;
+const CHART_INNER_WIDTH = CHART_WIDTH - CHART_PADDING.left - CHART_PADDING.right;
+const CHART_INNER_HEIGHT = CHART_HEIGHT - CHART_PADDING.top - CHART_PADDING.bottom;
 
 export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
   data,
   title = 'Evolução Financeira (Receitas vs Lucro)',
+  badge,
   className = '',
 }) => {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
-  const width = 360;
-  const height = 180;
-  const padding = { top: 20, right: 16, bottom: 30, left: 16 };
+  const sanitizedData = useMemo(
+    () =>
+      data.map((d) => ({
+        label: d.label,
+        revenue: Number(d.revenue) || 0,
+        expense: Number(d.expense) || 0,
+        profit: Number(d.profit) || 0,
+      })),
+    [data]
+  );
 
-  const chartWidth = width - padding.left - padding.right;
-  const chartHeight = height - padding.top - padding.bottom;
+  const { minVal, valueRange, zeroY } = useMemo(() => {
+    if (!sanitizedData.length) {
+      return {
+        minVal: 0,
+        valueRange: 1000,
+        zeroY: CHART_PADDING.top + CHART_INNER_HEIGHT,
+      };
+    }
 
-  const maxVal = useMemo(() => {
-    if (!data.length) return 1000;
-    const peak = Math.max(...data.map((d) => Math.max(d.revenue, d.expense, d.profit, 0)));
-    return peak > 0 ? peak * 1.15 : 1000;
-  }, [data]);
+    const peak = Math.max(
+      ...sanitizedData.map((d) => Math.max(d.revenue, d.expense, d.profit, 0))
+    );
+    const trough = Math.min(0, ...sanitizedData.map((d) => d.profit));
+    const computedMax = peak > 0 ? peak * 1.15 : trough < 0 ? 0 : 1000;
+    const computedMin = trough < 0 ? trough * 1.15 : 0;
+    const computedRange = computedMax - computedMin || 1000;
+    const computedZeroY =
+      CHART_PADDING.top +
+      CHART_INNER_HEIGHT -
+      ((0 - computedMin) / computedRange) * CHART_INNER_HEIGHT;
+
+    return {
+      minVal: computedMin,
+      valueRange: computedRange,
+      zeroY: computedZeroY,
+    };
+  }, [sanitizedData]);
 
   const points = useMemo(() => {
-    if (!data.length) return [];
-    return data.map((d, i) => {
-      const x = padding.left + (i / Math.max(data.length - 1, 1)) * chartWidth;
-      const yRevenue = padding.top + chartHeight - (Math.max(d.revenue, 0) / maxVal) * chartHeight;
-      const yProfit = padding.top + chartHeight - (Math.max(d.profit, 0) / maxVal) * chartHeight;
+    if (!sanitizedData.length) return [];
+    return sanitizedData.map((d, i) => {
+      const x =
+        CHART_PADDING.left +
+        (i / Math.max(sanitizedData.length - 1, 1)) * CHART_INNER_WIDTH;
+      const yRevenue =
+        CHART_PADDING.top +
+        CHART_INNER_HEIGHT -
+        ((d.revenue - minVal) / valueRange) * CHART_INNER_HEIGHT;
+      const yProfit =
+        CHART_PADDING.top +
+        CHART_INNER_HEIGHT -
+        ((d.profit - minVal) / valueRange) * CHART_INNER_HEIGHT;
       return { x, yRevenue, yProfit, ...d };
     });
-  }, [data, chartWidth, chartHeight, padding, maxVal]);
+  }, [sanitizedData, minVal, valueRange]);
 
   const revenuePath = useMemo(() => {
     if (!points.length) return '';
-    return points.reduce((acc, p, i) => `${acc} ${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.yRevenue.toFixed(1)}`, '');
+    return points.reduce(
+      (acc, p, i) => `${acc} ${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.yRevenue.toFixed(1)}`,
+      ''
+    );
   }, [points]);
 
   const profitPath = useMemo(() => {
     if (!points.length) return '';
-    return points.reduce((acc, p, i) => `${acc} ${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.yProfit.toFixed(1)}`, '');
+    return points.reduce(
+      (acc, p, i) => `${acc} ${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.yProfit.toFixed(1)}`,
+      ''
+    );
   }, [points]);
 
   const profitArea = useMemo(() => {
     if (!points.length) return '';
-    const bottom = padding.top + chartHeight;
+    const baseline = zeroY.toFixed(1);
     const firstX = points[0].x.toFixed(1);
     const lastX = points[points.length - 1].x.toFixed(1);
-    return `${profitPath} L ${lastX} ${bottom} L ${firstX} ${bottom} Z`;
-  }, [points, profitPath, padding, chartHeight]);
+    return `${profitPath} L ${lastX} ${baseline} L ${firstX} ${baseline} Z`;
+  }, [points, profitPath, zeroY]);
 
   const handlePointer = (clientX: number) => {
-    if (!svgRef.current || !data.length) return;
+    if (!svgRef.current || !points.length) return;
     const rect = svgRef.current.getBoundingClientRect();
+    if (!rect.width) return;
+
     const relativeX = clientX - rect.left;
-    const normalizedX = (relativeX / rect.width) * width;
+    const normalizedX = (relativeX / rect.width) * CHART_WIDTH;
 
     // Achar o ponto mais próximo
     let closestIdx = 0;
@@ -96,17 +146,26 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
       data-testid="interactive-profit-chart"
       className={`rounded-2xl border-2 border-border-strong bg-surface-card p-4 shadow-sm select-none ${className}`}
     >
-      <div className="flex items-center justify-between border-b border-border pb-3">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border pb-3">
         <div>
-          <h3 className="text-base font-bold text-ink-primary">{title}</h3>
-          <p className="text-xs text-ink-secondary">Deslize o dedo sobre o gráfico para inspecionar</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-base font-bold text-ink-primary">{title}</h3>
+            {badge && (
+              <span className="rounded-md bg-surface-bg border border-border px-2 py-0.5 text-xs font-semibold text-ink-secondary">
+                {badge}
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-ink-secondary">
+            Deslize o dedo sobre o gráfico para inspecionar
+          </p>
         </div>
         <div className="flex items-center gap-3 text-xs font-semibold">
           <span className="flex items-center gap-1 text-brand-primary">
-            <span className="h-2.5 w-2.5 rounded-full bg-brand-primary" /> Receita
+            <span className="h-2.5 w-2.5 rounded-full bg-brand-primary" aria-hidden="true" /> Receita
           </span>
-          <span className="flex items-center gap-1 text-status-success-solid">
-            <span className="h-2.5 w-2.5 rounded-full bg-status-success-solid" /> Lucro Líquido
+          <span className="flex items-center gap-1 text-status-success-text">
+            <span className="h-2.5 w-2.5 rounded-full bg-status-success-solid" aria-hidden="true" /> Lucro Líquido
           </span>
         </div>
       </div>
@@ -115,7 +174,7 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
       {activePoint && (
         <div
           data-testid="chart-scrubber-hud"
-          className="my-3 flex items-center justify-between rounded-xl bg-surface-bg p-2.5 text-xs-safe border border-border"
+          className="my-3 flex items-center justify-between gap-2 rounded-xl bg-surface-bg p-2.5 text-xs-safe border border-border"
         >
           <div>
             <span className="block text-xs font-bold uppercase text-ink-secondary">
@@ -131,7 +190,7 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
             </span>
             <span
               className={`text-sm font-bold ${
-                activePoint.profit >= 0 ? 'text-status-success-solid' : 'text-status-danger-solid'
+                activePoint.profit >= 0 ? 'text-status-success-text' : 'text-status-danger-text'
               }`}
             >
               {formatCurrencyBRL(activePoint.profit)}
@@ -144,7 +203,9 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
       <div className="relative touch-none">
         <svg
           ref={svgRef}
-          viewBox={`0 0 ${width} ${height}`}
+          role="img"
+          aria-label={title}
+          viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
           className="w-full h-auto overflow-visible cursor-crosshair"
           onTouchStart={handleTouchMove}
           onTouchMove={handleTouchMove}
@@ -160,22 +221,33 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
 
           {/* Linhas horizontais de grade sutil */}
           <line
-            x1={padding.left}
-            y1={padding.top + chartHeight}
-            x2={width - padding.right}
-            y2={padding.top + chartHeight}
+            x1={CHART_PADDING.left}
+            y1={CHART_PADDING.top + CHART_INNER_HEIGHT}
+            x2={CHART_WIDTH - CHART_PADDING.right}
+            y2={CHART_PADDING.top + CHART_INNER_HEIGHT}
             stroke="#CBD5E1"
             strokeWidth="1.5"
           />
           <line
-            x1={padding.left}
-            y1={padding.top + chartHeight / 2}
-            x2={width - padding.right}
-            y2={padding.top + chartHeight / 2}
+            x1={CHART_PADDING.left}
+            y1={CHART_PADDING.top + CHART_INNER_HEIGHT / 2}
+            x2={CHART_WIDTH - CHART_PADDING.right}
+            y2={CHART_PADDING.top + CHART_INNER_HEIGHT / 2}
             stroke="#E2E8F0"
             strokeWidth="1"
             strokeDasharray="4 4"
           />
+          {minVal < 0 && (
+            <line
+              x1={CHART_PADDING.left}
+              y1={zeroY}
+              x2={CHART_WIDTH - CHART_PADDING.right}
+              y2={zeroY}
+              stroke="#94A3B8"
+              strokeWidth="1.25"
+              strokeDasharray="2 2"
+            />
+          )}
 
           {/* Área sombreada do Lucro */}
           {profitArea && <path d={profitArea} fill="url(#profitFillGrad)" />}
@@ -209,9 +281,9 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
             <g>
               <line
                 x1={activePoint.x}
-                y1={padding.top}
+                y1={CHART_PADDING.top}
                 x2={activePoint.x}
-                y2={padding.top + chartHeight}
+                y2={CHART_PADDING.top + CHART_INNER_HEIGHT}
                 stroke="#64748B"
                 strokeWidth="1.5"
                 strokeDasharray="3 3"
@@ -228,7 +300,7 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
                 cx={activePoint.x}
                 cy={activePoint.yProfit}
                 r="6"
-                fill="#15803D"
+                fill={activePoint.profit >= 0 ? '#15803D' : '#B91C1C'}
                 stroke="#FFFFFF"
                 strokeWidth="2.5"
               />
@@ -236,13 +308,13 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
           )}
 
           {/* Rótulos do Eixo X */}
-          {points.map((p, idx) => (
+          {points.map((p) => (
             <text
-              key={idx}
+              key={p.label}
               x={p.x}
-              y={height - 8}
+              y={CHART_HEIGHT - 8}
               textAnchor="middle"
-              className="text-[10px] font-semibold fill-slate-500 select-none"
+              className="text-[10px] font-semibold fill-slate-600 select-none"
             >
               {p.label}
             </text>

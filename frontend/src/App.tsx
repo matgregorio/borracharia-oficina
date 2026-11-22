@@ -1,80 +1,230 @@
 import React from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { Button, Card } from './design-system';
+import { Button, Card, SkeletonCard } from './design-system';
 import { AuthProvider, useAuth } from './core/auth/AuthContext';
 import { LoginPage } from './core/auth/LoginPage';
-import { ClientDetailPage } from './core/clients/ClientDetailPage';
-import { ClientFormPage } from './core/clients/ClientFormPage';
-import { ClientsAndVehiclesListPage } from './core/clients/ClientsAndVehiclesListPage';
 import { AppShell, ForbiddenScreen } from './core/layout/AppShell';
 import { HomePage } from './core/layout/HomePage';
+import { NotFoundPage } from './core/layout/NotFoundPage';
 import {
   CanonicalModuleCode,
   findModuleByRoute,
   MODULE_CATALOG,
   registerWorkOrderFiscalSection,
+  type WorkOrderFiscalSlotProps,
 } from './core/registry';
-import { ModulesSettingsPage } from './core/settings/ModulesSettingsPage';
-import { SettingsHomePage } from './core/settings/SettingsHomePage';
-import { UserFormPage } from './core/settings/UserFormPage';
-import { UsersListPage } from './core/settings/UsersListPage';
 import { UnitProvider, useUnit } from './core/units/UnitContext';
-import { VehicleFormPage } from './core/vehicles/VehicleFormPage';
-import {
-  AdjustmentFormPage,
-  InventoryListPage,
-  ProductDetailPage,
-  ProductFormPage,
-  PurchaseFormPage,
-  StockMovementsPage,
-  SuppliersListPage,
-} from './modules/inventory';
-import {
-  WorkOrdersListPage,
-  WorkOrderFormPage,
-  WorkOrderDetailPage,
-} from './modules/work_orders';
-import {
-  QuotesListPage,
-  QuoteFormPage,
-  QuoteDetailPage,
-} from './modules/quotes';
-import {
-  CashRegisterPage,
-  OpenCashRegisterPage,
-  NewMovementPage,
-  CloseCashRegisterPage,
-} from './modules/cash_register';
-import {
-  ReceivablesListPage,
-  ReceivableDetailPage,
-} from './modules/receivables';
-import {
-  WorkOrderReceiptPage,
-  ReceivablePaymentReceiptPage,
-} from './modules/receipts';
-import {
-  ReportsPage,
-} from './modules/reports';
-import {
-  SchedulesPage,
-  NewSchedulePage,
-} from './modules/scheduling';
-import {
-  FiscalConfigPage,
-  FiscalDocumentsPage,
-  WorkOrderFiscalSection,
-} from './modules/fiscal';
 
-registerWorkOrderFiscalSection(WorkOrderFiscalSection);
+function lazyNamed<
+  TModule extends Record<string, unknown>,
+  TKey extends keyof TModule,
+>(
+  loader: () => Promise<TModule>,
+  exportName: TKey
+): React.LazyExoticComponent<
+  TModule[TKey] extends React.ComponentType<infer P> ? React.ComponentType<P> : never
+> {
+  return React.lazy(async () => {
+    const mod = await loader();
+    return {
+      default: mod[exportName] as TModule[TKey] extends React.ComponentType<infer P>
+        ? React.ComponentType<P>
+        : never,
+    };
+  });
+}
+
+// Core secondary pages (lazy)
+const ClientsAndVehiclesListPage = lazyNamed(
+  () => import('./core/clients/ClientsAndVehiclesListPage'),
+  'ClientsAndVehiclesListPage'
+);
+const ClientDetailPage = lazyNamed(
+  () => import('./core/clients/ClientDetailPage'),
+  'ClientDetailPage'
+);
+const ClientFormPage = lazyNamed(
+  () => import('./core/clients/ClientFormPage'),
+  'ClientFormPage'
+);
+const VehicleFormPage = lazyNamed(
+  () => import('./core/vehicles/VehicleFormPage'),
+  'VehicleFormPage'
+);
+const SettingsHomePage = lazyNamed(
+  () => import('./core/settings/SettingsHomePage'),
+  'SettingsHomePage'
+);
+const ModulesSettingsPage = lazyNamed(
+  () => import('./core/settings/ModulesSettingsPage'),
+  'ModulesSettingsPage'
+);
+const UsersListPage = lazyNamed(
+  () => import('./core/settings/UsersListPage'),
+  'UsersListPage'
+);
+const UserFormPage = lazyNamed(
+  () => import('./core/settings/UserFormPage'),
+  'UserFormPage'
+);
+
+// Inventory module pages (direct file imports for optimal code-splitting)
+const InventoryListPage = lazyNamed(
+  () => import('./modules/inventory/pages/InventoryListPage'),
+  'InventoryListPage'
+);
+const ProductDetailPage = lazyNamed(
+  () => import('./modules/inventory/pages/ProductDetailPage'),
+  'ProductDetailPage'
+);
+const ProductFormPage = lazyNamed(
+  () => import('./modules/inventory/pages/ProductFormPage'),
+  'ProductFormPage'
+);
+const PurchaseFormPage = lazyNamed(
+  () => import('./modules/inventory/pages/PurchaseFormPage'),
+  'PurchaseFormPage'
+);
+const AdjustmentFormPage = lazyNamed(
+  () => import('./modules/inventory/pages/AdjustmentFormPage'),
+  'AdjustmentFormPage'
+);
+const SuppliersListPage = lazyNamed(
+  () => import('./modules/inventory/pages/SuppliersListPage'),
+  'SuppliersListPage'
+);
+const StockMovementsPage = lazyNamed(
+  () => import('./modules/inventory/pages/StockMovementsPage'),
+  'StockMovementsPage'
+);
+
+// Work Orders module pages
+const WorkOrdersListPage = lazyNamed(
+  () => import('./modules/work_orders/pages/WorkOrdersListPage'),
+  'WorkOrdersListPage'
+);
+const WorkOrderFormPage = lazyNamed(
+  () => import('./modules/work_orders/pages/WorkOrderFormPage'),
+  'WorkOrderFormPage'
+);
+const WorkOrderDetailPage = lazyNamed(
+  () => import('./modules/work_orders/pages/WorkOrderDetailPage'),
+  'WorkOrderDetailPage'
+);
+
+// Quotes module pages
+const QuotesListPage = lazyNamed(
+  () => import('./modules/quotes/pages/QuotesListPage'),
+  'QuotesListPage'
+);
+const QuoteFormPage = lazyNamed(
+  () => import('./modules/quotes/pages/QuoteFormPage'),
+  'QuoteFormPage'
+);
+const QuoteDetailPage = lazyNamed(
+  () => import('./modules/quotes/pages/QuoteDetailPage'),
+  'QuoteDetailPage'
+);
+
+// Cash Register module pages
+const CashRegisterPage = lazyNamed(
+  () => import('./modules/cash_register/pages/CashRegisterPage'),
+  'CashRegisterPage'
+);
+const OpenCashRegisterPage = lazyNamed(
+  () => import('./modules/cash_register/pages/OpenCashRegisterPage'),
+  'OpenCashRegisterPage'
+);
+const NewMovementPage = lazyNamed(
+  () => import('./modules/cash_register/pages/NewMovementPage'),
+  'NewMovementPage'
+);
+const CloseCashRegisterPage = lazyNamed(
+  () => import('./modules/cash_register/pages/CloseCashRegisterPage'),
+  'CloseCashRegisterPage'
+);
+
+// Receivables module pages
+const ReceivablesListPage = lazyNamed(
+  () => import('./modules/receivables/pages/ReceivablesListPage'),
+  'ReceivablesListPage'
+);
+const ReceivableDetailPage = lazyNamed(
+  () => import('./modules/receivables/pages/ReceivableDetailPage'),
+  'ReceivableDetailPage'
+);
+
+// Receipts module pages
+const WorkOrderReceiptPage = lazyNamed(
+  () => import('./modules/receipts/pages/WorkOrderReceiptPage'),
+  'WorkOrderReceiptPage'
+);
+const ReceivablePaymentReceiptPage = lazyNamed(
+  () => import('./modules/receipts/pages/ReceivablePaymentReceiptPage'),
+  'ReceivablePaymentReceiptPage'
+);
+
+// Reports module pages
+const ReportsPage = lazyNamed(
+  () => import('./modules/reports/pages/ReportsPage'),
+  'ReportsPage'
+);
+
+// Scheduling module pages
+const SchedulesPage = lazyNamed(
+  () => import('./modules/scheduling/pages/SchedulesPage'),
+  'SchedulesPage'
+);
+const NewSchedulePage = lazyNamed(
+  () => import('./modules/scheduling/pages/NewSchedulePage'),
+  'NewSchedulePage'
+);
+
+// Fiscal module pages & slot (decoupled from main bundle)
+const FiscalConfigPage = lazyNamed(
+  () => import('./modules/fiscal/pages/FiscalConfigPage'),
+  'FiscalConfigPage'
+);
+const FiscalDocumentsPage = lazyNamed(
+  () => import('./modules/fiscal/pages/FiscalDocumentsPage'),
+  'FiscalDocumentsPage'
+);
+const LazyWorkOrderFiscalSection = lazyNamed(
+  () => import('./modules/fiscal/components/WorkOrderFiscalSection'),
+  'WorkOrderFiscalSection'
+);
+
+const SuspendedWorkOrderFiscalSection: React.FC<WorkOrderFiscalSlotProps> = (props) => (
+  <React.Suspense fallback={<SkeletonCard />}>
+    <LazyWorkOrderFiscalSection {...props} />
+  </React.Suspense>
+);
+
+registerWorkOrderFiscalSection(SuspendedWorkOrderFiscalSection);
+
+const RouteSuspenseFallback: React.FC<{ showBottomNav: boolean }> = ({ showBottomNav }) => (
+  <AppShell showBottomNav={showBottomNav}>
+    <div className="space-y-4" aria-busy="true">
+      <SkeletonCard />
+      <SkeletonCard />
+    </div>
+  </AppShell>
+);
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated, isInitializing } = useAuth();
 
   if (isInitializing) {
     return (
-      <div className="min-h-screen bg-surface-bg flex items-center justify-center p-4">
-        <p className="text-lg font-bold text-ink-primary">Carregando sistema...</p>
+      <div className="min-h-screen min-h-[100dvh] bg-surface-bg px-4 py-6">
+        <div
+          className="mx-auto w-full max-w-xl md:max-w-3xl lg:max-w-5xl space-y-4"
+          aria-busy="true"
+          aria-label="Carregando sistema"
+        >
+          <SkeletonCard />
+          <SkeletonCard />
+        </div>
       </div>
     );
   }
@@ -88,8 +238,9 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
 
 const ModuleRouteGuard: React.FC<{
   moduleCode: CanonicalModuleCode;
+  showBottomNav?: boolean;
   children: React.ReactNode;
-}> = ({ moduleCode, children }) => {
+}> = ({ moduleCode, showBottomNav = true, children }) => {
   const { user } = useAuth();
   const { enabledModuleCodes, isLoadingModules } = useUnit();
   const def = MODULE_CATALOG[moduleCode];
@@ -99,11 +250,7 @@ const ModuleRouteGuard: React.FC<{
   }
 
   if (isLoadingModules) {
-    return (
-      <div className="min-h-screen bg-surface-bg flex items-center justify-center p-4">
-        <p className="text-lg font-bold text-ink-primary">Carregando módulos...</p>
-      </div>
-    );
+    return <RouteSuspenseFallback showBottomNav={showBottomNav} />;
   }
 
   if (!enabledModuleCodes.has(moduleCode)) {
@@ -111,6 +258,30 @@ const ModuleRouteGuard: React.FC<{
   }
 
   return <>{children}</>;
+};
+
+const ProtectedLazyRoute: React.FC<{
+  showBottomNav: boolean;
+  moduleCode?: CanonicalModuleCode;
+  children: React.ReactNode;
+}> = ({ showBottomNav, moduleCode, children }) => {
+  const content = (
+    <React.Suspense fallback={<RouteSuspenseFallback showBottomNav={showBottomNav} />}>
+      {children}
+    </React.Suspense>
+  );
+
+  return (
+    <ProtectedRoute>
+      {moduleCode ? (
+        <ModuleRouteGuard moduleCode={moduleCode} showBottomNav={showBottomNav}>
+          {content}
+        </ModuleRouteGuard>
+      ) : (
+        content
+      )}
+    </ProtectedRoute>
+  );
 };
 
 const ModuleRoutePlaceholder: React.FC<{ moduleCode: CanonicalModuleCode }> = ({
@@ -158,7 +329,7 @@ const CatchAllRoute: React.FC = () => {
     return <ModuleRoutePlaceholder moduleCode={matchedModule.code} />;
   }
 
-  return <Navigate to="/" replace />;
+  return <NotFoundPage />;
 };
 
 export const AppRoutes: React.FC = () => {
@@ -179,58 +350,58 @@ export const AppRoutes: React.FC = () => {
       <Route
         path="/clientes"
         element={
-          <ProtectedRoute>
+          <ProtectedLazyRoute showBottomNav={true}>
             <ClientsAndVehiclesListPage />
-          </ProtectedRoute>
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/clientes/novo"
         element={
-          <ProtectedRoute>
+          <ProtectedLazyRoute showBottomNav={false}>
             <ClientFormPage />
-          </ProtectedRoute>
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/clientes/:id"
         element={
-          <ProtectedRoute>
+          <ProtectedLazyRoute showBottomNav={false}>
             <ClientDetailPage />
-          </ProtectedRoute>
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/clientes/:id/editar"
         element={
-          <ProtectedRoute>
+          <ProtectedLazyRoute showBottomNav={false}>
             <ClientFormPage />
-          </ProtectedRoute>
+          </ProtectedLazyRoute>
         }
       />
 
       <Route
         path="/veiculos"
         element={
-          <ProtectedRoute>
+          <ProtectedLazyRoute showBottomNav={true}>
             <ClientsAndVehiclesListPage />
-          </ProtectedRoute>
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/veiculos/novo"
         element={
-          <ProtectedRoute>
+          <ProtectedLazyRoute showBottomNav={false}>
             <VehicleFormPage />
-          </ProtectedRoute>
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/veiculos/:id/editar"
         element={
-          <ProtectedRoute>
+          <ProtectedLazyRoute showBottomNav={false}>
             <VehicleFormPage />
-          </ProtectedRoute>
+          </ProtectedLazyRoute>
         }
       />
 
@@ -238,49 +409,49 @@ export const AppRoutes: React.FC = () => {
       <Route
         path="/configuracoes"
         element={
-          <ProtectedRoute>
+          <ProtectedLazyRoute showBottomNav={true}>
             <SettingsHomePage />
-          </ProtectedRoute>
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/configuracoes/modulos"
         element={
-          <ProtectedRoute>
+          <ProtectedLazyRoute showBottomNav={true}>
             <ModulesSettingsPage />
-          </ProtectedRoute>
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/configuracoes/usuarios"
         element={
-          <ProtectedRoute>
+          <ProtectedLazyRoute showBottomNav={false}>
             <UsersListPage />
-          </ProtectedRoute>
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/configuracoes/usuarios/novo"
         element={
-          <ProtectedRoute>
+          <ProtectedLazyRoute showBottomNav={false}>
             <UserFormPage />
-          </ProtectedRoute>
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/configuracoes/usuarios/:id/editar"
         element={
-          <ProtectedRoute>
+          <ProtectedLazyRoute showBottomNav={false}>
             <UserFormPage />
-          </ProtectedRoute>
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/configuracoes/fiscal"
         element={
-          <ProtectedRoute>
+          <ProtectedLazyRoute showBottomNav={false}>
             <FiscalConfigPage />
-          </ProtectedRoute>
+          </ProtectedLazyRoute>
         }
       />
 
@@ -288,81 +459,65 @@ export const AppRoutes: React.FC = () => {
       <Route
         path="/estoque"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="inventory">
-              <InventoryListPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="inventory" showBottomNav={true}>
+            <InventoryListPage />
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/estoque/produtos/novo"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="inventory">
-              <ProductFormPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="inventory" showBottomNav={false}>
+            <ProductFormPage />
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/estoque/produtos/:id"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="inventory">
-              <ProductDetailPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="inventory" showBottomNav={false}>
+            <ProductDetailPage />
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/estoque/produtos/:id/editar"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="inventory">
-              <ProductFormPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="inventory" showBottomNav={false}>
+            <ProductFormPage />
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/estoque/compras/nova"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="inventory">
-              <PurchaseFormPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="inventory" showBottomNav={false}>
+            <PurchaseFormPage />
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/estoque/ajustes/novo"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="inventory">
-              <AdjustmentFormPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="inventory" showBottomNav={false}>
+            <AdjustmentFormPage />
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/estoque/fornecedores"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="inventory">
-              <SuppliersListPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="inventory" showBottomNav={false}>
+            <SuppliersListPage />
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/estoque/movimentacoes"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="inventory">
-              <StockMovementsPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="inventory" showBottomNav={false}>
+            <StockMovementsPage />
+          </ProtectedLazyRoute>
         }
       />
 
@@ -370,11 +525,9 @@ export const AppRoutes: React.FC = () => {
       <Route
         path="/ordens-servico"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="work_orders">
-              <WorkOrdersListPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="work_orders" showBottomNav={true}>
+            <WorkOrdersListPage />
+          </ProtectedLazyRoute>
         }
       />
       <Route
@@ -384,21 +537,17 @@ export const AppRoutes: React.FC = () => {
       <Route
         path="/ordens-servico/nova"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="work_orders">
-              <WorkOrderFormPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="work_orders" showBottomNav={false}>
+            <WorkOrderFormPage />
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/ordens-servico/:id"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="work_orders">
-              <WorkOrderDetailPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="work_orders" showBottomNav={false}>
+            <WorkOrderDetailPage />
+          </ProtectedLazyRoute>
         }
       />
 
@@ -406,31 +555,25 @@ export const AppRoutes: React.FC = () => {
       <Route
         path="/orcamentos"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="quotes">
-              <QuotesListPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="quotes" showBottomNav={true}>
+            <QuotesListPage />
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/orcamentos/novo"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="quotes">
-              <QuoteFormPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="quotes" showBottomNav={false}>
+            <QuoteFormPage />
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/orcamentos/:id"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="quotes">
-              <QuoteDetailPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="quotes" showBottomNav={false}>
+            <QuoteDetailPage />
+          </ProtectedLazyRoute>
         }
       />
 
@@ -438,41 +581,33 @@ export const AppRoutes: React.FC = () => {
       <Route
         path="/caixa"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="cash_register">
-              <CashRegisterPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="cash_register" showBottomNav={true}>
+            <CashRegisterPage />
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/caixa/abrir"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="cash_register">
-              <OpenCashRegisterPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="cash_register" showBottomNav={false}>
+            <OpenCashRegisterPage />
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/caixa/movimentacoes/nova"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="cash_register">
-              <NewMovementPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="cash_register" showBottomNav={false}>
+            <NewMovementPage />
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/caixa/fechar"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="cash_register">
-              <CloseCashRegisterPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="cash_register" showBottomNav={false}>
+            <CloseCashRegisterPage />
+          </ProtectedLazyRoute>
         }
       />
 
@@ -480,21 +615,17 @@ export const AppRoutes: React.FC = () => {
       <Route
         path="/fiado"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="receivables">
-              <ReceivablesListPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="receivables" showBottomNav={true}>
+            <ReceivablesListPage />
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/fiado/:clientId"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="receivables">
-              <ReceivableDetailPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="receivables" showBottomNav={false}>
+            <ReceivableDetailPage />
+          </ProtectedLazyRoute>
         }
       />
 
@@ -502,31 +633,25 @@ export const AppRoutes: React.FC = () => {
       <Route
         path="/recibos/os/:id"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="receipts">
-              <WorkOrderReceiptPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="receipts" showBottomNav={false}>
+            <WorkOrderReceiptPage />
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/recibos/pagamentos/:id"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="receipts">
-              <ReceivablePaymentReceiptPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="receipts" showBottomNav={false}>
+            <ReceivablePaymentReceiptPage />
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/recibos/fiado/:id"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="receipts">
-              <ReceivablePaymentReceiptPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="receipts" showBottomNav={false}>
+            <ReceivablePaymentReceiptPage />
+          </ProtectedLazyRoute>
         }
       />
 
@@ -534,11 +659,9 @@ export const AppRoutes: React.FC = () => {
       <Route
         path="/relatorios"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="reports">
-              <ReportsPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="reports" showBottomNav={true}>
+            <ReportsPage />
+          </ProtectedLazyRoute>
         }
       />
 
@@ -546,41 +669,33 @@ export const AppRoutes: React.FC = () => {
       <Route
         path="/agendamentos"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="scheduling">
-              <SchedulesPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="scheduling" showBottomNav={true}>
+            <SchedulesPage />
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/agenda"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="scheduling">
-              <SchedulesPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="scheduling" showBottomNav={true}>
+            <SchedulesPage />
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/agendamentos/novo"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="scheduling">
-              <NewSchedulePage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="scheduling" showBottomNav={false}>
+            <NewSchedulePage />
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/agenda/novo"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="scheduling">
-              <NewSchedulePage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="scheduling" showBottomNav={false}>
+            <NewSchedulePage />
+          </ProtectedLazyRoute>
         }
       />
 
@@ -588,25 +703,21 @@ export const AppRoutes: React.FC = () => {
       <Route
         path="/notas-fiscais"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="fiscal">
-              <FiscalDocumentsPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="fiscal" showBottomNav={true}>
+            <FiscalDocumentsPage />
+          </ProtectedLazyRoute>
         }
       />
       <Route
         path="/notas-fiscais/:id"
         element={
-          <ProtectedRoute>
-            <ModuleRouteGuard moduleCode="fiscal">
-              <FiscalDocumentsPage />
-            </ModuleRouteGuard>
-          </ProtectedRoute>
+          <ProtectedLazyRoute moduleCode="fiscal" showBottomNav={true}>
+            <FiscalDocumentsPage />
+          </ProtectedLazyRoute>
         }
       />
 
-      {/* Rotas registradas dos outros módulos */}
+      {/* Rotas registradas dos outros módulos ou página 404 */}
       <Route
         path="*"
         element={

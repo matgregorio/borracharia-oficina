@@ -1,21 +1,20 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiClient } from '../../../api/client';
-import { ScheduleResponse } from '../../../api/schema';
+import { apiClient, ApiError } from '../../../api/client';
+import type { ScheduleResponse } from '../../../api/schema';
 import { useUnit } from '../../../core/units/UnitContext';
 import { AppShell } from '../../../core/layout/AppShell';
-import { Button, Card, SkeletonCard } from '../../../design-system';
+import { AlertBanner, Button, Card, SkeletonCard } from '../../../design-system';
+import { getLocalISODate } from '../../../utils/format';
 import { ScheduleCard } from '../components/ScheduleCard';
 import { ScheduleConvertModal } from '../components/ScheduleConvertModal';
-import { ScheduleFilterTab } from '../types';
+import type { ScheduleFilterTab } from '../types';
 
 export const SchedulesPage: React.FC = () => {
   const { activeUnit } = useUnit();
   const navigate = useNavigate();
 
-  const [selectedDate, setSelectedDate] = useState<string>(
-    new Date().toISOString().split('T')[0]
-  );
+  const [selectedDate, setSelectedDate] = useState<string>(() => getLocalISODate());
   const [activeTab, setActiveTab] = useState<ScheduleFilterTab>('ALL');
   const [schedules, setSchedules] = useState<ScheduleResponse[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -33,8 +32,14 @@ export const SchedulesPage: React.FC = () => {
         date: selectedDate,
       });
       setSchedules(res.items || []);
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Falha ao carregar agendamentos.');
+    } catch (err: unknown) {
+      setErrorMessage(
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+          ? err.message
+          : 'Falha ao carregar agendamentos.'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -46,16 +51,16 @@ export const SchedulesPage: React.FC = () => {
 
   // Navegação de datas rápida
   const handleShiftDate = (daysDelta: number) => {
-    const current = new Date(selectedDate + 'T00:00:00');
+    const current = new Date(`${selectedDate}T00:00:00`);
     current.setDate(current.getDate() + daysDelta);
-    setSelectedDate(current.toISOString().split('T')[0]);
+    setSelectedDate(getLocalISODate(current));
   };
 
   const handleSetToday = () => {
-    setSelectedDate(new Date().toISOString().split('T')[0]);
+    setSelectedDate(getLocalISODate());
   };
 
-  const isToday = selectedDate === new Date().toISOString().split('T')[0];
+  const isToday = selectedDate === getLocalISODate();
 
   // Filtros de status
   const filteredSchedules = useMemo(() => {
@@ -77,9 +82,11 @@ export const SchedulesPage: React.FC = () => {
     <AppShell title="Agenda de Serviços" backTo="/" showBottomNav={true}>
       <div className="space-y-4">
         {errorMessage && (
-          <div className="rounded-xl bg-status-danger/10 p-3 text-sm font-semibold text-status-danger">
-            {errorMessage}
-          </div>
+          <AlertBanner
+            variant="danger"
+            message={errorMessage}
+            onClose={() => setErrorMessage(null)}
+          />
         )}
 
         {/* Ação Rápida de Topo */}
@@ -103,16 +110,17 @@ export const SchedulesPage: React.FC = () => {
               type="button"
               data-testid="schedule-date-prev"
               onClick={() => handleShiftDate(-1)}
-              className="min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card px-2 py-1 text-xs font-bold text-ink-primary hover:bg-surface-bg active:scale-95 transition-all"
+              className="min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card px-2 py-1 text-xs font-bold text-ink-primary hover:bg-surface-bg active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
             >
               ← Ontem
             </button>
 
             <button
               type="button"
+              aria-pressed={isToday}
               data-testid="schedule-date-today"
               onClick={handleSetToday}
-              className={`min-h-[48px] rounded-xl border-2 px-2 py-1 text-xs font-bold transition-all active:scale-95 ${
+              className={`min-h-[48px] rounded-xl border-2 px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                 isToday
                   ? 'border-brand-primary bg-brand-light text-brand-primary'
                   : 'border-border-strong bg-surface-card text-ink-primary'
@@ -125,7 +133,7 @@ export const SchedulesPage: React.FC = () => {
               type="button"
               data-testid="schedule-date-next"
               onClick={() => handleShiftDate(1)}
-              className="min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card px-2 py-1 text-xs font-bold text-ink-primary hover:bg-surface-bg active:scale-95 transition-all"
+              className="min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card px-2 py-1 text-xs font-bold text-ink-primary hover:bg-surface-bg active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
             >
               Amanhã →
             </button>
@@ -134,21 +142,23 @@ export const SchedulesPage: React.FC = () => {
           <div>
             <input
               type="date"
+              aria-label="Selecionar data da agenda"
               data-testid="schedule-date-picker-input"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="w-full min-h-[44px] rounded-xl border-2 border-border-strong bg-surface-card p-2 text-sm text-center font-bold text-ink-primary focus:border-brand-primary focus:outline-none"
+              className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-2 text-xs-safe text-center font-bold text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
             />
           </div>
         </Card>
 
         {/* Filtros em Abas */}
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <button
             type="button"
+            aria-pressed={activeTab === 'ALL'}
             data-testid="schedule-filter-all"
             onClick={() => setActiveTab('ALL')}
-            className={`min-h-[44px] rounded-xl border-2 px-1 py-1 text-xs font-bold transition-all ${
+            className={`min-h-[48px] rounded-xl border-2 px-2 py-1.5 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeTab === 'ALL'
                 ? 'border-brand-primary bg-brand-light text-brand-primary'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -159,9 +169,10 @@ export const SchedulesPage: React.FC = () => {
 
           <button
             type="button"
+            aria-pressed={activeTab === 'SCHEDULED'}
             data-testid="schedule-filter-scheduled"
             onClick={() => setActiveTab('SCHEDULED')}
-            className={`min-h-[44px] rounded-xl border-2 px-1 py-1 text-xs font-bold transition-all ${
+            className={`min-h-[48px] rounded-xl border-2 px-2 py-1.5 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeTab === 'SCHEDULED'
                 ? 'border-blue-600 bg-blue-50 text-blue-800'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -172,9 +183,10 @@ export const SchedulesPage: React.FC = () => {
 
           <button
             type="button"
+            aria-pressed={activeTab === 'IN_ATTENDANCE'}
             data-testid="schedule-filter-in-attendance"
             onClick={() => setActiveTab('IN_ATTENDANCE')}
-            className={`min-h-[44px] rounded-xl border-2 px-1 py-1 text-xs font-bold transition-all ${
+            className={`min-h-[48px] rounded-xl border-2 px-2 py-1.5 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeTab === 'IN_ATTENDANCE'
                 ? 'border-amber-600 bg-amber-50 text-amber-800'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -185,9 +197,10 @@ export const SchedulesPage: React.FC = () => {
 
           <button
             type="button"
+            aria-pressed={activeTab === 'COMPLETED'}
             data-testid="schedule-filter-completed"
             onClick={() => setActiveTab('COMPLETED')}
-            className={`min-h-[44px] rounded-xl border-2 px-1 py-1 text-xs font-bold transition-all ${
+            className={`min-h-[48px] rounded-xl border-2 px-2 py-1.5 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeTab === 'COMPLETED'
                 ? 'border-teal-600 bg-teal-50 text-teal-800'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -205,7 +218,7 @@ export const SchedulesPage: React.FC = () => {
               <SkeletonCard />
             </>
           ) : filteredSchedules.length === 0 ? (
-            <Card className="p-8 text-center space-y-3" data-testid="schedule-empty-state">
+            <Card className="p-8 text-center space-y-3 sm:col-span-2 lg:col-span-3" data-testid="schedule-empty-state">
               <span className="text-4xl" aria-hidden="true">📅</span>
               <h3 className="text-lg font-bold text-ink-primary">
                 Nenhum agendamento para este dia

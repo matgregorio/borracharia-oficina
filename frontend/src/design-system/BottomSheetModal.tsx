@@ -4,8 +4,10 @@ export interface BottomSheetModalProps {
   isOpen: boolean;
   onClose: () => void;
   title?: string;
+  ariaLabelledBy?: string;
   children: React.ReactNode;
   showDragHandle?: boolean;
+  preventBackdropClose?: boolean;
   className?: string;
   testId?: string;
 }
@@ -14,8 +16,10 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   isOpen,
   onClose,
   title,
+  ariaLabelledBy,
   children,
   showDragHandle = true,
+  preventBackdropClose = false,
   className = '',
   testId = 'bottom-sheet-modal',
 }) => {
@@ -25,7 +29,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
     if (!isOpen) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !preventBackdropClose) {
         onClose();
       }
     };
@@ -38,7 +42,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
       window.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = originalOverflow;
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, preventBackdropClose]);
 
   if (!isOpen) return null;
 
@@ -46,21 +50,26 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={title || 'Modal de confirmação'}
+      aria-labelledby={ariaLabelledBy}
+      aria-label={!ariaLabelledBy ? (title || 'Modal de confirmação') : undefined}
       data-testid={testId}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center animate-spring-fade"
     >
       {/* Backdrop semi-transparente com blur suave */}
       <div
         className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm transition-opacity"
-        onClick={onClose}
+        onClick={() => {
+          if (!preventBackdropClose) {
+            onClose();
+          }
+        }}
         aria-hidden="true"
       />
 
       {/* Conteúdo do Bottom Sheet / Drawer */}
       <div
         ref={sheetRef}
-        className={`relative z-10 w-full max-w-xl rounded-t-3xl sm:rounded-2xl border-2 border-border-strong bg-surface-card p-5 pb-safe shadow-2xl animate-spring-up ${className}`}
+        className={`relative z-10 w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border-2 border-border-strong bg-surface-card p-5 pb-safe shadow-2xl animate-spring-up ${className}`}
       >
         {/* Pílula de arraste indicadora de gesto iOS */}
         {showDragHandle && (

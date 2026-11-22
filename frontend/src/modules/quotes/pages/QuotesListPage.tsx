@@ -50,7 +50,6 @@ export const QuotesListPage: React.FC = () => {
   const navigate = useNavigate();
 
   const [quotes, setQuotes] = useState<QuoteResponse[]>([]);
-  const [totalQuotes, setTotalQuotes] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -73,10 +72,8 @@ export const QuotesListPage: React.FC = () => {
       });
 
       setQuotes(res?.items || []);
-      setTotalQuotes(res?.total || 0);
     } catch (err) {
       setQuotes([]);
-      setTotalQuotes(0);
       setErrorMessage(
         err instanceof ApiError ? err.message : 'Não foi possível carregar os orçamentos.'
       );
@@ -106,9 +103,10 @@ export const QuotesListPage: React.FC = () => {
         <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
           <button
             type="button"
+            aria-pressed={activeFilter === 'ALL'}
             data-testid="quotes-filter-ALL"
             onClick={() => setActiveFilter('ALL')}
-            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-colors ${
+            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeFilter === 'ALL'
                 ? 'border-brand-primary bg-brand-primary text-white'
                 : 'border-border-strong bg-surface-card text-ink-primary'
@@ -119,11 +117,12 @@ export const QuotesListPage: React.FC = () => {
 
           <button
             type="button"
+            aria-pressed={activeFilter === 'OPEN'}
             data-testid="quotes-filter-OPEN"
             onClick={() => setActiveFilter('OPEN')}
-            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-colors ${
+            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeFilter === 'OPEN'
-                ? 'border-amber-400 bg-amber-500 text-white font-black'
+                ? 'border-status-warning-border bg-status-warning-solid text-white font-black'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >
@@ -132,11 +131,12 @@ export const QuotesListPage: React.FC = () => {
 
           <button
             type="button"
+            aria-pressed={activeFilter === 'APPROVED'}
             data-testid="quotes-filter-APPROVED"
             onClick={() => setActiveFilter('APPROVED')}
-            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-colors ${
+            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeFilter === 'APPROVED'
-                ? 'border-blue-500 bg-blue-600 text-white font-black'
+                ? 'border-status-info-border bg-status-info-solid text-white font-black'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >
@@ -145,11 +145,12 @@ export const QuotesListPage: React.FC = () => {
 
           <button
             type="button"
+            aria-pressed={activeFilter === 'CONVERTED'}
             data-testid="quotes-filter-CONVERTED"
             onClick={() => setActiveFilter('CONVERTED')}
-            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-colors ${
+            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeFilter === 'CONVERTED'
-                ? 'border-emerald-500 bg-emerald-600 text-white font-black'
+                ? 'border-status-success-border bg-status-success-solid text-white font-black'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >
@@ -241,7 +242,7 @@ export const QuotesListPage: React.FC = () => {
                         }
                       }}
                       onClick={() => navigate(`/orcamentos/${q.id}`)}
-                      className="cursor-pointer space-y-2.5 focus:outline-none focus:ring-2 focus:ring-brand-primary rounded-lg"
+                      className="cursor-pointer space-y-2.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 rounded-lg"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>

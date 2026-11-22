@@ -2,7 +2,6 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import React from 'react';
 import { App } from '../App';
 import { saveTokens } from '../api/client';
 import type {
@@ -253,7 +252,7 @@ describe('T-012 — Frontend do Módulo de Estoque (inventory) — Fase 2', () =
     vi.stubGlobal('fetch', fetchMock);
 
     render(
-      <MemoryRouter initialEntries={['/estoque']}>
+      <MemoryRouter initialEntries={['/estoque']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -325,7 +324,7 @@ describe('T-012 — Frontend do Módulo de Estoque (inventory) — Fase 2', () =
     vi.stubGlobal('fetch', fetchMock);
 
     render(
-      <MemoryRouter initialEntries={['/estoque']}>
+      <MemoryRouter initialEntries={['/estoque']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -368,7 +367,7 @@ describe('T-012 — Frontend do Módulo de Estoque (inventory) — Fase 2', () =
     vi.stubGlobal('fetch', fetchMock);
 
     render(
-      <MemoryRouter initialEntries={[`/estoque/produtos/${mockProductEmployee1.id}`]}>
+      <MemoryRouter initialEntries={[`/estoque/produtos/${mockProductEmployee1.id}`]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -425,7 +424,7 @@ describe('T-012 — Frontend do Módulo de Estoque (inventory) — Fase 2', () =
 
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={['/estoque/produtos/novo']}>
+      <MemoryRouter initialEntries={['/estoque/produtos/novo']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -521,7 +520,7 @@ describe('T-012 — Frontend do Módulo de Estoque (inventory) — Fase 2', () =
 
     // 1. Testa Entrada de Compra (`/estoque/compras/nova`)
     const { unmount } = render(
-      <MemoryRouter initialEntries={[`/estoque/compras/nova?product_id=${mockProductOwner1.id}`]}>
+      <MemoryRouter initialEntries={[`/estoque/compras/nova?product_id=${mockProductOwner1.id}`]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -555,7 +554,7 @@ describe('T-012 — Frontend do Módulo de Estoque (inventory) — Fase 2', () =
 
     // 2. Testa Ajuste de Estoque (`/estoque/ajustes/novo`)
     render(
-      <MemoryRouter initialEntries={[`/estoque/ajustes/novo?product_id=${mockProductOwner1.id}`]}>
+      <MemoryRouter initialEntries={[`/estoque/ajustes/novo?product_id=${mockProductOwner1.id}`]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -611,7 +610,7 @@ describe('T-012 — Frontend do Módulo de Estoque (inventory) — Fase 2', () =
     vi.stubGlobal('fetch', fetchMock);
 
     render(
-      <MemoryRouter initialEntries={['/estoque']}>
+      <MemoryRouter initialEntries={['/estoque']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -685,7 +684,7 @@ describe('T-012 — Frontend do Módulo de Estoque (inventory) — Fase 2', () =
 
     // 1. Módulo fiscal desligado: oculto no formulário e no detalhe
     const firstRender = render(
-      <MemoryRouter initialEntries={['/estoque/produtos/novo']}>
+      <MemoryRouter initialEntries={['/estoque/produtos/novo']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -698,7 +697,7 @@ describe('T-012 — Frontend do Módulo de Estoque (inventory) — Fase 2', () =
     firstRender.unmount();
 
     const detailOff = render(
-      <MemoryRouter initialEntries={[`/estoque/produtos/${productWithFiscal.id}`]}>
+      <MemoryRouter initialEntries={[`/estoque/produtos/${productWithFiscal.id}`]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -711,7 +710,7 @@ describe('T-012 — Frontend do Módulo de Estoque (inventory) — Fase 2', () =
     // 2. Módulo fiscal ligado: visível no detalhe e no formulário + envia NCM/CFOP/CEST
     fiscalActive = true;
     const detailOn = render(
-      <MemoryRouter initialEntries={[`/estoque/produtos/${productWithFiscal.id}`]}>
+      <MemoryRouter initialEntries={[`/estoque/produtos/${productWithFiscal.id}`]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -725,7 +724,7 @@ describe('T-012 — Frontend do Módulo de Estoque (inventory) — Fase 2', () =
 
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={['/estoque/produtos/novo']}>
+      <MemoryRouter initialEntries={['/estoque/produtos/novo']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );

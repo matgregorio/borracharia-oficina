@@ -6,6 +6,7 @@ import {
   AlertBanner,
   Button,
   PasswordInput,
+  SkeletonCard,
   TextField,
 } from '../../design-system';
 import { useAuth } from '../auth/AuthContext';
@@ -176,7 +177,9 @@ export const UserFormPage: React.FC = () => {
       }
     >
       {isLoadingData ? (
-        <p className="text-base text-ink-secondary">Carregando dados do usuário...</p>
+        <div className="space-y-4" aria-busy="true">
+          <SkeletonCard />
+        </div>
       ) : (
         <form id="user-form" onSubmit={(e) => void handleSubmit(e)} noValidate className="space-y-5">
           {errorBanner && (
@@ -188,37 +191,47 @@ export const UserFormPage: React.FC = () => {
             />
           )}
 
-          <TextField
-            label="Nome completo"
-            placeholder="Ex.: Marcos Oliveira"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            data-testid="user-form-fullname-input"
-            disabled={isSubmitting}
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <TextField
+              label="Nome completo"
+              placeholder="Ex.: Marcos Oliveira"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              data-testid="user-form-fullname-input"
+              disabled={isSubmitting}
+            />
 
-          <TextField
-            label="Usuário para entrar no sistema (sem espaços)"
-            placeholder="Ex.: marcos"
-            value={username}
-            onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/\s+/g, ''))}
-            data-testid="user-form-username-input"
-            disabled={isEditing || isSubmitting}
-            autoCapitalize="none"
-            autoCorrect="off"
-          />
+            <TextField
+              label="Usuário para entrar no sistema (sem espaços)"
+              placeholder="Ex.: marcos"
+              value={username}
+              onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/\s+/g, ''))}
+              data-testid="user-form-username-input"
+              disabled={isEditing || isSubmitting}
+              autoCapitalize="none"
+              autoCorrect="off"
+            />
+          </div>
 
           {/* Tipo de Acesso (Perfil) */}
           <div className="space-y-2">
-            <span className="block text-lg font-semibold text-ink-primary">
+            <span
+              id="user-form-role-label"
+              className="block text-lg font-semibold text-ink-primary"
+            >
               Qual é o tipo de acesso?
             </span>
-            <div className="grid grid-cols-1 gap-2.5">
+            <div
+              role="group"
+              aria-labelledby="user-form-role-label"
+              className="grid grid-cols-1 gap-2.5"
+            >
               <button
                 type="button"
+                aria-pressed={role === 'EMPLOYEE'}
                 data-testid="user-form-role-EMPLOYEE"
                 onClick={() => setRole('EMPLOYEE')}
-                className={`min-h-[64px] rounded-xl border-2 p-3.5 text-left transition-colors ${
+                className={`min-h-[64px] rounded-xl border-2 p-3.5 text-left transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                   role === 'EMPLOYEE'
                     ? 'border-brand-primary bg-brand-light text-ink-primary'
                     : 'border-border bg-surface-card text-ink-primary'
@@ -234,9 +247,10 @@ export const UserFormPage: React.FC = () => {
 
               <button
                 type="button"
+                aria-pressed={role === 'OWNER'}
                 data-testid="user-form-role-OWNER"
                 onClick={() => setRole('OWNER')}
-                className={`min-h-[64px] rounded-xl border-2 p-3.5 text-left transition-colors ${
+                className={`min-h-[64px] rounded-xl border-2 p-3.5 text-left transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                   role === 'OWNER'
                     ? 'border-brand-primary bg-brand-light text-ink-primary'
                     : 'border-border bg-surface-card text-ink-primary'
@@ -253,15 +267,23 @@ export const UserFormPage: React.FC = () => {
           {/* Unidade vinculada (somente Funcionário) */}
           {role === 'EMPLOYEE' ? (
             <div className="space-y-2">
-              <span className="block text-lg font-semibold text-ink-primary">
+              <span
+                id="user-form-unit-label"
+                className="block text-lg font-semibold text-ink-primary"
+              >
                 Qual unidade ele trabalha?
               </span>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div
+                role="group"
+                aria-labelledby="user-form-unit-label"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+              >
                 <button
                   type="button"
+                  aria-pressed={selectedUnitSlug === 'borracharia'}
                   data-testid="user-form-unit-borracharia"
                   onClick={() => setSelectedUnitSlug('borracharia')}
-                  className={`min-h-[56px] rounded-xl border-2 p-3 text-center text-base font-bold ${
+                  className={`min-h-[56px] rounded-xl border-2 p-3 text-center text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                     selectedUnitSlug === 'borracharia'
                       ? 'border-unit-borracharia-dark bg-unit-borracharia text-white'
                       : 'border-border bg-surface-card text-ink-primary'
@@ -272,9 +294,10 @@ export const UserFormPage: React.FC = () => {
 
                 <button
                   type="button"
+                  aria-pressed={selectedUnitSlug === 'mecanica_motos'}
                   data-testid="user-form-unit-mecanica_motos"
                   onClick={() => setSelectedUnitSlug('mecanica_motos')}
-                  className={`min-h-[56px] rounded-xl border-2 p-3 text-center text-base font-bold ${
+                  className={`min-h-[56px] rounded-xl border-2 p-3 text-center text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                     selectedUnitSlug === 'mecanica_motos'
                       ? 'border-unit-mecanica-dark bg-unit-mecanica text-white'
                       : 'border-border bg-surface-card text-ink-primary'

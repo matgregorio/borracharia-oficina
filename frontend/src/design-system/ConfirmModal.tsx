@@ -30,7 +30,13 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   cancelTestId,
 }) => {
   return (
-    <BottomSheetModal isOpen={isOpen} onClose={onCancel} showDragHandle={true}>
+    <BottomSheetModal
+      isOpen={isOpen}
+      onClose={onCancel}
+      ariaLabelledBy="confirm-modal-title"
+      preventBackdropClose={isLoading}
+      showDragHandle={true}
+    >
       <div className="space-y-4">
         <div className="space-y-2">
           <h2 id="confirm-modal-title" className="text-xl font-bold text-ink-primary flex items-center gap-2">

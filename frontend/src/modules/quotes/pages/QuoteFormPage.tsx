@@ -130,7 +130,7 @@ export const QuoteFormPage: React.FC = () => {
     setItems((prev) => [
       ...prev,
       {
-        id: String(Date.now()),
+        id: `draft-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         item_type: currType,
         product_id: currType === 'PRODUCT' ? currProdId : undefined,
         name: currName.trim(),
@@ -243,55 +243,69 @@ export const QuoteFormPage: React.FC = () => {
             1. Cliente e Veículo
           </h2>
 
-          <div className="space-y-1.5">
-            <label className="block text-lg font-semibold text-ink-primary">
-              Veículo / Placa *
-            </label>
-            <select
-              data-testid="quote-form-vehicle-select"
-              value={vehicleId}
-              onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleVehicleChange(e.target.value)}
-              className="min-h-[56px] w-full rounded-xl border-2 border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none"
-            >
-              <option value="">Selecione o veículo pela placa...</option>
-              {clientVehicles.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.license_plate} — {v.brand} {v.model} ({v.client_name})
-                </option>
-              ))}
-            </select>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="quote-vehicle-select"
+                className="block text-lg font-semibold text-ink-primary"
+              >
+                Veículo / Placa *
+              </label>
+              <select
+                id="quote-vehicle-select"
+                data-testid="quote-form-vehicle-select"
+                value={vehicleId}
+                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleVehicleChange(e.target.value)}
+                className="min-h-[56px] w-full rounded-xl border-2 border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+              >
+                <option value="">Selecione o veículo pela placa...</option>
+                {clientVehicles.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.license_plate} — {v.brand} {v.model} ({v.client_name})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="quote-client-select"
+                className="block text-lg font-semibold text-ink-primary"
+              >
+                Cliente Responsável *
+              </label>
+              <select
+                id="quote-client-select"
+                data-testid="quote-form-client-select"
+                value={clientId}
+                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setClientId(e.target.value)}
+                className="min-h-[56px] w-full rounded-xl border-2 border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+              >
+                <option value="">Selecione o cliente...</option>
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.full_name} ({c.phone})
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-lg font-semibold text-ink-primary">
-              Cliente Responsável *
-            </label>
-            <select
-              data-testid="quote-form-client-select"
-              value={clientId}
-              onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setClientId(e.target.value)}
-              className="min-h-[56px] w-full rounded-xl border-2 border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none"
+            <label
+              htmlFor="quote-description"
+              className="block text-lg font-semibold text-ink-primary"
             >
-              <option value="">Selecione o cliente...</option>
-              {clients.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.full_name} ({c.phone})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="block text-lg font-semibold text-ink-primary">
               Descrição Geral do Orçamento *
             </label>
             <textarea
+              id="quote-description"
               data-testid="quote-description-input"
               placeholder="Ex.: Troca preventiva de pneus e revisão de suspensão..."
               value={description}
               onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setDescription(e.target.value)}
               rows={2}
-              className="w-full rounded-xl border-2 border-border-strong bg-surface-card p-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none"
+              className="w-full rounded-xl border-2 border-border-strong bg-surface-card p-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
             />
           </div>
         </Card>
@@ -302,16 +316,17 @@ export const QuoteFormPage: React.FC = () => {
             2. Adicionar Itens ao Orçamento
           </h2>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
               type="button"
+              aria-pressed={currType === 'SERVICE'}
               onClick={() => {
                 setCurrType('SERVICE');
                 setCurrProdId('');
                 setCurrName('');
                 setCurrPrice('');
               }}
-              className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold transition-colors ${
+              className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                 currType === 'SERVICE'
                   ? 'border-brand-primary bg-brand-primary text-white'
                   : 'border-border-strong bg-surface-card text-ink-primary'
@@ -322,12 +337,13 @@ export const QuoteFormPage: React.FC = () => {
 
             <button
               type="button"
+              aria-pressed={currType === 'PRODUCT'}
               onClick={() => {
                 setCurrType('PRODUCT');
                 setCurrName('');
                 setCurrPrice('');
               }}
-              className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold transition-colors ${
+              className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                 currType === 'PRODUCT'
                   ? 'border-brand-primary bg-brand-primary text-white'
                   : 'border-border-strong bg-surface-card text-ink-primary'
@@ -339,13 +355,17 @@ export const QuoteFormPage: React.FC = () => {
 
           {currType === 'PRODUCT' ? (
             <div className="space-y-1.5">
-              <label className="block text-lg font-semibold text-ink-primary">
+              <label
+                htmlFor="quote-item-product-select"
+                className="block text-lg font-semibold text-ink-primary"
+              >
                 Peça / Pneu do estoque
               </label>
               <select
+                id="quote-item-product-select"
                 value={currProdId}
                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleProductSelect(e.target.value)}
-                className="min-h-[56px] w-full rounded-xl border-2 border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none"
+                className="min-h-[56px] w-full rounded-xl border-2 border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
               >
                 <option value="">Selecione um produto...</option>
                 {inventoryProducts.map((p) => (
@@ -364,7 +384,7 @@ export const QuoteFormPage: React.FC = () => {
             />
           )}
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <TextField
               label="Qtd"
               type="number"
@@ -393,7 +413,7 @@ export const QuoteFormPage: React.FC = () => {
             {items.map((it) => (
               <div
                 key={it.id}
-                className="flex items-center justify-between p-2 rounded-xl border border-border bg-surface-bg text-sm font-medium"
+                className="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-border bg-surface-bg text-sm font-medium"
               >
                 <div>
                   <span className="font-bold text-ink-primary">
@@ -410,7 +430,8 @@ export const QuoteFormPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleRemoveItem(it.id)}
-                    className="text-rose-600 font-bold p-1 rounded hover:bg-rose-50"
+                    aria-label={`Remover ${it.name || 'item'}`}
+                    className="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-xl text-status-danger-text font-bold hover:bg-status-danger-bg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
                   >
                     ✕
                   </button>
@@ -426,7 +447,7 @@ export const QuoteFormPage: React.FC = () => {
             3. Fechamento do Orçamento
           </h2>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <MoneyInput
               label="Desconto em R$ (Opcional)"
               value={discount}

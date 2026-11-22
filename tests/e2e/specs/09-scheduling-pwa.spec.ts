@@ -224,7 +224,7 @@ test.describe('Fase 5 — Agendamentos de Serviços (scheduling), PWA Final e Wh
 
       // Redireciona para a Ordem de Serviço criada
       await page.waitForURL(/\/ordens-servico\/.+/);
-      await expect(page.getByTestId('work-order-plate-display')).toContainText(plate);
+      await expect(page.getByTestId('work-order-detail-plate')).toContainText(plate);
     }
   });
 
@@ -282,7 +282,7 @@ test.describe('Fase 5 — Agendamentos de Serviços (scheduling), PWA Final e Wh
   });
 
   test('Instalação PWA, Service Worker e Políticas de Cache Seguro', async ({ page }) => {
-    await page.goto('/');
+    await loginViaUI(page, SEED_USERS.owner1, SEED_PASSWORD);
 
     // 1. Validar disponibilidade do manifesto PWA
     const manifestLink = page.locator('link[rel="manifest"]');

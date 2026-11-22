@@ -2,7 +2,14 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError, apiClient } from '../../api/client';
 import type { UserResponse } from '../../api/schema';
-import { AlertBanner, Button, Card, ConfirmModal } from '../../design-system';
+import {
+  AlertBanner,
+  Button,
+  Card,
+  ConfirmModal,
+  EmptyState,
+  SkeletonCard,
+} from '../../design-system';
 import { useAuth } from '../auth/AuthContext';
 import { AppShell, ForbiddenScreen } from '../layout/AppShell';
 import { useUnit } from '../units/UnitContext';
@@ -115,13 +122,33 @@ export const UsersListPage: React.FC = () => {
         )}
 
         {isLoading ? (
-          <div className="space-y-3" aria-busy="true">
-            <p className="text-base font-medium text-ink-secondary">Carregando equipe...</p>
-            <div className="h-28 animate-pulse rounded-xl bg-slate-300" />
-            <div className="h-28 animate-pulse rounded-xl bg-slate-300" />
+          <div
+            className="space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-4"
+            aria-busy="true"
+          >
+            <SkeletonCard />
+            <SkeletonCard />
           </div>
+        ) : users.length === 0 ? (
+          <EmptyState
+            icon="👥"
+            title="Nenhum usuário cadastrado"
+            description="Cadastre funcionários ou donos para gerenciar quem pode entrar no sistema em cada unidade."
+            action={
+              <Button
+                variant="primary"
+                fullWidth
+                onClick={() => navigate('/configuracoes/usuarios/novo')}
+              >
+                + Cadastrar funcionário ou dono
+              </Button>
+            }
+          />
         ) : (
-          <div data-testid="users-list" className="space-y-3">
+          <div
+            data-testid="users-list"
+            className="space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-4"
+          >
             {users.map((u) => (
               <Card
                 key={u.id}

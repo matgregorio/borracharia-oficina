@@ -1,6 +1,5 @@
 import type {
   FuelLevel,
-  WorkOrderItemType,
   WorkOrderStatus,
 } from '../../api/schema';
 

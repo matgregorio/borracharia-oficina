@@ -9,6 +9,7 @@ import {
   Button,
   Card,
   ConfirmModal,
+  SkeletonCard,
 } from '../../../design-system';
 import {
   formatCurrencyBRL,
@@ -25,7 +26,8 @@ export const QuoteDetailPage: React.FC = () => {
 
   const [quote, setQuote] = useState<QuoteResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Conversão de orçamento em OS
   const [isConvertModalOpen, setIsConvertModalOpen] = useState(false);
@@ -38,12 +40,12 @@ export const QuoteDetailPage: React.FC = () => {
   const loadQuote = useCallback(async () => {
     if (!activeUnit || !id) return;
     setIsLoading(true);
-    setErrorMessage(null);
+    setLoadError(null);
     try {
       const res = await apiClient.getQuote(activeUnit.id, id);
       setQuote(res);
     } catch (err) {
-      setErrorMessage(
+      setLoadError(
         err instanceof ApiError ? err.message : 'Não foi possível carregar o orçamento.'
       );
     } finally {
@@ -58,13 +60,14 @@ export const QuoteDetailPage: React.FC = () => {
   const handleConvertToWorkOrder = async () => {
     if (!activeUnit || !id) return;
     setIsConverting(true);
+    setActionError(null);
     try {
       const createdWo = await apiClient.convertQuoteToWorkOrder(activeUnit.id, id);
       triggerHapticFeedback(40);
       setIsConvertModalOpen(false);
       navigate(`/ordens-servico/${createdWo.id}`, { replace: true });
     } catch (err) {
-      setErrorMessage(
+      setActionError(
         err instanceof ApiError ? err.message : 'Não foi possível converter o orçamento em OS.'
       );
       setIsConvertModalOpen(false);
@@ -89,20 +92,21 @@ export const QuoteDetailPage: React.FC = () => {
   if (isLoading) {
     return (
       <AppShell title="Orçamento" backTo="/orcamentos" showBottomNav={false}>
-        <div className="space-y-4 p-4 text-center">
-          <p className="text-lg font-bold text-ink-primary">Carregando dados do orçamento...</p>
+        <div className="space-y-4" aria-busy="true">
+          <SkeletonCard />
+          <SkeletonCard />
         </div>
       </AppShell>
     );
   }
 
-  if (!quote || errorMessage) {
+  if (!quote || loadError) {
     return (
       <AppShell title="Orçamento" backTo="/orcamentos" showBottomNav={false}>
         <div className="space-y-4">
           <AlertBanner
             variant="danger"
-            message={errorMessage || 'Orçamento não encontrado nesta unidade.'}
+            message={loadError || 'Orçamento não encontrado nesta unidade.'}
           />
           <Button variant="primary" fullWidth onClick={() => navigate('/orcamentos')}>
             Voltar para Orçamentos
@@ -167,9 +171,17 @@ export const QuoteDetailPage: React.FC = () => {
       }
     >
       <div className="space-y-4">
+        {actionError && (
+          <AlertBanner
+            variant="danger"
+            message={actionError}
+            onClose={() => setActionError(null)}
+          />
+        )}
+
         {/* Identificação Principal do Orçamento */}
         <Card className="p-4 space-y-3">
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-2xl font-black text-ink-primary">

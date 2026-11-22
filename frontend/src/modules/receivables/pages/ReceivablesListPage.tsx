@@ -4,9 +4,28 @@ import { apiClient } from '../../../api/client';
 import { ReceivableResponse } from '../../../api/schema';
 import { useUnit } from '../../../core/units/UnitContext';
 import { AppShell } from '../../../core/layout/AppShell';
-import { Card, SkeletonCard } from '../../../design-system';
-import { formatCurrencyBRL, formatDateBR } from '../../../utils/format';
+import { AlertBanner, Card, EmptyState, SkeletonCard } from '../../../design-system';
+import {
+  formatCurrencyBRL,
+  formatDateBR,
+  getLocalISODate,
+  parseCurrencyBRLToNumber,
+} from '../../../utils/format';
 import { ReceivableFilterTab } from '../types';
+
+type ReceivableWithOptionalPhone = ReceivableResponse & {
+  client_phone?: string | null;
+};
+
+interface ClientReceivableGroup {
+  clientId: string;
+  clientName: string;
+  clientPhone: string | null;
+  totalDebt: number;
+  oldestDueDate: string;
+  isOverdue: boolean;
+  receivables: ReceivableResponse[];
+}
 
 export const ReceivablesListPage: React.FC = () => {
   const { activeUnit } = useUnit();
@@ -27,9 +46,11 @@ export const ReceivablesListPage: React.FC = () => {
     try {
       const res = await apiClient.listReceivables(activeUnit.id);
       setReceivables(res.items || []);
-      setTotalDebt(res.total_debt || 0);
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Falha ao carregar lista de fiado.');
+      setTotalDebt(parseCurrencyBRLToNumber(res.total_debt));
+    } catch (err: unknown) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Falha ao carregar lista de fiado.'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -40,40 +61,37 @@ export const ReceivablesListPage: React.FC = () => {
   }, [fetchReceivables]);
 
   // Agrupa fiados por cliente para visualização em cartões de devedores
-  const clientGroups = useMemo(() => {
-    const map = new Map<
-      string,
-      {
-        clientId: string;
-        clientName: string;
-        totalDebt: number;
-        oldestDueDate: string;
-        isOverdue: boolean;
-        receivables: ReceivableResponse[];
-      }
-    >();
-
-    const now = new Date();
+  const clientGroups = useMemo<ClientReceivableGroup[]>(() => {
+    const map = new Map<string, ClientReceivableGroup>();
+    const todayISO = getLocalISODate();
 
     receivables.forEach((rec) => {
-      if (rec.current_balance <= 0) return;
-      const dueDate = new Date(rec.due_date);
-      const isPast = dueDate < now;
+      const balance = parseCurrencyBRLToNumber(rec.current_balance);
+      if (balance <= 0) return;
+
+      const recDueDateISO = rec.due_date ? rec.due_date.slice(0, 10) : '';
+      const isPast = Boolean(recDueDateISO && recDueDateISO < todayISO);
+      const recPhone = (rec as ReceivableWithOptionalPhone).client_phone ?? null;
 
       const existing = map.get(rec.client_id);
       if (!existing) {
         map.set(rec.client_id, {
           clientId: rec.client_id,
           clientName: rec.client_name,
-          totalDebt: rec.current_balance,
+          clientPhone: recPhone,
+          totalDebt: balance,
           oldestDueDate: rec.due_date,
           isOverdue: isPast,
           receivables: [rec],
         });
       } else {
-        existing.totalDebt += rec.current_balance;
+        existing.totalDebt += balance;
         existing.receivables.push(rec);
-        if (new Date(rec.due_date) < new Date(existing.oldestDueDate)) {
+        if (!existing.clientPhone && recPhone) {
+          existing.clientPhone = recPhone;
+        }
+        const existingOldestISO = existing.oldestDueDate ? existing.oldestDueDate.slice(0, 10) : '';
+        if (recDueDateISO && (!existingOldestISO || recDueDateISO < existingOldestISO)) {
           existing.oldestDueDate = rec.due_date;
         }
         if (isPast) {
@@ -103,24 +121,35 @@ export const ReceivablesListPage: React.FC = () => {
     });
   }, [clientGroups, search, activeTab]);
 
-  const handleWhatsApp = (e: React.MouseEvent, group: (typeof clientGroups)[0]) => {
+  const handleWhatsApp = (e: React.MouseEvent, group: ClientReceivableGroup) => {
     e.stopPropagation();
-    const cleanPhone = (group as any).clientPhone ? (group as any).clientPhone.replace(/\D/g, '') : '';
+    const cleanPhone = group.clientPhone ? group.clientPhone.replace(/\D/g, '') : '';
+    const fullPhone = cleanPhone
+      ? cleanPhone.startsWith('55')
+        ? cleanPhone
+        : `55${cleanPhone}`
+      : '';
     const message = encodeURIComponent(
       `Olá, ${group.clientName}! Tudo bem? Passando para lembrar sobre seu saldo pendente de ${formatCurrencyBRL(
         group.totalDebt
       )} na ${activeUnit?.name || 'oficina'}. Qualquer dúvida estamos à disposição!`
     );
-    window.open(`https://wa.me/${cleanPhone ? `55${cleanPhone}` : ''}?text=${message}`, '_blank');
+    window.open(
+      `https://wa.me/${fullPhone}?text=${message}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
   };
 
   return (
     <AppShell title="Fiado (A Receber)" backTo="/" showBottomNav={true}>
       <div className="space-y-4">
         {errorMessage && (
-          <div className="rounded-xl bg-status-danger/10 p-3 text-sm font-semibold text-status-danger">
-            {errorMessage}
-          </div>
+          <AlertBanner
+            variant="danger"
+            message={errorMessage}
+            onClose={() => setErrorMessage(null)}
+          />
         )}
 
         {/* Resumo Financeiro no Topo */}
@@ -154,11 +183,12 @@ export const ReceivablesListPage: React.FC = () => {
         <div>
           <input
             type="search"
+            aria-label="Buscar cliente devedor"
             data-testid="receivables-search-input"
             value={search}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)}
             placeholder="Buscar devedor por nome..."
-            className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none"
+            className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
           />
         </div>
 
@@ -166,9 +196,10 @@ export const ReceivablesListPage: React.FC = () => {
         <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
+            aria-pressed={activeTab === 'ALL'}
             data-testid="receivables-filter-ALL"
             onClick={() => setActiveTab('ALL')}
-            className={`min-h-[48px] rounded-xl border-2 px-2 py-1 text-xs font-bold transition-all ${
+            className={`min-h-[48px] rounded-xl border-2 px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeTab === 'ALL'
                 ? 'border-brand-primary bg-brand-light text-brand-primary'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -179,11 +210,12 @@ export const ReceivablesListPage: React.FC = () => {
 
           <button
             type="button"
+            aria-pressed={activeTab === 'OVERDUE'}
             data-testid="receivables-filter-OVERDUE"
             onClick={() => setActiveTab('OVERDUE')}
-            className={`min-h-[48px] rounded-xl border-2 px-2 py-1 text-xs font-bold transition-all ${
+            className={`min-h-[48px] rounded-xl border-2 px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeTab === 'OVERDUE'
-                ? 'border-status-danger bg-status-danger/10 text-status-danger'
+                ? 'border-status-danger-border bg-status-danger-bg text-status-danger-text'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
             }`}
           >
@@ -192,9 +224,10 @@ export const ReceivablesListPage: React.FC = () => {
 
           <button
             type="button"
+            aria-pressed={activeTab === 'UPCOMING'}
             data-testid="receivables-filter-UPCOMING"
             onClick={() => setActiveTab('UPCOMING')}
-            className={`min-h-[48px] rounded-xl border-2 px-2 py-1 text-xs font-bold transition-all ${
+            className={`min-h-[48px] rounded-xl border-2 px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeTab === 'UPCOMING'
                 ? 'border-amber-600 bg-amber-50 text-amber-800'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -205,49 +238,61 @@ export const ReceivablesListPage: React.FC = () => {
         </div>
 
         {/* Lista de Devedores */}
-        <div data-testid="receivables-clients-list" className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
+        <div
+          data-testid="receivables-clients-list"
+          className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4"
+        >
           {isLoading ? (
             <>
               <SkeletonCard />
               <SkeletonCard />
             </>
           ) : filteredGroups.length === 0 ? (
-            <Card className="p-6 text-center text-ink-secondary">
-              Nenhum cliente com fiado encontrado neste filtro.
-            </Card>
+            <div className="sm:col-span-2 lg:col-span-3">
+              <EmptyState
+                icon="📋"
+                title="Sem clientes neste filtro"
+                description="Nenhum cliente com fiado encontrado neste filtro."
+              />
+            </div>
           ) : (
             filteredGroups.map((group) => (
               <div
                 key={group.clientId}
                 data-testid={`receivable-client-card-${group.clientId}`}
-                onClick={() => navigate(`/fiado/${group.clientId}`)}
-                className="cursor-pointer rounded-2xl border-2 border-border-strong bg-surface-card p-4 shadow-sm hover:border-brand-primary transition-all space-y-2 active:bg-surface-bg"
+                className="rounded-2xl border-2 border-border-strong bg-surface-card p-4 shadow-sm hover:border-brand-primary transition-all space-y-3"
               >
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h3 className="text-base font-bold text-ink-primary">
-                      {group.clientName}
-                    </h3>
-                    <p className="text-xs text-ink-secondary">
-                      {group.receivables.length}{' '}
-                      {group.receivables.length === 1 ? 'título aberto' : 'títulos abertos'}
-                    </p>
-                  </div>
+                <button
+                  type="button"
+                  onClick={() => navigate(`/fiado/${group.clientId}`)}
+                  className="w-full text-left rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 active:opacity-80 transition-opacity"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="text-base font-bold text-ink-primary truncate">
+                        {group.clientName}
+                      </h3>
+                      <p className="text-xs text-ink-secondary">
+                        {group.receivables.length}{' '}
+                        {group.receivables.length === 1 ? 'título aberto' : 'títulos abertos'}
+                      </p>
+                    </div>
 
-                  <div className="text-right">
-                    <span className="text-xs font-semibold text-ink-secondary block">
-                      Saldo Devedor:
-                    </span>
-                    <span className="text-lg font-black text-status-danger">
-                      {formatCurrencyBRL(group.totalDebt)}
-                    </span>
+                    <div className="text-right shrink-0">
+                      <span className="text-xs font-semibold text-ink-secondary block">
+                        Saldo Devedor:
+                      </span>
+                      <span className="text-lg font-black text-status-danger-text">
+                        {formatCurrencyBRL(group.totalDebt)}
+                      </span>
+                    </div>
                   </div>
-                </div>
+                </button>
 
-                <div className="flex items-center justify-between pt-2 border-t border-border text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border text-xs">
                   <span
                     className={`font-bold ${
-                      group.isOverdue ? 'text-status-danger' : 'text-amber-700'
+                      group.isOverdue ? 'text-status-danger-text' : 'text-amber-800'
                     }`}
                   >
                     {group.isOverdue ? '⚠️ Vencido em: ' : 'Vence em: '}
@@ -258,9 +303,9 @@ export const ReceivablesListPage: React.FC = () => {
                     type="button"
                     data-testid={`receivable-whatsapp-shortcut-${group.clientId}`}
                     onClick={(e) => handleWhatsApp(e, group)}
-                    className="min-h-[36px] rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white hover:bg-emerald-700 active:scale-95 transition-all flex items-center gap-1"
+                    className="min-h-[48px] rounded-xl bg-whatsapp px-3 py-2 text-xs font-bold text-white hover:bg-whatsapp-pressed active:scale-95 transition-all flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
                   >
-                    <span>📲</span>
+                    <span aria-hidden="true">📲</span>
                     <span>Cobrar WhatsApp</span>
                   </button>
                 </div>

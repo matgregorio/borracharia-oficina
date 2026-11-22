@@ -2,7 +2,6 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import React from 'react';
 import { App } from '../App';
 import { saveTokens } from '../api/client';
 import type {
@@ -154,7 +153,7 @@ describe('T-006 — Busca Rápida, Clientes e Veículos Compartilhados', () => {
 
     const user = userEvent.setup();
     const { unmount } = render(
-      <MemoryRouter initialEntries={['/clientes/cccccccc-cccc-cccc-cccc-cccccccccccc']}>
+      <MemoryRouter initialEntries={['/clientes/cccccccc-cccc-cccc-cccc-cccccccccccc']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -196,7 +195,7 @@ describe('T-006 — Busca Rápida, Clientes e Veículos Compartilhados', () => {
     vi.stubGlobal('fetch', empFetchMock);
 
     render(
-      <MemoryRouter initialEntries={['/clientes/cccccccc-cccc-cccc-cccc-cccccccccccc']}>
+      <MemoryRouter initialEntries={['/clientes/cccccccc-cccc-cccc-cccc-cccccccccccc']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -260,7 +259,7 @@ describe('T-006 — Busca Rápida, Clientes e Veículos Compartilhados', () => {
 
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={['/clientes/novo']}>
+      <MemoryRouter initialEntries={['/clientes/novo']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -337,7 +336,7 @@ describe('T-006 — Busca Rápida, Clientes e Veículos Compartilhados', () => {
 
     const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={['/veiculos/novo']}>
+      <MemoryRouter initialEntries={['/veiculos/novo']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );

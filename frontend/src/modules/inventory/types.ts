@@ -3,6 +3,7 @@ import type {
   StockMovementType,
   TireCondition,
 } from '../../api/schema';
+import { parseCurrencyBRLToNumber } from '../../utils/format';
 
 export const CATEGORY_DEFINITIONS: Record<
   ProductCategory,
@@ -106,12 +107,15 @@ export const PURCHASE_QUICK_QUANTITIES = [5, 10, 20, 50];
 /**
  * Calcula margem de lucro monetária e percentual em tempo real
  */
-export function calculateProfitAndMargin(costStr: string, saleStr: string): {
+export function calculateProfitAndMargin(
+  costStr?: string | number | null,
+  saleStr?: string | number | null
+): {
   marginAmount: string;
   marginPercent: string;
 } {
-  const cost = Number(costStr.replace(',', '.')) || 0;
-  const sale = Number(saleStr.replace(',', '.')) || 0;
+  const cost = parseCurrencyBRLToNumber(costStr);
+  const sale = parseCurrencyBRLToNumber(saleStr);
 
   if (sale <= 0) {
     return { marginAmount: '0,00', marginPercent: '0,00' };

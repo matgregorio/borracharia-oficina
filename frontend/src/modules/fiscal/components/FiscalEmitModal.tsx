@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError, apiClient } from '../../../api/client';
 import {
   AlertBanner,
+  BottomSheetModal,
   Button,
   TextField,
 } from '../../../design-system';
@@ -106,38 +107,44 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
   const [emittedDoc, setEmittedDoc] = useState<FiscalDocumentDetailResponse | null>(null);
   const [idemKey, setIdemKey] = useState<string>('');
 
-  const isTypeAvailable = (docType: FiscalDocumentType): { ok: boolean; reason?: string } => {
-    const active = activeDocByType[docType];
-    if (active) {
-      if (active.status === 'AUTHORIZED') {
-        return {
-          ok: false,
-          reason: `✓ Já emitida (#${String(active.number || 0).padStart(4, '0')})`,
-        };
+  const isTypeAvailable = useCallback(
+    (docType: FiscalDocumentType): { ok: boolean; reason?: string } => {
+      const active = activeDocByType[docType];
+      if (active) {
+        if (active.status === 'AUTHORIZED') {
+          return {
+            ok: false,
+            reason: `✓ Já emitida (#${String(active.number || 0).padStart(4, '0')})`,
+          };
+        }
+        if (active.status === 'PROCESSING' || active.status === 'PENDING') {
+          return { ok: false, reason: '⏳ Em processamento' };
+        }
+        return { ok: false, reason: '❌ Já registrada (reenvie em Notas Fiscais)' };
       }
-      if (active.status === 'PROCESSING' || active.status === 'PENDING') {
-        return { ok: false, reason: '⏳ Em processamento' };
-      }
-      return { ok: false, reason: '❌ Já registrada (reenvie em Notas Fiscais)' };
-    }
 
-    if (docType === 'NFSE') {
-      if (serviceItems.length === 0) return { ok: false, reason: 'Sem serviços na OS' };
-      if (unitConfig && !unitConfig.nfse_enabled) {
-        return { ok: false, reason: 'NFS-e desligada na config' };
+      if (docType === 'NFSE') {
+        if (serviceItems.length === 0) return { ok: false, reason: 'Sem serviços na OS' };
+        if (unitConfig && !unitConfig.nfse_enabled) {
+          return { ok: false, reason: 'NFS-e desligada na config' };
+        }
+        return { ok: true };
+      }
+
+      if (productItems.length === 0) return { ok: false, reason: 'Sem peças/pneus na OS' };
+      if (docType === 'NFCE' && unitConfig && !unitConfig.nfce_enabled) {
+        return { ok: false, reason: 'NFC-e desligada na config' };
+      }
+      if (docType === 'NFE' && unitConfig && !unitConfig.nfe_enabled) {
+        return { ok: false, reason: 'NF-e desligada na config' };
       }
       return { ok: true };
-    }
+    },
+    [activeDocByType, productItems.length, serviceItems.length, unitConfig]
+  );
 
-    if (productItems.length === 0) return { ok: false, reason: 'Sem peças/pneus na OS' };
-    if (docType === 'NFCE' && unitConfig && !unitConfig.nfce_enabled) {
-      return { ok: false, reason: 'NFC-e desligada na config' };
-    }
-    if (docType === 'NFE' && unitConfig && !unitConfig.nfe_enabled) {
-      return { ok: false, reason: 'NF-e desligada na config' };
-    }
-    return { ok: true };
-  };
+  const isTypeAvailableRef = useRef(isTypeAvailable);
+  isTypeAvailableRef.current = isTypeAvailable;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -158,7 +165,7 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
     setIdemKey(`${workOrder.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
 
     const candidates: FiscalDocumentType[] = ['NFSE', 'NFCE', 'NFE'];
-    const firstValid = candidates.find((t) => isTypeAvailable(t).ok) || null;
+    const firstValid = candidates.find((t) => isTypeAvailableRef.current(t).ok) || null;
     setSelectedType(firstValid);
 
     if (!workOrder.client_cpf_cnpj && workOrder.client_id) {
@@ -330,61 +337,60 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="fiscal-emit-modal-title"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/75 p-0 sm:p-4"
+    <BottomSheetModal
+      isOpen={isOpen}
+      onClose={onClose}
+      ariaLabelledBy="fiscal-emit-modal-title"
+      preventBackdropClose={isSubmitting}
+      testId="fiscal-emit-modal"
+      className="max-h-[92vh] overflow-y-auto space-y-4"
     >
-      <div
-        data-testid="fiscal-emit-modal"
-        className="w-full max-w-xl rounded-t-2xl sm:rounded-2xl border-2 border-border-strong bg-surface-card p-5 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto"
-      >
-        <div className="flex items-start justify-between gap-2 border-b border-border pb-3">
-          <div>
-            <h2 id="fiscal-emit-modal-title" className="text-xl font-bold text-ink-primary">
-              🏛️ Emitir Nota — OS #{String(workOrder.number).padStart(4, '0')}
-            </h2>
-            <p className="text-xs-safe font-medium text-ink-secondary">
-              {workOrder.client_name} • Placa {workOrder.vehicle_plate}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fechar janela de emissão"
-            className="min-h-[48px] min-w-[48px] rounded-xl text-xl font-bold text-ink-secondary hover:bg-surface-muted"
-          >
-            ✕
-          </button>
+      <div className="flex items-start justify-between gap-2 border-b border-border pb-3">
+        <div>
+          <h2 id="fiscal-emit-modal-title" className="text-xl font-bold text-ink-primary">
+            🏛️ Emitir Nota — OS #{String(workOrder.number).padStart(4, '0')}
+          </h2>
+          <p className="text-xs-safe font-medium text-ink-secondary">
+            {workOrder.client_name} • Placa {workOrder.vehicle_plate}
+          </p>
         </div>
-
-        {/* Faixa de Ambiente */}
-        <div
-          className={`rounded-xl border-2 p-3 text-base font-bold ${
-            environment === 'PRODUCTION'
-              ? 'border-status-info-border bg-status-info-bg text-status-info-text'
-              : 'border-status-warning-border bg-status-warning-bg text-status-warning-text'
-          }`}
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={isSubmitting}
+          aria-label="Fechar janela de emissão"
+          className="min-h-[48px] min-w-[48px] shrink-0 rounded-xl text-xl font-bold text-ink-secondary hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
         >
-          {environment === 'PRODUCTION'
-            ? '🏛️ Modo Produção — esta nota será enviada oficialmente.'
-            : '🧪 Modo Testes (Homologação) — esta nota não tem valor fiscal real.'}
-        </div>
+          ✕
+        </button>
+      </div>
 
-        {/* Pós-emissão */}
-        {emittedDoc ? (
-          <div className="space-y-4">
-            {emittedDoc.status === 'AUTHORIZED' && (
-              <div
-                data-testid="fiscal-emit-result-banner"
-                className="rounded-xl border-2 border-status-success-border bg-status-success-bg p-4 space-y-3 text-status-success-text"
-              >
-                <p className="text-lg font-extrabold">
-                  ✓ Nota Fiscal {DOC_TYPE_LABELS[emittedDoc.doc_type]?.short} #
-                  {String(emittedDoc.number || 0).padStart(4, '0')} autorizada com sucesso!
-                </p>
-                <div className="grid grid-cols-2 gap-3">
+      {/* Faixa de Ambiente */}
+      <div
+        className={`rounded-xl border-2 p-3 text-base font-bold ${
+          environment === 'PRODUCTION'
+            ? 'border-status-info-border bg-status-info-bg text-status-info-text'
+            : 'border-status-warning-border bg-status-warning-bg text-status-warning-text'
+        }`}
+      >
+        {environment === 'PRODUCTION'
+          ? '🏛️ Modo Produção — esta nota será enviada oficialmente.'
+          : '🧪 Modo Testes (Homologação) — esta nota não tem valor fiscal real.'}
+      </div>
+
+      {/* Pós-emissão */}
+      {emittedDoc ? (
+        <div className="space-y-4">
+          {emittedDoc.status === 'AUTHORIZED' && (
+            <div
+              data-testid="fiscal-emit-result-banner"
+              className="rounded-xl border-2 border-status-success-border bg-status-success-bg p-4 space-y-3 text-status-success-text"
+            >
+              <p className="text-lg font-extrabold">
+                ✓ Nota Fiscal {DOC_TYPE_LABELS[emittedDoc.doc_type]?.short} #
+                {String(emittedDoc.number || 0).padStart(4, '0')} autorizada com sucesso!
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Button
                     type="button"
                     variant="secondary"
@@ -559,10 +565,11 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
                     <button
                       key={docType}
                       type="button"
+                      aria-pressed={isSelected}
                       disabled={!avail.ok || isSubmitting}
                       data-testid={`fiscal-emit-type-${docType}`}
                       onClick={() => handleSelectType(docType)}
-                      className={`min-h-[64px] w-full rounded-xl border-2 p-3 text-left transition-colors ${
+                      className={`min-h-[64px] w-full rounded-xl border-2 p-3 text-left transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                         !avail.ok
                           ? 'cursor-not-allowed border-border bg-surface-muted text-ink-disabled'
                           : isSelected
@@ -650,7 +657,7 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
                         onChange={(e) =>
                           setRecIeIndicator(e.target.value as FiscalIeIndicator)
                         }
-                        className="min-h-[56px] w-full rounded-xl border-2 border-border bg-surface-card px-4 py-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none"
+                        className="min-h-[56px] w-full rounded-xl border-2 border-border bg-surface-card px-4 py-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
                       >
                         <option value="9">Não contribuinte (Pessoa Física / padrão)</option>
                         <option value="1">Contribuinte ICMS</option>
@@ -658,7 +665,7 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
                       </select>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <TextField
                         label="CEP *"
                         inputMode="numeric"
@@ -685,7 +692,7 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
                       data-testid="fiscal-emit-recipient-street-input"
                     />
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <TextField
                         label="Número *"
                         placeholder="1000"
@@ -702,8 +709,8 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
                       />
                     </div>
 
-                    <div className="grid grid-cols-3 gap-3">
-                      <div className="col-span-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="sm:col-span-2">
                         <TextField
                           label="Cidade *"
                           placeholder="São Paulo"
@@ -768,7 +775,6 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
             </div>
           </>
         )}
-      </div>
-    </div>
+    </BottomSheetModal>
   );
 };

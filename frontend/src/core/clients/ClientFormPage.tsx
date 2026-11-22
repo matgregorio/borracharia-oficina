@@ -5,6 +5,7 @@ import {
   AlertBanner,
   Button,
   MoneyInput,
+  SkeletonCard,
   TextField,
 } from '../../design-system';
 import { toApiDecimalString, triggerHapticFeedback } from '../../utils/format';
@@ -164,7 +165,9 @@ export const ClientFormPage: React.FC = () => {
       }
     >
       {isLoadingData ? (
-        <p className="text-base text-ink-secondary">Carregando dados do cliente...</p>
+        <div className="space-y-4" aria-busy="true">
+          <SkeletonCard />
+        </div>
       ) : (
         <form
           id="client-form"
@@ -185,35 +188,50 @@ export const ClientFormPage: React.FC = () => {
             />
           )}
 
-          <TextField
-            label="Nome do cliente *"
-            placeholder="Ex.: Carlos Eduardo Silva"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            data-testid="client-form-fullname-input"
-            disabled={isSubmitting}
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <TextField
+              label="Nome do cliente *"
+              placeholder="Ex.: Carlos Eduardo Silva"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              data-testid="client-form-fullname-input"
+              disabled={isSubmitting}
+            />
 
-          <TextField
-            label="Telefone / WhatsApp (com DDD) *"
-            placeholder="Ex.: (11) 98888-7777"
-            type="tel"
-            inputMode="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            data-testid="client-form-phone-input"
-            disabled={isSubmitting}
-          />
+            <TextField
+              label="Telefone / WhatsApp (com DDD) *"
+              placeholder="Ex.: (11) 98888-7777"
+              type="tel"
+              inputMode="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              data-testid="client-form-phone-input"
+              disabled={isSubmitting}
+            />
+          </div>
 
-          <TextField
-            label="Apelido ou empresa"
-            optionalLabel="opcional"
-            placeholder="Ex.: Carlão da Combi, Fazenda São José"
-            value={nickname}
-            onChange={(e) => setNickname(e.target.value)}
-            data-testid="client-form-nickname-input"
-            disabled={isSubmitting}
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <TextField
+              label="Apelido ou empresa"
+              optionalLabel="opcional"
+              placeholder="Ex.: Carlão da Combi, Fazenda São José"
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value)}
+              data-testid="client-form-nickname-input"
+              disabled={isSubmitting}
+            />
+
+            <TextField
+              label="CPF ou CNPJ"
+              optionalLabel="opcional"
+              placeholder="Somente números"
+              inputMode="numeric"
+              value={cpfCnpj}
+              onChange={(e) => setCpfCnpj(e.target.value)}
+              data-testid="client-form-cpfcnpj-input"
+              disabled={isSubmitting}
+            />
+          </div>
 
           {/* Campo Limite de Fiado (somente OWNER) */}
           {isOwner && (
@@ -226,17 +244,6 @@ export const ClientFormPage: React.FC = () => {
               disabled={isSubmitting}
             />
           )}
-
-          <TextField
-            label="CPF ou CNPJ"
-            optionalLabel="opcional"
-            placeholder="Somente números"
-            inputMode="numeric"
-            value={cpfCnpj}
-            onChange={(e) => setCpfCnpj(e.target.value)}
-            data-testid="client-form-cpfcnpj-input"
-            disabled={isSubmitting}
-          />
 
           <TextField
             label="Observações"

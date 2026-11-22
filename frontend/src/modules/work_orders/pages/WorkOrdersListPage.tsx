@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiClient, ApiError } from '../../../api/client';
 import type {
-  PaginatedWorkOrdersResponse,
   WorkOrderOwnerResponse,
   WorkOrderResponse,
   WorkOrderStatus,
@@ -30,7 +29,6 @@ export const WorkOrdersListPage: React.FC = () => {
   const isOwner = user?.role === 'OWNER';
 
   const [orders, setOrders] = useState<WorkOrderResponse[]>([]);
-  const [totalOrders, setTotalOrders] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -53,10 +51,8 @@ export const WorkOrdersListPage: React.FC = () => {
       });
 
       setOrders(res?.items || []);
-      setTotalOrders(res?.total || 0);
     } catch (err) {
       setOrders([]);
-      setTotalOrders(0);
       setErrorMessage(
         err instanceof ApiError
           ? err.message
@@ -93,12 +89,13 @@ export const WorkOrdersListPage: React.FC = () => {
         />
 
         {/* Chips de Filtro Rápido com gap-3 */}
-        <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+        <div className="flex gap-3 overflow-x-auto pb-1 no-scrollbar">
           <button
             type="button"
+            aria-pressed={activeFilter === 'ALL'}
             data-testid="work-orders-filter-ALL"
             onClick={() => setActiveFilter('ALL')}
-            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-colors ${
+            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeFilter === 'ALL'
                 ? 'border-brand-primary bg-brand-primary text-white'
                 : 'border-border-strong bg-surface-card text-ink-primary'
@@ -109,11 +106,12 @@ export const WorkOrdersListPage: React.FC = () => {
 
           <button
             type="button"
+            aria-pressed={activeFilter === 'OPEN'}
             data-testid="work-orders-filter-OPEN"
             onClick={() => setActiveFilter('OPEN')}
-            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-colors ${
+            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeFilter === 'OPEN'
-                ? 'border-amber-400 bg-amber-500 text-white font-black'
+                ? 'border-status-warning-border bg-status-warning-solid text-white font-black'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >
@@ -122,11 +120,12 @@ export const WorkOrdersListPage: React.FC = () => {
 
           <button
             type="button"
+            aria-pressed={activeFilter === 'IN_PROGRESS'}
             data-testid="work-orders-filter-IN_PROGRESS"
             onClick={() => setActiveFilter('IN_PROGRESS')}
-            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-colors ${
+            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeFilter === 'IN_PROGRESS'
-                ? 'border-blue-500 bg-blue-600 text-white font-black'
+                ? 'border-status-info-border bg-status-info-solid text-white font-black'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >
@@ -135,11 +134,12 @@ export const WorkOrdersListPage: React.FC = () => {
 
           <button
             type="button"
+            aria-pressed={activeFilter === 'WAITING_PARTS'}
             data-testid="work-orders-filter-WAITING_PARTS"
             onClick={() => setActiveFilter('WAITING_PARTS')}
-            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-colors ${
+            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeFilter === 'WAITING_PARTS'
-                ? 'border-orange-500 bg-orange-600 text-white font-black'
+                ? 'border-unit-mecanica-dark bg-unit-mecanica text-white font-black'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >
@@ -148,11 +148,12 @@ export const WorkOrdersListPage: React.FC = () => {
 
           <button
             type="button"
+            aria-pressed={activeFilter === 'COMPLETED'}
             data-testid="work-orders-filter-COMPLETED"
             onClick={() => setActiveFilter('COMPLETED')}
-            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-colors ${
+            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeFilter === 'COMPLETED'
-                ? 'border-emerald-500 bg-emerald-600 text-white font-black'
+                ? 'border-status-success-border bg-status-success-solid text-white font-black'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >
@@ -269,7 +270,7 @@ export const WorkOrdersListPage: React.FC = () => {
                         }
                       }}
                       onClick={() => navigate(`/ordens-servico/${wo.id}`)}
-                      className="cursor-pointer space-y-2.5 focus:outline-none focus:ring-2 focus:ring-brand-primary rounded-lg"
+                      className="cursor-pointer space-y-2.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 rounded-lg"
                     >
                       {/* Topo do cartão: Número, Placa e Status */}
                       <div className="flex items-start justify-between gap-2">

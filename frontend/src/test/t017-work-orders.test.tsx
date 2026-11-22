@@ -2,12 +2,10 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import React from 'react';
 import { App } from '../App';
 import { saveTokens } from '../api/client';
 import type {
   ClientResponse,
-  PaginatedQuotesResponse,
   PaginatedWorkOrdersResponse,
   QuoteResponse,
   TokenResponse,
@@ -302,7 +300,7 @@ describe('T-017 — Frontend dos Módulos de OS, Orçamentos e WhatsApp — Fase
     vi.stubGlobal('fetch', fetchMock);
 
     render(
-      <MemoryRouter initialEntries={['/ordens-servico']}>
+      <MemoryRouter initialEntries={['/ordens-servico']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -365,7 +363,7 @@ describe('T-017 — Frontend dos Módulos de OS, Orçamentos e WhatsApp — Fase
 
     // 1. Testa Listagem
     const { unmount } = render(
-      <MemoryRouter initialEntries={['/ordens-servico']}>
+      <MemoryRouter initialEntries={['/ordens-servico']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -381,7 +379,7 @@ describe('T-017 — Frontend dos Módulos de OS, Orçamentos e WhatsApp — Fase
 
     // 2. Testa Detalhes da OS
     render(
-      <MemoryRouter initialEntries={[`/ordens-servico/${mockWorkOrderEmployee.id}`]}>
+      <MemoryRouter initialEntries={[`/ordens-servico/${mockWorkOrderEmployee.id}`]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -437,7 +435,7 @@ describe('T-017 — Frontend dos Módulos de OS, Orçamentos e WhatsApp — Fase
     vi.stubGlobal('fetch', fetchMock);
 
     render(
-      <MemoryRouter initialEntries={['/ordens-servico/nova']}>
+      <MemoryRouter initialEntries={['/ordens-servico/nova']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -506,7 +504,7 @@ describe('T-017 — Frontend dos Módulos de OS, Orçamentos e WhatsApp — Fase
     vi.stubGlobal('fetch', fetchMock);
 
     render(
-      <MemoryRouter initialEntries={[`/orcamentos/${mockQuote.id}`]}>
+      <MemoryRouter initialEntries={[`/orcamentos/${mockQuote.id}`]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
@@ -545,7 +543,7 @@ describe('T-017 — Frontend dos Módulos de OS, Orçamentos e WhatsApp — Fase
     vi.stubGlobal('fetch', fetchMock);
 
     render(
-      <MemoryRouter initialEntries={['/ordens-servico']}>
+      <MemoryRouter initialEntries={['/ordens-servico']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );

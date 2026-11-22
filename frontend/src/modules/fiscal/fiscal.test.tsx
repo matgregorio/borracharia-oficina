@@ -1,4 +1,4 @@
-import React from 'react';
+import type { ReactElement } from 'react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -252,9 +252,12 @@ const sampleDocs: FiscalDocumentDetailResponse[] = [
   },
 ];
 
-function wrapWithProviders(ui: React.ReactElement, initialEntry = '/') {
+function wrapWithProviders(ui: ReactElement, initialEntry = '/') {
   return render(
-    <MemoryRouter initialEntries={[initialEntry]}>
+    <MemoryRouter
+      initialEntries={[initialEntry]}
+      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+    >
       <AuthProvider>
         <UnitProvider>{ui}</UnitProvider>
       </AuthProvider>
