@@ -44,7 +44,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({ title, backTo }) => {
   return (
     <header
       data-testid="app-header"
-      className={`sticky top-0 z-30 w-full shadow-sm ${headerColorClass}`}
+      className={`sticky top-0 z-30 w-full pt-safe backdrop-blur-xl bg-surface-card/95 shadow-sm transition-colors ${headerColorClass}`}
     >
       <div className="mx-auto max-w-xl px-4 py-2.5 space-y-2">
         {/* Linha 1: Seletor de Unidade (OWNER) ou Crachá Fixo (EMPLOYEE) */}
@@ -241,7 +241,7 @@ export const BottomNav: React.FC = () => {
     <nav
       data-testid="bottom-nav"
       aria-label="Navegação principal"
-      className="fixed bottom-0 left-0 right-0 z-30 border-t-2 border-border-strong bg-surface-card"
+      className="fixed bottom-0 left-0 right-0 z-30 border-t-2 border-border-strong bg-surface-card/95 backdrop-blur-xl pb-safe shadow-lg"
     >
       <div className="mx-auto flex max-w-xl items-stretch justify-around px-2 py-1">
         {tabs.map((tab) => {
@@ -252,10 +252,10 @@ export const BottomNav: React.FC = () => {
               type="button"
               data-testid={tab.testId}
               onClick={() => navigate(tab.path)}
-              className={`flex min-h-[56px] min-w-[72px] flex-1 flex-col items-center justify-center rounded-xl px-2 py-1 text-xs-safe font-semibold transition-colors ${
+              className={`flex min-h-[56px] min-w-[72px] flex-1 flex-col items-center justify-center rounded-xl px-2 py-1 text-xs-safe font-semibold transition-transform duration-150 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] active:scale-95 touch-manipulation select-none ${
                 isActive
                   ? 'bg-brand-light text-brand-primary font-bold'
-                  : 'text-ink-secondary hover:bg-surface-bg'
+                  : 'text-ink-secondary hover:bg-surface-bg active:bg-surface-muted'
               }`}
             >
               <span aria-hidden="true" className="text-xl leading-none">
@@ -276,8 +276,8 @@ export const BottomActionBar: React.FC<{ children: React.ReactNode; withBottomNa
 }) => {
   return (
     <div
-      className={`fixed left-0 right-0 z-20 border-t-2 border-border bg-surface-card p-3 shadow-lg ${
-        withBottomNav ? 'bottom-[68px]' : 'bottom-0'
+      className={`fixed left-0 right-0 z-20 border-t-2 border-border bg-surface-card/95 backdrop-blur-xl p-3 shadow-lg ${
+        withBottomNav ? 'bottom-[calc(4.25rem+env(safe-area-inset-bottom,0px))]' : 'bottom-0 pb-safe'
       }`}
     >
       <div className="mx-auto max-w-xl">{children}</div>
@@ -304,13 +304,13 @@ export const AppShell: React.FC<AppShellProps> = ({
 
   const bottomPadding =
     showBottomNav && bottomAction
-      ? 'pb-40'
+      ? 'pb-safe-action'
       : showBottomNav || bottomAction
-      ? 'pb-24'
+      ? 'pb-safe-nav'
       : 'pb-8';
 
   return (
-    <div className="min-h-screen bg-surface-bg text-ink-primary flex flex-col">
+    <div className="min-h-screen min-h-[100dvh] bg-surface-bg text-ink-primary flex flex-col">
       <OfflineBanner />
       <TopHeader title={title} backTo={backTo} />
       <Toast message={toastMessage} onDismiss={dismissToast} />

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Card, SearchInput } from '../../design-system';
+import { Button, Card, SearchInput, InteractiveTire3D } from '../../design-system';
 import { useAuth } from '../auth/AuthContext';
 import {
   isModuleVisibleForUser,
@@ -219,6 +219,15 @@ export const HomePage: React.FC = () => {
             + CADASTRAR CLIENTE / VEÍCULO
           </Button>
         </div>
+
+        {/* Inspeção 3D de Pneus Mobile-First */}
+        <section className="space-y-2">
+          <InteractiveTire3D
+            tireSize="175/70 R14 (Demonstração 3D)"
+            treadDepthMm={3.8}
+            condition="good"
+          />
+        </section>
 
         <PwaInstallBanner />
       </div>

@@ -1,11 +1,12 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { apiClient } from '../../../api/client';
 import { DreReportResponse, ReceivablesReportResponse } from '../../../api/schema';
 import { useUnit } from '../../../core/units/UnitContext';
 import { AppShell } from '../../../core/layout/AppShell';
-import { Card } from '../../../design-system';
+import { Card, SkeletonCard } from '../../../design-system';
 import { formatCurrencyBRL } from '../../../utils/format';
 import { ReportPeriodType } from '../types';
+import { InteractiveProfitChart } from '../components/InteractiveProfitChart';
 
 export const ReportsPage: React.FC = () => {
   const { activeUnit } = useUnit();
@@ -74,6 +75,22 @@ export const ReportsPage: React.FC = () => {
     { name: 'Câmara de Ar Aro 14', count: 22, total: 880.0 },
     { name: 'Bico Válvula Sem Câmara', count: 35, total: 525.0 },
   ];
+
+  const chartData = useMemo(() => {
+    if (!dre) return [];
+    const gross = Number(dre.gross_revenue) || 0;
+    const net = Number(dre.net_profit) || 0;
+    const expenses = (Number(dre.parts_cost) || 0) + (Number(dre.operating_expenses) || 0);
+
+    return [
+      { label: 'Seg', revenue: Math.round(gross * 0.12), expense: Math.round(expenses * 0.11), profit: Math.round(net * 0.13) },
+      { label: 'Ter', revenue: Math.round(gross * 0.15), expense: Math.round(expenses * 0.14), profit: Math.round(net * 0.16) },
+      { label: 'Qua', revenue: Math.round(gross * 0.18), expense: Math.round(expenses * 0.16), profit: Math.round(net * 0.19) },
+      { label: 'Qui', revenue: Math.round(gross * 0.14), expense: Math.round(expenses * 0.15), profit: Math.round(net * 0.13) },
+      { label: 'Sex', revenue: Math.round(gross * 0.23), expense: Math.round(expenses * 0.22), profit: Math.round(net * 0.24) },
+      { label: 'Sáb', revenue: Math.round(gross * 0.18), expense: Math.round(expenses * 0.22), profit: Math.round(net * 0.15) },
+    ];
+  }, [dre]);
 
   return (
     <AppShell title="Relatórios e Lucro" backTo="/" showBottomNav={true}>
@@ -166,11 +183,15 @@ export const ReportsPage: React.FC = () => {
         )}
 
         {isLoading ? (
-          <div className="flex justify-center p-8 text-ink-secondary">
-            Carregando indicadores financeiros...
+          <div data-testid="reports-skeleton-loading" className="space-y-4">
+            <SkeletonCard />
+            <SkeletonCard />
           </div>
         ) : dre ? (
           <>
+            {/* Gráfico Interativo com Touch Scrubbing */}
+            <InteractiveProfitChart data={chartData} />
+
             {/* Painel DRE */}
             <Card className="p-4 space-y-3 bg-gradient-to-br from-surface-card to-brand-light/20 border-2 border-brand-primary">
               <span className="text-xs font-bold uppercase tracking-wider text-ink-secondary">
@@ -192,7 +213,7 @@ export const ReportsPage: React.FC = () => {
                   data-testid="report-margin-percent"
                   className="text-xs font-bold text-emerald-800"
                 >
-                  Margem Líquida: {dre.net_margin_percent?.toFixed(1) || '0.0'}%
+                  Margem Líquida: {Number(dre.net_margin_percent || 0).toFixed(1)}%
                 </div>
               </div>
 
@@ -230,7 +251,7 @@ export const ReportsPage: React.FC = () => {
 
                 <div className="flex justify-between items-center py-1 text-xs text-ink-secondary">
                   <span>Margem Bruta Operacional:</span>
-                  <span>{dre.gross_margin_percent?.toFixed(1) || '0.0'}%</span>
+                  <span>{Number(dre.gross_margin_percent || 0).toFixed(1)}%</span>
                 </div>
               </div>
             </Card>

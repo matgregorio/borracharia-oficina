@@ -1,4 +1,5 @@
 import React from 'react';
+import { BottomSheetModal } from './BottomSheetModal';
 import { Button } from './Button';
 
 export interface ConfirmModalProps {
@@ -28,16 +29,9 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   confirmTestId,
   cancelTestId,
 }) => {
-  if (!isOpen) return null;
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="confirm-modal-title"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/75 p-0 sm:p-4"
-    >
-      <div className="w-full max-w-xl rounded-t-2xl sm:rounded-2xl border-2 border-border-strong bg-surface-card p-5 space-y-4 shadow-2xl">
+    <BottomSheetModal isOpen={isOpen} onClose={onCancel} showDragHandle={true}>
+      <div className="space-y-4">
         <div className="space-y-2">
           <h2 id="confirm-modal-title" className="text-xl font-bold text-ink-primary flex items-center gap-2">
             <span aria-hidden="true">{variant === 'danger' ? '⚠️' : '❓'}</span>
@@ -67,6 +61,6 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
           </Button>
         </div>
       </div>
-    </div>
+    </BottomSheetModal>
   );
 };

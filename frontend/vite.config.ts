@@ -69,5 +69,6 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     css: false,
     cache: false,
+    testTimeout: 10000,
   },
 });

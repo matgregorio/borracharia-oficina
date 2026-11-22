@@ -4,8 +4,7 @@ import uuid
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
-from app.core.auth.dependencies import get_current_user, require_unit_access
-from app.core.modules.dependencies import require_module_enabled
+from app.core.auth.dependencies import get_current_user, require_module_enabled
 from app.core.units.models import Unit
 from app.core.users.models import User
 from app.database import get_db
@@ -39,7 +38,7 @@ def list_schedules(
     status: ScheduleStatus | None = Query(None, description="Filtrar por status"),
     client_id: uuid.UUID | None = Query(None, description="Filtrar por cliente"),
     unit: Unit = Depends(require_module_enabled("scheduling")),
-    current_user: User = Depends(require_unit_access),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ScheduleListResponse:
     items, total = schedule_service.list_schedules(
@@ -64,7 +63,7 @@ def create_schedule(
     unit_id: uuid.UUID,
     payload: ScheduleCreateRequest,
     unit: Unit = Depends(require_module_enabled("scheduling")),
-    current_user: User = Depends(require_unit_access),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ScheduleResponse:
     return schedule_service.create_schedule(
@@ -84,7 +83,7 @@ def get_schedule(
     unit_id: uuid.UUID,
     id: uuid.UUID,
     unit: Unit = Depends(require_module_enabled("scheduling")),
-    current_user: User = Depends(require_unit_access),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ScheduleResponse:
     return schedule_service.get_schedule(
@@ -104,7 +103,7 @@ def update_schedule(
     id: uuid.UUID,
     payload: ScheduleUpdateRequest,
     unit: Unit = Depends(require_module_enabled("scheduling")),
-    current_user: User = Depends(require_unit_access),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ScheduleResponse:
     return schedule_service.update_schedule(
@@ -125,7 +124,7 @@ def convert_schedule_to_work_order(
     unit_id: uuid.UUID,
     id: uuid.UUID,
     unit: Unit = Depends(require_module_enabled("scheduling")),
-    current_user: User = Depends(require_unit_access),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ScheduleConvertToWorkOrderResponse:
     return schedule_service.convert_to_work_order(
@@ -146,7 +145,7 @@ def get_schedule_whatsapp_message(
     id: uuid.UUID,
     message_type: str = Query("CONFIRMATION", description="CONFIRMATION ou REMINDER"),
     unit: Unit = Depends(require_module_enabled("scheduling")),
-    current_user: User = Depends(require_unit_access),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ScheduleWhatsAppMessageResponse:
     return schedule_service.get_whatsapp_message(

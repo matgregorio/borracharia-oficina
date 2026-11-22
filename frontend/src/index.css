@@ -2,13 +2,150 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  /* Emil Kowalski Spring Physics curves */
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --duration-micro: 180ms;
+  --duration-transition: 280ms;
+  --duration-entrance: 360ms;
+}
+
 @layer base {
-  html,
+  html {
+    /* Suporte a tela cheia no iPhone com Safe Areas */
+    height: -webkit-fill-available;
+    scroll-behavior: smooth;
+  }
+
   body {
     background-color: #F1F5F9;
     color: #0F172A;
     font-size: 18px;
     line-height: 26px;
     -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
+  }
+}
+
+@layer utilities {
+  /* Safe Area insets para iPhone com Notch e Dynamic Island */
+  .pt-safe {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .pl-safe {
+    padding-left: env(safe-area-inset-left, 0px);
+  }
+  .pr-safe {
+    padding-right: env(safe-area-inset-right, 0px);
+  }
+
+  /* Paddings de rodapé compensados com a barra de navegação + Home Indicator */
+  .pb-safe-nav {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  }
+  .pb-safe-action {
+    padding-bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Glassmorphism Mobile-First ultra-suave */
+  .glass-surface {
+    background-color: rgba(255, 255, 255, 0.88);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+
+  /* Transição com mola natural padrão Emil Kowalski */
+  .transition-spring {
+    transition-timing-function: var(--ease-spring);
+    transition-duration: var(--duration-transition);
+  }
+  
+  .transition-micro {
+    transition-timing-function: var(--ease-spring-snappy);
+    transition-duration: var(--duration-micro);
+  }
+}
+
+/* Keyframes de animação de entrada e shimmer */
+@keyframes shimmerWave {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes springSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes springFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.animate-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.animate-shimmer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  transform: translateX(-100%);
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0,
+    rgba(255, 255, 255, 0.45) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: shimmerWave 1.6s infinite;
+  will-change: transform;
+}
+
+.animate-spring-up {
+  animation: springSlideUp 340ms var(--ease-spring) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-spring-fade {
+  animation: springFadeIn 220ms ease-out forwards;
+}
+
+/* Respeito estrito a Acessibilidade: prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
