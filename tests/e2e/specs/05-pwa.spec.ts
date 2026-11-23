@@ -1,9 +1,18 @@
 import { expect, test } from '@playwright/test';
 
+function resolveFromOrigin(targetPath: string, pageUrl: string, baseURL?: string): string {
+  const origin = (baseURL || new URL(pageUrl).origin).replace(/\/$/, '');
+  if (targetPath.startsWith('http')) {
+    return targetPath;
+  }
+  return `${origin}${targetPath.startsWith('/') ? '' : '/'}${targetPath}`;
+}
+
 test.describe('Fase 1 — PWA: Manifest Instalável, Meta Tags Mobile e Service Worker', () => {
   test('Manifest webmanifest válido, ícones configurados e meta tags Android/iOS presentes', async ({
     page,
     request,
+    baseURL,
   }) => {
     await page.goto('/login');
 
@@ -13,16 +22,23 @@ test.describe('Fase 1 — PWA: Manifest Instalável, Meta Tags Mobile e Service 
       .getAttribute('content');
     expect(viewportContent).toContain('width=device-width');
 
+    const appleCapable = await page
+      .locator('meta[name="apple-mobile-web-app-capable"]')
+      .getAttribute('content');
+    expect(appleCapable).toBe('yes');
+
+    const appleTouchIconHref = await page
+      .locator('link[rel="apple-touch-icon"]')
+      .getAttribute('href');
+    expect(appleTouchIconHref).toBeTruthy();
+
     const manifestHref = await page
       .locator('link[rel="manifest"]')
       .getAttribute('href');
     expect(manifestHref).toBeTruthy();
 
-    // Baixar e validar o JSON do manifest
-    const baseUrl = (process.env.BASE_URL || 'http://127.0.0.1:4173').replace(/\/$/, '');
-    const manifestUrl = manifestHref!.startsWith('http')
-      ? manifestHref!
-      : `${baseUrl}${manifestHref!.startsWith('/') ? '' : '/'}${manifestHref!}`;
+    // Baixar e validar o JSON do manifest respeitando o baseURL ativo
+    const manifestUrl = resolveFromOrigin(manifestHref!, page.url(), baseURL);
 
     const manifestRes = await request.get(manifestUrl);
     expect(manifestRes.status()).toBe(200);
@@ -32,21 +48,40 @@ test.describe('Fase 1 — PWA: Manifest Instalável, Meta Tags Mobile e Service 
       short_name?: string;
       display?: string;
       start_url?: string;
-      icons?: Array<{ src: string; sizes: string; type?: string }>;
+      icons?: Array<{ src: string; sizes: string; type?: string; purpose?: string }>;
     };
 
     expect(manifestJson.name).toBeTruthy();
     expect(manifestJson.short_name).toBeTruthy();
     expect(manifestJson.display).toBe('standalone');
     expect(Array.isArray(manifestJson.icons)).toBe(true);
-    expect(manifestJson.icons!.length).toBeGreaterThanOrEqual(2);
-    expect(manifestJson.icons!.some((i) => i.sizes?.includes('192x192'))).toBe(true);
-    expect(manifestJson.icons!.some((i) => i.sizes?.includes('512x512'))).toBe(true);
+    expect(manifestJson.icons!.length).toBeGreaterThanOrEqual(4);
+    expect(
+      manifestJson.icons!.some(
+        (i) => i.sizes?.includes('192x192') && i.purpose === 'any'
+      )
+    ).toBe(true);
+    expect(
+      manifestJson.icons!.some(
+        (i) => i.sizes?.includes('192x192') && i.purpose === 'maskable'
+      )
+    ).toBe(true);
+    expect(
+      manifestJson.icons!.some(
+        (i) => i.sizes?.includes('512x512') && i.purpose === 'any'
+      )
+    ).toBe(true);
+    expect(
+      manifestJson.icons!.some(
+        (i) => i.sizes?.includes('512x512') && i.purpose === 'maskable'
+      )
+    ).toBe(true);
   });
 
   test('Service Worker suportado e registrado/disponível sem cache imutável indevido', async ({
     page,
     request,
+    baseURL,
   }) => {
     await page.goto('/login');
 
@@ -54,8 +89,8 @@ test.describe('Fase 1 — PWA: Manifest Instalável, Meta Tags Mobile e Service 
     expect(swSupported).toBe(true);
 
     // Aguardar registro do service worker (quando habilitado no build de produção/teste) ou verificar script sw.js
-    const baseUrl = (process.env.BASE_URL || 'http://127.0.0.1:4173').replace(/\/$/, '');
-    const swRes = await request.get(`${baseUrl}/sw.js`);
+    const swUrl = resolveFromOrigin('/sw.js', page.url(), baseURL);
+    const swRes = await request.get(swUrl);
     expect(swRes.status()).toBe(200);
 
     const cacheControl = swRes.headers()['cache-control'] || '';

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import {
   getApiBaseUrl,
   getUnitsBySlug,
@@ -9,6 +9,18 @@ import {
   uniquePlate,
   uniqueSuffix,
 } from '../helpers/api-and-auth';
+
+async function confirmWorkOrderStatusModal(page: Page): Promise<void> {
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  const confirmButton = page
+    .getByTestId('work-order-status-confirm-button')
+    .or(dialog.getByRole('button', { name: /confirmar transição|sim, concluir serviço/i }))
+    .first();
+  await expect(confirmButton).toBeVisible();
+  await confirmButton.click();
+  await expect(dialog).toBeHidden();
+}
 
 test.describe('Fase 3 — Ordens de Serviço (work_orders), Orçamentos (quotes) e WhatsApp', () => {
   test('Abertura de OS, checklist, inclusão de itens (serviço e peça) e baixa automática de estoque ao concluir', async ({
@@ -110,6 +122,7 @@ test.describe('Fase 3 — Ordens de Serviço (work_orders), Orçamentos (quotes)
     await page.getByTestId('work-order-item-quantity-input').fill('1');
     await page.getByTestId('work-order-item-unit-price-input').fill('60.00');
     await page.getByTestId('work-order-item-submit-button').click();
+    await expect(page.getByTestId('work-order-item-modal')).toBeHidden();
 
     // Adicionar Peça do Estoque
     await page.getByTestId('work-order-add-item-button').click();
@@ -118,6 +131,7 @@ test.describe('Fase 3 — Ordens de Serviço (work_orders), Orçamentos (quotes)
     await page.getByTestId('work-order-item-product-select').selectOption(prodData.id);
     await page.getByTestId('work-order-item-quantity-input').fill('1');
     await page.getByTestId('work-order-item-submit-button').click();
+    await expect(page.getByTestId('work-order-item-modal')).toBeHidden();
 
     // Total deve ser R$ 340,00 (60 serviço + 280 peça)
     await expect(page.getByTestId('work-order-total-amount')).toContainText(/340/);
@@ -129,10 +143,12 @@ test.describe('Fase 3 — Ordens de Serviço (work_orders), Orçamentos (quotes)
 
     // 6. Transição de Status: Em Andamento -> Concluir OS
     await page.getByTestId('work-order-status-in-progress-button').click();
+    await confirmWorkOrderStatusModal(page);
     await expect(page.getByTestId('work-order-detail-status-badge')).toContainText(/andamento|serviço/i);
 
     // Concluir OS
     await page.getByTestId('work-order-status-complete-button').click();
+    await confirmWorkOrderStatusModal(page);
     await expect(page.getByTestId('work-order-detail-status-badge')).toContainText(/concluíd|pronta/i);
 
     // 7. Verificar Baixa de Estoque via API: saldo deve ter caído de 10 para 9
@@ -147,7 +163,7 @@ test.describe('Fase 3 — Ordens de Serviço (work_orders), Orçamentos (quotes)
     );
     expect(stockAfterRes.status()).toBe(200);
     const stockAfterJson = await stockAfterRes.json();
-    expect(stockAfterJson.current_stock).toBe(9);
+    expect(Number(stockAfterJson.stock_quantity ?? stockAfterJson.current_stock)).toBe(9);
   });
 
   test('Cancelamento de OS estorna o saldo das peças no estoque automaticamente', async ({
@@ -254,7 +270,8 @@ test.describe('Fase 3 — Ordens de Serviço (work_orders), Orçamentos (quotes)
         },
       }
     );
-    expect((await stockCompleted.json()).current_stock).toBe(8);
+    const stockCompletedJson = await stockCompleted.json();
+    expect(Number(stockCompletedJson.stock_quantity ?? stockCompletedJson.current_stock)).toBe(8);
 
     // 4. Cancelar a OS via UI na Mecânica de Motos
     await loginViaUI(page, SEED_USERS.owner1, SEED_PASSWORD);
@@ -263,6 +280,7 @@ test.describe('Fase 3 — Ordens de Serviço (work_orders), Orçamentos (quotes)
     await page.goto(`/ordens-servico/${osData.id}`);
     await expect(page.getByTestId('work-order-status-cancel-button')).toBeVisible();
     await page.getByTestId('work-order-status-cancel-button').click();
+    await confirmWorkOrderStatusModal(page);
 
     await expect(page.getByTestId('work-order-detail-status-badge')).toContainText(/cancelad/i);
 
@@ -276,7 +294,8 @@ test.describe('Fase 3 — Ordens de Serviço (work_orders), Orçamentos (quotes)
         },
       }
     );
-    expect((await stockReversed.json()).current_stock).toBe(10);
+    const stockReversedJson = await stockReversed.json();
+    expect(Number(stockReversedJson.stock_quantity ?? stockReversedJson.current_stock)).toBe(10);
   });
 
   test('Criação de Orçamento, Conversão em OS em 1 Toque e Disparo de WhatsApp', async ({
@@ -347,9 +366,8 @@ test.describe('Fase 3 — Ordens de Serviço (work_orders), Orçamentos (quotes)
     await page.getByTestId('quote-convert-button').click();
 
     const convertConfirmBtn = page.getByTestId('quote-convert-confirm-button');
-    if ((await convertConfirmBtn.count()) > 0) {
-      await convertConfirmBtn.click();
-    }
+    await expect(convertConfirmBtn).toBeVisible();
+    await convertConfirmBtn.click();
 
     // Deve redirecionar diretamente para a nova OS gerada
     await expect(page.getByTestId('work-order-detail-plate')).toContainText(plate);
@@ -447,7 +465,7 @@ test.describe('Fase 3 — Ordens de Serviço (work_orders), Orçamentos (quotes)
       }
     );
 
-    // 2. Consultar OS via API com token de EMPLOYEE -> cost_total, profit_amount e unit_cost omitidos
+    // 2. Consultar OS via API com token de EMPLOYEE -> custos, lucro e margem omitidos
     const empApiRes = await request.get(
       `${getApiBaseUrl()}/units/${units.borracharia.id}/work-orders/${osData.id}`,
       {
@@ -459,8 +477,12 @@ test.describe('Fase 3 — Ordens de Serviço (work_orders), Orçamentos (quotes)
     );
     expect(empApiRes.status()).toBe(200);
     const empJson = await empApiRes.json();
+    expect(empJson.total_cost, 'EMPLOYEE não deve receber total_cost').toBeUndefined();
+    expect(empJson.total_profit, 'EMPLOYEE não deve receber total_profit').toBeUndefined();
+    expect(empJson.margin_percent, 'EMPLOYEE não deve receber margin_percent').toBeUndefined();
     expect(empJson.cost_total, 'EMPLOYEE não deve receber cost_total').toBeUndefined();
     expect(empJson.profit_amount, 'EMPLOYEE não deve receber profit_amount').toBeUndefined();
+    expect(empJson.items[0].cost_price, 'EMPLOYEE não deve receber cost_price no item').toBeUndefined();
     expect(empJson.items[0].unit_cost, 'EMPLOYEE não deve receber unit_cost no item').toBeUndefined();
 
     // 3. Logar como EMPLOYEE via UI

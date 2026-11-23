@@ -107,7 +107,7 @@ class WorkOrderItemCreateRequest(BaseModel):
     item_type: WorkOrderItemType
     product_id: uuid.UUID | None = None
     service_code: str | None = Field(default=None, max_length=20)
-    name: str = Field(..., min_length=2, max_length=150)
+    name: str | None = Field(default=None, max_length=150)
     quantity: int = Field(..., ge=1)
     unit_price: str = Field(..., pattern=r"^\d+(\.\d{1,2})?$")
 

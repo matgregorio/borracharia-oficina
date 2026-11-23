@@ -68,9 +68,7 @@ test.describe('Fase 2 — Módulo de Estoque (inventory): Pneus, Compras, Ajuste
     await page.getByTestId('inventory-search-input').fill(tireMeasure);
 
     // Passo 3: Ver cartão com saldo e tocar para abrir a ficha completa
-    const productCard = page
-      .getByTestId('inventory-product-card')
-      .filter({ hasText: tireName });
+    const productCard = page.getByTestId(`inventory-product-card-${productId}`);
     await expect(productCard).toBeVisible();
     await productCard.click();
 
@@ -87,9 +85,7 @@ test.describe('Fase 2 — Módulo de Estoque (inventory): Pneus, Compras, Ajuste
 
     await page.goto('/estoque');
     await page.getByTestId('inventory-search-input').fill(tireMeasure);
-    await expect(
-      page.getByTestId('inventory-product-card').filter({ hasText: tireName })
-    ).toHaveCount(0);
+    await expect(page.getByTestId(`inventory-product-card-${productId}`)).toHaveCount(0);
 
     // Também verificar isolamento via API direta na Mecânica de Motos -> 404
     const isolationRes = await request.get(
@@ -142,6 +138,8 @@ test.describe('Fase 2 — Módulo de Estoque (inventory): Pneus, Compras, Ajuste
     // Detalhe do produto criado
     await expect(page.getByTestId('product-detail-name')).toContainText(tireName);
     await expect(page.getByTestId('product-detail-stock-quantity')).toContainText('5');
+    const createdProductId = page.url().match(/\/estoque\/produtos\/([^/?#]+)/)?.[1];
+    expect(createdProductId, 'URL deve conter o ID do produto criado').toBeTruthy();
 
     // Dono vê bloco financeiro com custo e margem
     await expect(page.getByTestId('product-detail-financial-block')).toBeVisible();
@@ -161,6 +159,7 @@ test.describe('Fase 2 — Módulo de Estoque (inventory): Pneus, Compras, Ajuste
     // 3. Registrar Ajuste Manual com motivo obrigatório (-11 unidades -> novo saldo 4)
     await page.getByTestId('product-detail-adjust-button').click();
     await expect(page.getByTestId('adjustment-form-quantity-input')).toBeVisible();
+    await expect(page.getByTestId('adjustment-form-new-balance-preview')).toContainText('15 un');
     await page.getByTestId('adjustment-mode-subtraction').click();
     await page.getByTestId('adjustment-form-quantity-input').fill('11');
     await page.getByTestId('adjustment-form-reason-input').fill('Acerto de inventário físico mensal');
@@ -171,24 +170,26 @@ test.describe('Fase 2 — Módulo de Estoque (inventory): Pneus, Compras, Ajuste
 
     // 4. Testar bloqueio contra saldo negativo no ajuste manual
     await page.getByTestId('product-detail-adjust-button').click();
+    await expect(page.getByTestId('adjustment-form-new-balance-preview')).toContainText('4 un');
     await page.getByTestId('adjustment-mode-subtraction').click();
     await page.getByTestId('adjustment-form-quantity-input').fill('10'); // Tentativa de subtrair 10 quando só há 4
     await page.getByTestId('adjustment-form-reason-input').fill('Tentativa de ajuste inválido');
-    await page.getByTestId('adjustment-form-submit-button').click();
 
-    // Deve exibir erro e não permitir ajuste negativo
-    await expect(page.getByTestId('adjustment-form-error-banner')).toBeVisible();
-    await expect(page.getByTestId('adjustment-form-error-banner')).toContainText(
-      /negativo|insuficiente|saldo/i
+    // O botão de envio deve ficar desabilitado e a prévia deve exibir alerta inline de saldo negativo
+    await expect(page.getByTestId('adjustment-form-submit-button')).toBeDisabled();
+    await expect(page.getByTestId('adjustment-form-new-balance-preview')).toBeVisible();
+    await expect(page.getByTestId('adjustment-form-new-balance-preview')).toContainText(
+      /negativo|não pode ficar negativo|-6 un/i
     );
+    await expect(
+      page.getByTestId('adjustment-form-new-balance-preview').getByRole('alert')
+    ).toBeVisible();
 
     // 5. Validar alerta de estoque baixo na lista principal (saldo 4 <= mínimo 6)
     await page.goto('/estoque');
     await expect(page.getByTestId('inventory-filter-low-stock')).toBeVisible();
     await page.getByTestId('inventory-filter-low-stock').click();
-    await expect(
-      page.getByTestId('inventory-product-card').filter({ hasText: tireName })
-    ).toBeVisible();
+    await expect(page.getByTestId(`inventory-product-card-${createdProductId}`)).toBeVisible();
   });
 
   test('Segurança e restrição para FUNCIONÁRIO (EMPLOYEE): Ocultação de custos e bloqueio de rotas administrativas', async ({
@@ -251,7 +252,7 @@ test.describe('Fase 2 — Módulo de Estoque (inventory): Pneus, Compras, Ajuste
 
     // Funcionário busca e abre a ficha do produto
     await page.getByTestId('inventory-search-input').fill(tireName);
-    const card = page.getByTestId('inventory-product-card').filter({ hasText: tireName });
+    const card = page.getByTestId(`inventory-product-card-${productData.id}`);
     await expect(card).toBeVisible();
     await card.click();
 

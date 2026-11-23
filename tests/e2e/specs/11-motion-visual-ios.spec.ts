@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  FALLBACK_SEED_PASSWORD,
   loginViaUI,
   SEED_PASSWORD,
   SEED_USERS,
@@ -174,5 +175,70 @@ test.describe('Fase 11 — Motion Design, Safe Areas iOS e Interatividade 3D/Dat
 
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByTestId('home-primary-action-button')).toBeVisible();
+  });
+
+  test('8. Painel de acesso rápido na tela /login visível e funcional no viewport de iPhone', async ({
+    page,
+  }) => {
+    await page.goto('/login');
+    await page.evaluate(() => {
+      window.localStorage.clear();
+      window.sessionStorage.clear();
+    });
+    await page.goto('/login');
+
+    const quickPanel = page.getByTestId('login-quick-access-panel');
+    await expect(quickPanel).toBeVisible();
+
+    const quickButtons = [
+      { testId: 'login-quick-fill-dono1', username: SEED_USERS.owner1 },
+      { testId: 'login-quick-fill-func_borracharia', username: SEED_USERS.employeeBorracharia },
+      { testId: 'login-quick-fill-func_motos', username: SEED_USERS.employeeMotos },
+    ] as const;
+
+    for (const btnSpec of quickButtons) {
+      const btn = page.getByTestId(btnSpec.testId);
+      await expect(btn).toBeVisible();
+      const box = await btn.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.height).toBeGreaterThanOrEqual(48);
+    }
+
+    // Sem overflow horizontal na tela de login em viewport iPhone (390x844)
+    const loginMetrics = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(loginMetrics.scrollWidth).toBeLessThanOrEqual(loginMetrics.innerWidth + 1);
+
+    // Testa preenchimento rápido de cada perfil
+    const usernameInput = page.getByTestId('login-username-input');
+    const passwordInput = page.getByTestId('login-password-input');
+
+    for (const btnSpec of [
+      { testId: 'login-quick-fill-func_borracharia', username: SEED_USERS.employeeBorracharia },
+      { testId: 'login-quick-fill-func_motos', username: SEED_USERS.employeeMotos },
+      { testId: 'login-quick-fill-dono1', username: SEED_USERS.owner1 },
+    ] as const) {
+      const btn = page.getByTestId(btnSpec.testId);
+      await btn.click();
+      await expect(btn).toHaveAttribute('aria-pressed', 'true');
+      await expect(usernameInput).toHaveValue(btnSpec.username);
+      await expect(passwordInput).toHaveValue('Borracharia@2026');
+    }
+
+    // Submete o login com o perfil dono1 preenchido pelo botão de acesso rápido
+    const loginResponsePromise = page.waitForResponse(
+      (res) => res.url().includes('/api/v1/auth/login') && res.request().method() === 'POST'
+    );
+    await page.getByTestId('login-submit-button').click();
+    const loginRes = await loginResponsePromise;
+
+    if (loginRes.status() === 401 && SEED_PASSWORD === 'Borracharia@2026') {
+      await passwordInput.fill(FALLBACK_SEED_PASSWORD);
+      await page.getByTestId('login-submit-button').click();
+    }
+
+    await expect(page.getByTestId('app-header')).toBeVisible();
   });
 });

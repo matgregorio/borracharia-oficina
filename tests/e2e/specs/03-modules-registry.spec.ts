@@ -9,25 +9,32 @@ import {
   setModuleEnabledViaAPI,
 } from '../helpers/api-and-auth';
 
+const DEFAULT_ENABLED_MODULES = [
+  'inventory',
+  'work_orders',
+  'quotes',
+  'cash_register',
+  'receivables',
+  'reports',
+  'scheduling',
+] as const;
+
 test.describe('Fase 1 — Registro Central de Módulos, Dependências e Isolamento por Unidade', () => {
   test.afterEach(async ({ request }) => {
-    // Garantir estado limpo de scheduling ligado em ambas as unidades após cada teste
+    // Garantir estado limpo de todos os módulos padrão ligados em ambas as unidades após cada teste
     const ownerAuth = await loginViaAPI(request, SEED_USERS.owner1, SEED_PASSWORD);
     const units = await getUnitsBySlug(request, ownerAuth.access_token);
-    await setModuleEnabledViaAPI(
-      request,
-      ownerAuth.access_token,
-      units.borracharia.id,
-      'scheduling',
-      true
-    );
-    await setModuleEnabledViaAPI(
-      request,
-      ownerAuth.access_token,
-      units.mecanica_motos.id,
-      'scheduling',
-      true
-    );
+    for (const unitId of [units.borracharia.id, units.mecanica_motos.id]) {
+      for (const moduleCode of DEFAULT_ENABLED_MODULES) {
+        await setModuleEnabledViaAPI(
+          request,
+          ownerAuth.access_token,
+          unitId,
+          moduleCode,
+          true
+        );
+      }
+    }
   });
 
   test('Módulo fiscal começa desligado por padrão nas duas unidades e não liga sem configuração completa', async ({

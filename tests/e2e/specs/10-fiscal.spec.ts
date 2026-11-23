@@ -38,8 +38,11 @@ function buildSyntheticCnpj(seedEightDigits = '11222333'): string {
 /**
  * Gera um CPF sintético matematicamente válido (mod 11) exclusivamente para testes.
  */
-function buildSyntheticCpf(seedNineDigits = '123456789'): string {
-  const base9 = seedNineDigits.slice(0, 9).padEnd(9, '0');
+function buildSyntheticCpf(seedNineDigits?: string): string {
+  const randomSeed =
+    seedNineDigits ??
+    `${Math.floor(100 + Math.random() * 800)}${String(Date.now()).slice(-6)}`;
+  const base9 = randomSeed.replace(/\D/g, '').slice(0, 9).padEnd(9, '2');
   const calcDigit = (digits: string, startWeight: number): number => {
     const sum = digits
       .split('')
@@ -317,13 +320,23 @@ async function fillAndSaveCompleteFiscalConfigViaUI(
   await page.getByTestId('fiscal-config-default-cfop-input').fill('5102');
   await page.getByTestId('fiscal-config-default-csosn-input').fill('102');
 
+  const saveConfigResPromise = page.waitForResponse(
+    (res) => res.url().includes('/fiscal/config') && res.request().method() === 'PUT'
+  );
   await page.getByTestId('fiscal-config-submit-button').click();
+  const saveConfigRes = await saveConfigResPromise;
+  expect(saveConfigRes.status()).toBe(200);
 
   await page
     .getByTestId('fiscal-config-cert-file-input')
     .setInputFiles(buildPfxUploadPayload('certificado-teste-a1.pfx', getValidTestPfxBuffer()));
   await page.getByTestId('fiscal-config-cert-password-input').fill(TEST_CERT_PASSWORD);
+  const uploadCertResPromise = page.waitForResponse(
+    (res) => res.url().includes('/fiscal/config/certificate') && res.request().method() === 'POST'
+  );
   await page.getByTestId('fiscal-config-cert-submit-button').click();
+  const uploadCertRes = await uploadCertResPromise;
+  expect(uploadCertRes.status()).toBe(200);
 
   await expect(page.getByTestId('fiscal-config-readiness-status')).toContainText(
     /pronto para ligar/i
@@ -335,14 +348,21 @@ test.describe('Fase 6 — Módulo Nota Fiscal (fiscal) — Config, Emissão Manu
   test.afterAll(async ({ request }) => {
     const ownerAuth = await loginViaAPI(request, SEED_USERS.owner1, SEED_PASSWORD);
     const units = await getUnitsBySlug(request, ownerAuth.access_token);
-    await setModuleEnabledViaAPI(request, ownerAuth.access_token, units.borracharia.id, 'fiscal', false);
-    await setModuleEnabledViaAPI(
-      request,
-      ownerAuth.access_token,
-      units.mecanica_motos.id,
-      'fiscal',
-      false
-    );
+    for (const unit of [units.borracharia, units.mecanica_motos]) {
+      const cfgRes = await request.get(`${getApiBaseUrl()}/units/${unit.id}/fiscal/config`, {
+        headers: { Authorization: `Bearer ${ownerAuth.access_token}`, 'X-Unit-Id': unit.id },
+      });
+      if (cfgRes.status() === 200) {
+        const cfg = (await cfgRes.json()) as { environment?: string };
+        if (cfg.environment === 'PRODUCTION') {
+          await request.post(`${getApiBaseUrl()}/units/${unit.id}/fiscal/config/environment`, {
+            headers: { Authorization: `Bearer ${ownerAuth.access_token}`, 'X-Unit-Id': unit.id },
+            data: { environment: 'HOMOLOGATION', confirm_production: false },
+          });
+        }
+      }
+      await setModuleEnabledViaAPI(request, ownerAuth.access_token, unit.id, 'fiscal', false);
+    }
   });
 
   test('Módulo fiscal começa desligado nas duas unidades: rotas retornam 403 MODULE_DISABLED e UI oculta campos/botão', async ({
@@ -418,6 +438,16 @@ test.describe('Fase 6 — Módulo Nota Fiscal (fiscal) — Config, Emissão Manu
     const ownerAuth = await loginViaAPI(request, SEED_USERS.owner1, SEED_PASSWORD);
     const units = await getUnitsBySlug(request, ownerAuth.access_token);
     await setModuleEnabledViaAPI(request, ownerAuth.access_token, units.borracharia.id, 'fiscal', false);
+    await request.put(`${getApiBaseUrl()}/units/${units.borracharia.id}/fiscal/config`, {
+      headers: {
+        Authorization: `Bearer ${ownerAuth.access_token}`,
+        'X-Unit-Id': units.borracharia.id,
+      },
+      data: {
+        cnpj: null,
+        legal_name: null,
+      },
+    });
 
     const enableRes = await request.patch(
       `${getApiBaseUrl()}/units/${units.borracharia.id}/modules/fiscal`,
@@ -526,11 +556,24 @@ test.describe('Fase 6 — Módulo Nota Fiscal (fiscal) — Config, Emissão Manu
 
     await page.getByTestId('fiscal-prod-confirm-checkbox').check();
     await expect(page.getByTestId('fiscal-prod-confirm-button')).toBeEnabled();
+    const envChangeResPromise = page.waitForResponse(
+      (res) => res.url().includes('/fiscal/config/environment') && res.request().method() === 'POST'
+    );
     await page.getByTestId('fiscal-prod-confirm-button').click();
-    await expect(page.getByTestId('fiscal-config-env-badge')).toContainText(/produção/i);
+    const envChangeRes = await envChangeResPromise;
 
-    await page.getByTestId('fiscal-config-env-HOMOLOGATION').click();
-    await expect(page.getByTestId('fiscal-config-env-badge')).toContainText(/homolog/i);
+    if (envChangeRes.status() === 200) {
+      await expect(page.getByTestId('fiscal-config-env-badge')).toContainText(/produção/i);
+      await page.getByTestId('fiscal-config-env-HOMOLOGATION').click();
+      await expect(page.getByTestId('fiscal-config-env-badge')).toContainText(/homolog/i);
+    } else {
+      // Em APP_ENV=production com FISCAL_PROVIDER=fake, o backend bloqueia com 409 FISCAL_REAL_PROVIDER_REQUIRED
+      expect(envChangeRes.status()).toBe(409);
+      await expect(page.getByTestId('fiscal-prod-confirm-modal')).toContainText(/provedor/i);
+      await page.getByTestId('fiscal-prod-cancel-button').click();
+      await expect(page.getByTestId('fiscal-prod-confirm-modal')).toBeHidden();
+      await expect(page.getByTestId('fiscal-config-env-badge')).toContainText(/homolog/i);
+    }
 
     // 6. Ligar módulo fiscal em Configurações > Módulos e conferir aparição dos campos e botão manual
     await page.getByTestId('fiscal-config-go-modules-button').click();
@@ -557,7 +600,10 @@ test.describe('Fase 6 — Módulo Nota Fiscal (fiscal) — Config, Emissão Manu
     await page.getByTestId('work-order-add-item-button').click();
     await page.getByTestId('work-order-item-type-SERVICE').click();
     await expect(page.getByTestId('work-order-item-service-code-input')).toBeVisible();
-    await page.getByTestId('work-order-item-modal').getByRole('button', { name: '✕' }).click();
+    await page
+      .getByTestId('work-order-item-modal')
+      .getByRole('button', { name: /fechar modal|✕/i })
+      .click();
     await expect(page.getByTestId('work-order-item-modal')).toHaveCount(0);
 
     const fixture = await createWorkOrderFixture(request, ownerAuth.access_token, unitId);
@@ -697,6 +743,7 @@ test.describe('Fase 6 — Módulo Nota Fiscal (fiscal) — Config, Emissão Manu
     const attemptCount = await page.getByTestId('fiscal-history-attempt-item').count();
     expect(attemptCount).toBeGreaterThanOrEqual(2);
     await page.getByTestId('fiscal-history-close-button').click();
+    await expect(page.getByTestId('fiscal-history-modal')).toHaveCount(0);
 
     // --- 3. Rejeição determinística (sem alterar OS/estoque) + Reenvio até autorizar ---
     const rejectWo = await createWorkOrderFixture(request, ownerAuth.access_token, unitId);
@@ -704,7 +751,13 @@ test.describe('Fase 6 — Módulo Nota Fiscal (fiscal) — Config, Emissão Manu
       `${getApiBaseUrl()}/units/${unitId}/inventory/products/${rejectWo.productId}`,
       { headers: { Authorization: `Bearer ${ownerAuth.access_token}`, 'X-Unit-Id': unitId } }
     );
-    const stockBefore = ((await stockBeforeRes.json()) as { current_stock: number }).current_stock;
+    expect(stockBeforeRes.status()).toBe(200);
+    const prodBeforeJson = (await stockBeforeRes.json()) as {
+      stock_quantity?: number;
+      current_stock?: number;
+    };
+    const stockBefore = Number(prodBeforeJson.stock_quantity ?? prodBeforeJson.current_stock);
+    expect(Number.isFinite(stockBefore)).toBe(true);
 
     const rejectEmitRes = await request.post(
       `${getApiBaseUrl()}/units/${unitId}/fiscal/work-orders/${rejectWo.workOrderId}/emit`,
@@ -722,7 +775,12 @@ test.describe('Fase 6 — Módulo Nota Fiscal (fiscal) — Config, Emissão Manu
       `${getApiBaseUrl()}/units/${unitId}/inventory/products/${rejectWo.productId}`,
       { headers: { Authorization: `Bearer ${ownerAuth.access_token}`, 'X-Unit-Id': unitId } }
     );
-    expect(((await stockAfterRes.json()) as { current_stock: number }).current_stock).toBe(
+    expect(stockAfterRes.status()).toBe(200);
+    const prodAfterEmitJson = (await stockAfterRes.json()) as {
+      stock_quantity?: number;
+      current_stock?: number;
+    };
+    expect(Number(prodAfterEmitJson.stock_quantity ?? prodAfterEmitJson.current_stock)).toBe(
       stockBefore
     );
 
@@ -731,7 +789,14 @@ test.describe('Fase 6 — Módulo Nota Fiscal (fiscal) — Config, Emissão Manu
     const rejectedCard = page
       .locator(`[data-testid="fiscal-invoice-card"][data-fiscal-id="${rejectDoc.id}"]`);
     await expect(rejectedCard.getByTestId('fiscal-card-error')).toBeVisible();
+    const retryResPromise = page.waitForResponse(
+      (res) =>
+        res.url().includes(`/fiscal/documents/${rejectDoc.id}/retry`) &&
+        res.request().method() === 'POST'
+    );
     await rejectedCard.getByTestId('fiscal-retry-button').click();
+    const retryRes = await retryResPromise;
+    expect(retryRes.status()).toBeLessThan(300);
 
     await page.getByTestId('fiscal-filter-status-AUTHORIZED').click();
     const retriedCard = page

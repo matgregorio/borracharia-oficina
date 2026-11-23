@@ -1093,8 +1093,6 @@ class FiscalService(FiscalConfigStatusContract):
     ) -> str | None:
         if provider_name != "fake":
             return None
-        if get_settings().app_env.strip().lower() not in {"development", "test"}:
-            return None
         return requested_mode
 
     def emit_for_work_order(

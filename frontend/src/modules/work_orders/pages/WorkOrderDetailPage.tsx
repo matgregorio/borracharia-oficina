@@ -389,13 +389,13 @@ export const WorkOrderDetailPage: React.FC = () => {
         </Card>
 
         {/* Máquina de Estados de 1 Toque */}
-        {!isClosed && (
+        {order.status !== 'CANCELED' && (
           <Card className="p-3 space-y-2">
             <span className="block text-xs-safe font-bold uppercase text-ink-secondary">
               Mudar Andamento do Serviço:
             </span>
             <div className="flex flex-wrap gap-2">
-              {order.status !== 'IN_PROGRESS' && (
+              {!isClosed && order.status !== 'IN_PROGRESS' && (
                 <Button
                   type="button"
                   variant="secondary"
@@ -408,7 +408,7 @@ export const WorkOrderDetailPage: React.FC = () => {
                 </Button>
               )}
 
-              {order.status !== 'WAITING_PARTS' && (
+              {!isClosed && order.status !== 'WAITING_PARTS' && (
                 <Button
                   type="button"
                   variant="secondary"

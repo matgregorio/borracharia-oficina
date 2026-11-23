@@ -617,6 +617,9 @@ class WorkOrderService:
                 message="Não é possível adicionar itens a uma OS finalizada.",
             )
 
+        item_cost_price: Decimal | None = None
+        item_name = (payload.name or "").strip()
+
         if payload.item_type == WorkOrderItemType.PRODUCT:
             if not payload.product_id:
                 raise AppException(
@@ -633,6 +636,16 @@ class WorkOrderService:
                         code="PRODUCT_NOT_FOUND",
                         message="Produto não encontrado ou inativo nesta unidade.",
                     )
+                item_cost_price = snapshot.cost_price
+                if not item_name:
+                    item_name = snapshot.name
+
+        if len(item_name) < 2:
+            raise AppException(
+                status_code=400,
+                code="INVALID_ITEM_NAME",
+                message="Nome ou descrição do item deve ter ao menos 2 caracteres.",
+            )
 
         unit_price = Decimal(payload.unit_price)
         quantity = payload.quantity
@@ -648,10 +661,11 @@ class WorkOrderService:
             item_type=payload.item_type.value,
             product_id=payload.product_id,
             service_code=service_code,
-            name=payload.name,
+            name=item_name,
             quantity=quantity,
             unit_price=unit_price,
             total_price=total_price,
+            cost_price=item_cost_price,
         )
         wo.items.append(item)
         db.flush()

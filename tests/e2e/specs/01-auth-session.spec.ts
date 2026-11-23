@@ -43,6 +43,28 @@ test.describe('Fase 1 — Autenticação, Sessão Longa, Logout e Bloqueio por T
     await expect(page.getByTestId('unit-switch-mecanica_motos')).toBeVisible();
   });
 
+  test('Painel de Acesso Rápido exibe perfis e preenche usuário e senha ao tocar em dono1', async ({
+    page,
+  }) => {
+    await page.goto('/login');
+
+    const quickAccessPanel = page.getByTestId('login-quick-access-panel');
+    const quickFillOwner1 = page.getByTestId('login-quick-fill-dono1');
+    const quickFillEmpBorracharia = page.getByTestId('login-quick-fill-func_borracharia');
+    const quickFillEmpMotos = page.getByTestId('login-quick-fill-func_motos');
+
+    await expect(quickAccessPanel).toBeVisible();
+    await expect(quickFillOwner1).toBeVisible();
+    await expect(quickFillEmpBorracharia).toBeVisible();
+    await expect(quickFillEmpMotos).toBeVisible();
+
+    await quickFillOwner1.click();
+
+    await expect(quickFillOwner1).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('login-username-input')).toHaveValue('dono1');
+    await expect(page.getByTestId('login-password-input')).toHaveValue('Borracharia@2026');
+  });
+
   test('Login válido como FUNCIONÁRIO (EMPLOYEE) entra direto na sua unidade vinculada', async ({
     page,
   }) => {
