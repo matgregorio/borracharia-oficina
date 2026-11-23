@@ -70,27 +70,39 @@ test.describe('Fase 11 — Motion Design, Safe Areas iOS e Interatividade 3D/Dat
     await expect(bottomSheet).not.toBeVisible();
   });
 
-  test('4. Widget 3D de Inspeção do Pneu com rotação interativa ao toque', async ({ page }) => {
+  test('4. Dashboard Interativo na Home (KPIs financeiros, gráfico, abas operacionais e ausência do 3D inútil)', async ({
+    page,
+  }) => {
     await loginViaUI(page, SEED_USERS.owner1, SEED_PASSWORD);
 
-    const widget3D = page.getByTestId('interactive-tire-3d-widget');
-    await expect(widget3D).toBeVisible();
+    // O widget 3D sem utilidade não deve existir na Home
+    await expect(page.getByTestId('interactive-tire-3d-widget')).toHaveCount(0);
 
-    // Simula gesto de toque / arraste no elemento 3D
-    const box = await widget3D.boundingBox();
-    expect(box).not.toBeNull();
+    // Painel interativo ao vivo visível com KPIs financeiros para OWNER
+    const dashboard = page.getByTestId('home-interactive-dashboard');
+    await expect(dashboard).toBeVisible();
+    await expect(page.getByTestId('home-kpi-net-profit')).toBeVisible();
+    await expect(page.getByTestId('home-kpi-gross-revenue')).toBeVisible();
+    await expect(page.getByTestId('home-kpi-cash-register')).toBeVisible();
+    await expect(page.getByTestId('home-kpi-receivables')).toBeVisible();
 
-    const startX = box!.x + box!.width / 2;
-    const startY = box!.y + box!.height / 2;
+    // Alternar períodos financeiros no Dashboard da Home
+    await page.getByTestId('home-dashboard-period-TODAY').click();
+    await expect(page.getByTestId('home-dashboard-period-TODAY')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('home-dashboard-period-MONTH').click();
 
-    await page.touchscreen.tap(startX, startY);
-    // Realiza drag touch gesture
-    await page.mouse.move(startX, startY);
-    await page.mouse.down();
-    await page.mouse.move(startX + 60, startY + 20, { steps: 5 });
-    await page.mouse.up();
+    // Alternar abas operacionais (No Pátio, Concluídas, Agenda Hoje, Estoque Baixo)
+    await page.getByTestId('home-filter-completed').click();
+    await expect(page.getByTestId('home-filter-completed')).toHaveAttribute('aria-selected', 'true');
 
-    await expect(widget3D).toContainText('mm');
+    await page.getByTestId('home-filter-schedules').click();
+    await expect(page.getByTestId('home-filter-schedules')).toHaveAttribute('aria-selected', 'true');
+
+    await page.getByTestId('home-filter-low-stock').click();
+    await expect(page.getByTestId('home-filter-low-stock')).toHaveAttribute('aria-selected', 'true');
+
+    await page.getByTestId('home-filter-patio').click();
+    await expect(page.getByTestId('home-filter-patio')).toHaveAttribute('aria-selected', 'true');
   });
 
   test('5. Dataviz Interativo (SVG Profit Chart) com Touch Scrubbing no iPhone', async ({ page }) => {

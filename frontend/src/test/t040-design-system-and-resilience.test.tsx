@@ -7,7 +7,6 @@ import {
   AlertBanner,
   BottomSheetModal,
   Card,
-  InteractiveTire3D,
   MoneyInput,
   OfflineBanner,
   PasswordInput,
@@ -19,6 +18,7 @@ import {
   TextField,
   Toast,
 } from '../design-system';
+import { HomePage } from '../core/layout/HomePage';
 import { InteractiveProfitChart, type ChartDataPoint } from '../modules/reports/components/InteractiveProfitChart';
 import { ErrorBoundary } from '../core/layout/ErrorBoundary';
 import { NotFoundPage } from '../core/layout/NotFoundPage';
@@ -150,55 +150,77 @@ describe('T-040 — Design System, Dataviz, 3D, Resiliência e Utilitários', ()
   });
 
   /* -------------------------------------------------------------------------
-   * 3. InteractiveTire3D
+   * 3. HomePage — Dashboard Interativo Operacional e Financeiro (sem 3D inútil)
    * ----------------------------------------------------------------------- */
-  describe('InteractiveTire3D', () => {
-    it('renderiza estados good, warning e critical e faz coerção segura de treadDepthMm', () => {
-      const { rerender } = render(
-        <InteractiveTire3D condition="good" treadDepthMm={5.4} tireSize="205/55 R16" />
-      );
-      expect(screen.getByTestId('interactive-tire-3d-widget')).toHaveTextContent('5.4 mm');
-      expect(screen.getByText('205/55 R16')).toBeInTheDocument();
-
-      rerender(<InteractiveTire3D condition="warning" treadDepthMm="3.5" />);
-      expect(screen.getByTestId('interactive-tire-3d-widget')).toHaveTextContent('3.5 mm');
-
-      rerender(<InteractiveTire3D condition="critical" treadDepthMm={null} />);
-      expect(screen.getByTestId('interactive-tire-3d-widget')).toHaveTextContent('4.2 mm');
-    });
-
-    it('centraliza rotação ao clicar em Centralizar e aciona onInspectPoint("sulco_central") no indicador TWI', async () => {
+  describe('HomePage — Dashboard Interativo', () => {
+    it('renderiza KPIs financeiros para OWNER, alterna abas operacionais do pátio e não possui widget 3D', async () => {
       const user = userEvent.setup();
-      const onInspectPoint = vi.fn();
+      const mockOwnerToken: TokenResponse = {
+        access_token: 'owner-token',
+        refresh_token: 'owner-refresh',
+        token_type: 'bearer',
+        expires_in: 1800,
+        user: {
+          id: 'u-1',
+          username: 'dono1',
+          full_name: 'Carlos Dono',
+          role: 'OWNER',
+          unit_id: null,
+          is_active: true,
+        },
+      };
+      const mockUnits: UnitResponse[] = [
+        { id: 'unit-1', slug: 'borracharia', name: 'Borracharia', is_active: true },
+      ];
+      const mockModules: UnitModuleResponse[] = [
+        { module_code: 'work_orders', name: 'OS', description: '', phase: 3, is_enabled: true, owner_only: false, depends_on: [], active_dependents: [] },
+        { module_code: 'reports', name: 'Relatórios', description: '', phase: 4, is_enabled: true, owner_only: true, depends_on: [], active_dependents: [] },
+      ];
+
+      saveTokens(mockOwnerToken);
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) => {
+          const url = String(input);
+          if (url.endsWith('/auth/me')) return new Response(JSON.stringify(mockOwnerToken.user), { status: 200 });
+          if (url.endsWith('/units')) return new Response(JSON.stringify(mockUnits), { status: 200 });
+          if (url.includes('/modules')) return new Response(JSON.stringify(mockModules), { status: 200 });
+          return new Response(JSON.stringify({ items: [], total: 0 }), { status: 200 });
+        })
+      );
 
       render(
-        <InteractiveTire3D
-          condition="warning"
-          treadDepthMm="2.1"
-          onInspectPoint={onInspectPoint}
-        />
+        <MemoryRouter initialEntries={['/']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <AuthProvider>
+            <UnitProvider>
+              <HomePage />
+            </UnitProvider>
+          </AuthProvider>
+        </MemoryRouter>
       );
 
-      const widget = screen.getByTestId('interactive-tire-3d-widget');
-      expect(widget).toHaveTextContent('35°');
+      await waitFor(() => {
+        expect(screen.getByTestId('home-interactive-dashboard')).toBeInTheDocument();
+      });
 
-      // Simula arraste de ponteiro para alterar o ângulo
-      const viewport = widget.querySelector('.cursor-grab') as HTMLElement;
-      expect(viewport).not.toBeNull();
-      fireEvent.pointerDown(viewport, { clientX: 100, clientY: 100, pointerId: 1 });
-      fireEvent.pointerMove(viewport, { clientX: 180, clientY: 100, pointerId: 1 });
-      fireEvent.pointerUp(viewport, { pointerId: 1 });
+      // Não deve existir widget 3D
+      expect(screen.queryByTestId('interactive-tire-3d-widget')).not.toBeInTheDocument();
 
-      expect(widget).not.toHaveTextContent('35°');
+      // KPIs financeiros do dono visíveis
+      expect(screen.getByTestId('home-kpi-net-profit')).toBeInTheDocument();
+      expect(screen.getByTestId('home-kpi-gross-revenue')).toBeInTheDocument();
+      expect(screen.getByTestId('home-kpi-cash-register')).toBeInTheDocument();
+      expect(screen.getByTestId('home-kpi-receivables')).toBeInTheDocument();
 
-      // Centralizar restaura o ângulo inicial (35°)
-      await user.click(screen.getByRole('button', { name: 'Centralizar' }));
-      expect(widget).toHaveTextContent('35°');
+      // Alternar abas operacionais (Pátio, Concluídas, Agenda Hoje, Estoque Baixo)
+      await user.click(screen.getByTestId('home-filter-completed'));
+      expect(screen.getByTestId('home-filter-completed')).toHaveAttribute('aria-selected', 'true');
 
-      // Clique no ponto TWI
-      await user.click(screen.getByRole('button', { name: 'Inspecionar sulco central e TWI' }));
-      expect(onInspectPoint).toHaveBeenCalledTimes(1);
-      expect(onInspectPoint).toHaveBeenCalledWith('sulco_central');
+      await user.click(screen.getByTestId('home-filter-schedules'));
+      expect(screen.getByTestId('home-filter-schedules')).toHaveAttribute('aria-selected', 'true');
+
+      await user.click(screen.getByTestId('home-filter-low-stock'));
+      expect(screen.getByTestId('home-filter-low-stock')).toHaveAttribute('aria-selected', 'true');
     });
   });
 
