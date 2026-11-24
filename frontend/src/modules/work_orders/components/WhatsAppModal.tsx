@@ -38,7 +38,19 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(messageText);
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(messageText);
+      } else {
+        const textArea = document.createElement('textarea');
+        textArea.value = messageText;
+        textArea.style.position = 'fixed';
+        textArea.style.opacity = '0';
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textArea);
+      }
       triggerHapticFeedback(40);
       setCopied(true);
       if (copyTimerRef.current) {
@@ -46,7 +58,7 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
       }
       copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback
+      // Ignora caso o navegador bloqueie área de transferência
     }
   };
 

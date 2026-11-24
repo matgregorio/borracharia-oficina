@@ -31,6 +31,10 @@ class Settings(BaseSettings):
     login_lockout_minutes: int = Field(default=15, ge=1)
 
     cors_origins: str = Field(default="http://localhost:5173,http://localhost:3000")
+    allow_lan_cors: bool = Field(default=True)
+    lan_cors_origin_regex: str = Field(
+        default=r"^https?://(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}|[a-zA-Z0-9_-]+\.local)(:\d+)?$"
+    )
     seed_default_password: str = Field(default="Borracharia@2026")
 
     fiscal_encryption_key: str = Field(default="")

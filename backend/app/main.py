@@ -48,10 +48,13 @@ def create_app() -> FastAPI:
         else None,
     )
 
-    if settings.cors_origins_list:
+    if settings.cors_origins_list or settings.allow_lan_cors:
         application.add_middleware(
             CORSMiddleware,
             allow_origins=settings.cors_origins_list,
+            allow_origin_regex=(
+                settings.lan_cors_origin_regex if settings.allow_lan_cors else None
+            ),
             allow_credentials=True,
             allow_methods=["*"],
             allow_headers=["*"],
