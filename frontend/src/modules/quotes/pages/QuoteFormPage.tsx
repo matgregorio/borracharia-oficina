@@ -256,7 +256,7 @@ export const QuoteFormPage: React.FC = () => {
                 data-testid="quote-form-vehicle-select"
                 value={vehicleId}
                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleVehicleChange(e.target.value)}
-                className="min-h-[56px] w-full rounded-xl border-2 border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                className="min-h-[56px] w-full rounded-xl border border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
               >
                 <option value="">Selecione o veículo pela placa...</option>
                 {clientVehicles.map((v) => (
@@ -279,7 +279,7 @@ export const QuoteFormPage: React.FC = () => {
                 data-testid="quote-form-client-select"
                 value={clientId}
                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setClientId(e.target.value)}
-                className="min-h-[56px] w-full rounded-xl border-2 border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                className="min-h-[56px] w-full rounded-xl border border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
               >
                 <option value="">Selecione o cliente...</option>
                 {clients.map((c) => (
@@ -305,7 +305,7 @@ export const QuoteFormPage: React.FC = () => {
               value={description}
               onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setDescription(e.target.value)}
               rows={2}
-              className="w-full rounded-xl border-2 border-border-strong bg-surface-card p-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+              className="w-full rounded-xl border border-border-strong bg-surface-card p-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
             />
           </div>
         </Card>
@@ -326,13 +326,13 @@ export const QuoteFormPage: React.FC = () => {
                 setCurrName('');
                 setCurrPrice('');
               }}
-              className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                 currType === 'SERVICE'
                   ? 'border-brand-primary bg-brand-primary text-white'
                   : 'border-border-strong bg-surface-card text-ink-primary'
               }`}
             >
-              🛠️ Mão de Obra
+              Mão de Obra
             </button>
 
             <button
@@ -343,13 +343,13 @@ export const QuoteFormPage: React.FC = () => {
                 setCurrName('');
                 setCurrPrice('');
               }}
-              className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                 currType === 'PRODUCT'
                   ? 'border-brand-primary bg-brand-primary text-white'
                   : 'border-border-strong bg-surface-card text-ink-primary'
               }`}
             >
-              📦 Peça / Pneu
+              Peça / Pneu
             </button>
           </div>
 
@@ -365,7 +365,7 @@ export const QuoteFormPage: React.FC = () => {
                 id="quote-item-product-select"
                 value={currProdId}
                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleProductSelect(e.target.value)}
-                className="min-h-[56px] w-full rounded-xl border-2 border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                className="min-h-[56px] w-full rounded-xl border border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
               >
                 <option value="">Selecione um produto...</option>
                 {inventoryProducts.map((p) => (
@@ -417,14 +417,14 @@ export const QuoteFormPage: React.FC = () => {
               >
                 <div>
                   <span className="font-bold text-ink-primary">
-                    {it.item_type === 'SERVICE' ? '🛠️' : '📦'} {it.name}
+                    {it.item_type === 'SERVICE' ? '' : ''} {it.name}
                   </span>
                   <p className="text-xs-safe text-ink-secondary">
                     {it.quantity}x a {formatCurrencyBRL(it.unit_price)}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="font-black text-ink-primary">
+                  <span className="font-bold text-ink-primary">
                     {formatCurrencyBRL(it.quantity * parseFloat(it.unit_price))}
                   </span>
                   <button
@@ -461,7 +461,7 @@ export const QuoteFormPage: React.FC = () => {
             />
           </div>
 
-          <div className="pt-2 border-t border-border flex items-center justify-between text-xl font-black">
+          <div className="pt-2 border-t border-border flex items-center justify-between text-xl font-bold">
             <span>Total Previsto:</span>
             <span className="text-2xl text-brand-primary">
               {formatCurrencyBRL(total)}

@@ -364,7 +364,7 @@ export const FiscalConfigPage: React.FC = () => {
       hydrateFromConfig(updated);
       setProdModalOpen(false);
       triggerHapticFeedback(40);
-      showToast(`⚠️ Ambiente alterado para PRODUÇÃO na unidade ${activeUnit.name}.`);
+      showToast(`Ambiente alterado para PRODUÇÃO na unidade ${activeUnit.name}.`);
     } catch (err) {
       setProdModalError(
         err instanceof ApiError
@@ -409,13 +409,13 @@ export const FiscalConfigPage: React.FC = () => {
               aria-pressed={isBorracharia}
               data-testid="fiscal-config-unit-switch-borracharia"
               onClick={() => void selectUnitBySlug('borracharia')}
-              className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                 isBorracharia
                   ? 'border-unit-borracharia-dark bg-unit-borracharia text-white'
                   : 'border-border-strong bg-surface-card text-ink-primary'
               }`}
             >
-              <span aria-hidden="true">🛞</span>
+              <span aria-hidden="true"></span>
               <span>BORRACHARIA {isBorracharia ? '✓' : ''}</span>
             </button>
 
@@ -424,13 +424,13 @@ export const FiscalConfigPage: React.FC = () => {
               aria-pressed={!isBorracharia}
               data-testid="fiscal-config-unit-switch-mecanica_motos"
               onClick={() => void selectUnitBySlug('mecanica_motos')}
-              className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                 !isBorracharia
                   ? 'border-unit-mecanica-dark bg-unit-mecanica text-white'
                   : 'border-border-strong bg-surface-card text-ink-primary'
               }`}
             >
-              <span aria-hidden="true">🏍️</span>
+              <span aria-hidden="true"></span>
               <span>MOTOS {!isBorracharia ? '✓' : ''}</span>
             </button>
           </div>
@@ -455,7 +455,7 @@ export const FiscalConfigPage: React.FC = () => {
             {/* Indicador visual de Prontidão */}
             <div
               data-testid="fiscal-config-readiness-banner"
-              className={`rounded-xl border-2 p-4 space-y-2.5 ${
+              className={`rounded-xl border p-4 space-y-2.5 ${
                 config?.is_complete
                   ? 'border-status-success-border bg-status-success-bg text-status-success-text'
                   : 'border-status-warning-border bg-status-warning-bg text-status-warning-text'
@@ -466,7 +466,7 @@ export const FiscalConfigPage: React.FC = () => {
                   data-testid="fiscal-config-readiness-status"
                   className="text-lg font-extrabold flex items-center gap-2"
                 >
-                  <span aria-hidden="true">{config?.is_complete ? '✓' : '⚠️'}</span>
+                  <span aria-hidden="true">{config?.is_complete ? '✓' : ''}</span>
                   <span>{config?.is_complete ? 'Pronto para ligar' : 'Faltam dados'}</span>
                 </span>
               </div>
@@ -497,7 +497,7 @@ export const FiscalConfigPage: React.FC = () => {
                     data-testid="fiscal-config-go-modules-button"
                     onClick={() => navigate('/configuracoes/modulos')}
                   >
-                    🧩 Ir para Módulos e Ligar
+                    Ir para Módulos e Ligar
                   </Button>
                 </div>
               )}
@@ -554,7 +554,7 @@ export const FiscalConfigPage: React.FC = () => {
                         aria-pressed={selected}
                         data-testid={`fiscal-config-regime-${opt.value}`}
                         onClick={() => setTaxRegime(opt.value)}
-                        className={`min-h-[56px] rounded-xl border-2 px-3.5 py-2 text-left text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                        className={`min-h-[56px] rounded-xl border px-3.5 py-2 text-left text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                           selected
                             ? 'border-brand-primary bg-brand-light text-brand-primary'
                             : 'border-border-strong bg-surface-card text-ink-primary'
@@ -586,7 +586,7 @@ export const FiscalConfigPage: React.FC = () => {
                     setIsIeExempt(next);
                     setStateRegistration(next ? 'ISENTO' : '');
                   }}
-                  className={`min-h-[48px] w-full rounded-xl border-2 px-3 py-2 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                  className={`min-h-[48px] w-full rounded-xl border px-3 py-2 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                     isIeExempt
                       ? 'border-brand-primary bg-brand-light text-brand-primary'
                       : 'border-border-strong bg-surface-card text-ink-primary'
@@ -721,13 +721,13 @@ export const FiscalConfigPage: React.FC = () => {
               </h2>
 
               {/* NFS-e */}
-              <div className="rounded-xl border-2 border-border bg-surface-bg p-3 space-y-3">
+              <div className="rounded-xl border border-border bg-surface-bg p-3 space-y-3">
                 <button
                   type="button"
                   aria-pressed={nfseEnabled}
                   data-testid="fiscal-config-nfse-enabled-toggle"
                   onClick={() => setNfseEnabled((v) => !v)}
-                  className={`min-h-[48px] w-full rounded-xl border-2 px-3.5 py-2 text-left text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                  className={`min-h-[48px] w-full rounded-xl border px-3.5 py-2 text-left text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                     nfseEnabled
                       ? 'border-brand-primary bg-brand-light text-brand-primary'
                       : 'border-border-strong bg-surface-card text-ink-primary'
@@ -756,13 +756,13 @@ export const FiscalConfigPage: React.FC = () => {
               </div>
 
               {/* NFC-e */}
-              <div className="rounded-xl border-2 border-border bg-surface-bg p-3 space-y-3">
+              <div className="rounded-xl border border-border bg-surface-bg p-3 space-y-3">
                 <button
                   type="button"
                   aria-pressed={nfceEnabled}
                   data-testid="fiscal-config-nfce-enabled-toggle"
                   onClick={() => setNfceEnabled((v) => !v)}
-                  className={`min-h-[48px] w-full rounded-xl border-2 px-3.5 py-2 text-left text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                  className={`min-h-[48px] w-full rounded-xl border px-3.5 py-2 text-left text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                     nfceEnabled
                       ? 'border-brand-primary bg-brand-light text-brand-primary'
                       : 'border-border-strong bg-surface-card text-ink-primary'
@@ -815,7 +815,7 @@ export const FiscalConfigPage: React.FC = () => {
                         />
                         {config?.has_csc && (
                           <span className="inline-block rounded-lg border border-status-success-border bg-status-success-bg px-2.5 py-1 text-xs-safe font-bold text-status-success-text">
-                            🔒 CSC salvo com segurança
+                            CSC salvo com segurança
                           </span>
                         )}
                       </div>
@@ -825,13 +825,13 @@ export const FiscalConfigPage: React.FC = () => {
               </div>
 
               {/* NF-e */}
-              <div className="rounded-xl border-2 border-border bg-surface-bg p-3 space-y-3">
+              <div className="rounded-xl border border-border bg-surface-bg p-3 space-y-3">
                 <button
                   type="button"
                   aria-pressed={nfeEnabled}
                   data-testid="fiscal-config-nfe-enabled-toggle"
                   onClick={() => setNfeEnabled((v) => !v)}
-                  className={`min-h-[48px] w-full rounded-xl border-2 px-3.5 py-2 text-left text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                  className={`min-h-[48px] w-full rounded-xl border px-3.5 py-2 text-left text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                     nfeEnabled
                       ? 'border-brand-primary bg-brand-light text-brand-primary'
                       : 'border-border-strong bg-surface-card text-ink-primary'
@@ -924,7 +924,7 @@ export const FiscalConfigPage: React.FC = () => {
 
               <div
                 data-testid="fiscal-config-cert-status"
-                className={`rounded-xl border-2 p-3 text-base font-bold ${
+                className={`rounded-xl border p-3 text-base font-bold ${
                   config?.has_certificate
                     ? 'border-status-success-border bg-status-success-bg text-status-success-text'
                     : 'border-status-warning-border bg-status-warning-bg text-status-warning-text'
@@ -932,7 +932,7 @@ export const FiscalConfigPage: React.FC = () => {
               >
                 {config?.has_certificate ? (
                   <div className="space-y-1">
-                    <p>🔒 Certificado A1 salvo: {config.certificate_filename}</p>
+                    <p>Certificado A1 salvo: {config.certificate_filename}</p>
                     {config.certificate_subject && (
                       <p className="text-xs-safe font-medium">
                         Titular: {config.certificate_subject}
@@ -945,7 +945,7 @@ export const FiscalConfigPage: React.FC = () => {
                     )}
                   </div>
                 ) : (
-                  <p>⚠️ Nenhum certificado A1 enviado ainda</p>
+                  <p>Nenhum certificado A1 enviado ainda</p>
                 )}
               </div>
 
@@ -967,7 +967,7 @@ export const FiscalConfigPage: React.FC = () => {
                   data-testid="fiscal-config-cert-upload-button"
                   onClick={() => certInputRef.current?.click()}
                 >
-                  📎 {selectedCertFile ? selectedCertFile.name : 'Escolher arquivo .pfx ou .p12'}
+                  {selectedCertFile ? selectedCertFile.name : 'Escolher arquivo .pfx ou .p12'}
                 </Button>
                 <p className="mt-1.5 text-xs-safe font-medium text-ink-secondary">
                   Arquivo .pfx ou .p12 de até 5 MB. Armazenado criptografado no servidor.
@@ -992,7 +992,7 @@ export const FiscalConfigPage: React.FC = () => {
                     data-testid="fiscal-config-cert-password-saved-badge"
                     className="inline-block rounded-lg border border-status-success-border bg-status-success-bg px-2.5 py-1 text-xs-safe font-bold text-status-success-text"
                   >
-                    🔒 Senha salva com segurança
+                    Senha salva com segurança
                   </span>
                 )}
               </div>
@@ -1009,7 +1009,7 @@ export const FiscalConfigPage: React.FC = () => {
                 data-testid="fiscal-config-cert-submit-button"
                 onClick={() => void handleUploadCertificate()}
               >
-                🔒 Enviar Certificado A1
+                Enviar Certificado A1
               </Button>
             </Card>
 
@@ -1021,7 +1021,7 @@ export const FiscalConfigPage: React.FC = () => {
 
               <div
                 data-testid="fiscal-config-provider-badge"
-                className="rounded-xl border-2 border-border-strong bg-surface-bg px-3.5 py-2.5 text-base font-bold text-ink-primary"
+                className="rounded-xl border border-border-strong bg-surface-bg px-3.5 py-2.5 text-base font-bold text-ink-primary"
               >
                 Provedor ativo:{' '}
                 {config?.provider_name === 'fake'
@@ -1073,7 +1073,7 @@ export const FiscalConfigPage: React.FC = () => {
                   data-testid="fiscal-config-provider-token-saved-badge"
                   className="inline-block rounded-lg border border-status-success-border bg-status-success-bg px-2.5 py-1 text-xs-safe font-bold text-status-success-text"
                 >
-                  🔒 Credencial salva com segurança
+                  Credencial salva com segurança
                 </span>
               )}
             </Card>
@@ -1086,15 +1086,15 @@ export const FiscalConfigPage: React.FC = () => {
                 </h2>
                 <span
                   data-testid="fiscal-config-env-badge"
-                  className={`rounded-lg border-2 px-3 py-1 text-xs-safe font-bold ${
+                  className={`rounded-lg border px-3 py-1 text-xs-safe font-bold ${
                     config?.environment === 'PRODUCTION'
                       ? 'border-status-danger-border bg-status-danger-bg text-status-danger-text'
                       : 'border-status-warning-border bg-status-warning-bg text-status-warning-text'
                   }`}
                 >
                   {config?.environment === 'PRODUCTION'
-                    ? '🏛️ Produção (Valendo)'
-                    : '🧪 Homologação (Testes)'}
+                    ? 'Produção (Valendo)'
+                    : 'Homologação (Testes)'}
                 </span>
               </div>
 
@@ -1110,14 +1110,14 @@ export const FiscalConfigPage: React.FC = () => {
                   disabled={isChangingEnv}
                   data-testid="fiscal-config-env-HOMOLOGATION"
                   onClick={() => void handleSelectEnvironment('HOMOLOGATION')}
-                  className={`min-h-[64px] rounded-xl border-2 p-3 text-left transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                  className={`min-h-[64px] rounded-xl border p-3 text-left transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                     config?.environment !== 'PRODUCTION'
                       ? 'border-brand-primary bg-brand-light text-brand-primary'
                       : 'border-border-strong bg-surface-card text-ink-primary'
                   }`}
                 >
                   <span className="block text-base font-extrabold">
-                    🧪 Homologação {config?.environment !== 'PRODUCTION' ? '✓' : ''}
+                    Homologação {config?.environment !== 'PRODUCTION' ? '✓' : ''}
                   </span>
                   <span className="block text-xs-safe font-medium">
                     Para testar sem valor legal
@@ -1130,14 +1130,14 @@ export const FiscalConfigPage: React.FC = () => {
                   disabled={isChangingEnv}
                   data-testid="fiscal-config-env-PRODUCTION"
                   onClick={() => void handleSelectEnvironment('PRODUCTION')}
-                  className={`min-h-[64px] rounded-xl border-2 p-3 text-left transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                  className={`min-h-[64px] rounded-xl border p-3 text-left transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                     config?.environment === 'PRODUCTION'
                       ? 'border-status-danger-border bg-status-danger-bg text-status-danger-text'
                       : 'border-border-strong bg-surface-card text-ink-primary'
                   }`}
                 >
                   <span className="block text-base font-extrabold">
-                    🏛️ Produção {config?.environment === 'PRODUCTION' ? '✓' : ''}
+                    Produção {config?.environment === 'PRODUCTION' ? '✓' : ''}
                   </span>
                   <span className="block text-xs-safe font-medium">
                     Notas reais com validade fiscal

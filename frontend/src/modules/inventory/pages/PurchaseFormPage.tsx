@@ -206,12 +206,12 @@ export const PurchaseFormPage: React.FC = () => {
             value={productId}
             onChange={(e) => handleProductChange(e.target.value)}
             disabled={isLoading || isSubmitting}
-            className="min-h-[56px] w-full rounded-xl border-2 border-border bg-surface-card px-4 py-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+            className="min-h-[56px] w-full rounded-xl border border-border bg-surface-card px-4 py-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
           >
             <option value="">Selecione um produto cadastrado...</option>
             {products.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.is_tire && p.tire_measure ? `🛞 Pneu ${p.tire_measure} - ` : ''}
+                {p.is_tire && p.tire_measure ? `Pneu ${p.tire_measure} - ` : ''}
                 {p.name} (Saldo atual: {p.stock_quantity})
               </option>
             ))}
@@ -240,7 +240,7 @@ export const PurchaseFormPage: React.FC = () => {
                   type="button"
                   data-testid={`purchase-qty-chip-${q}`}
                   onClick={() => handleQuickQty(q)}
-                  className="min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card text-base font-bold text-ink-primary transition-all active:bg-brand-light active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation"
+                  className="min-h-[48px] rounded-xl border border-border-strong bg-surface-card text-base font-bold text-ink-primary transition-all active:bg-brand-light active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation"
                 >
                   +{q}
                 </button>
@@ -261,13 +261,13 @@ export const PurchaseFormPage: React.FC = () => {
           {/* Resumo do Total da Compra */}
           <div
             data-testid="purchase-form-total-cost-preview"
-            className="rounded-xl border-2 border-emerald-300 bg-emerald-50 p-3 flex items-center justify-between"
+            className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 flex items-center justify-between"
           >
             <div>
               <span className="block text-xs-safe font-bold text-emerald-800 uppercase">
                 Total da Compra ({parsedQty} un)
               </span>
-              <span className="text-2xl font-black text-emerald-900">
+              <span className="text-2xl font-bold text-emerald-900">
                 {formatCurrencyBRL(totalCostNumber)}
               </span>
             </div>
@@ -280,7 +280,7 @@ export const PurchaseFormPage: React.FC = () => {
               checked={updateProductCost}
               onChange={(e) => setUpdateProductCost(e.target.checked)}
               data-testid="purchase-form-update-cost-toggle"
-              className="h-6 w-6 shrink-0 rounded-lg border-2 border-border-strong text-brand-primary focus:ring-brand-primary"
+              className="h-6 w-6 shrink-0 rounded-lg border border-border-strong text-brand-primary focus:ring-brand-primary"
             />
             <span className="text-base font-semibold text-ink-primary">
               Atualizar o preço de custo no cadastro deste produto
@@ -303,7 +303,7 @@ export const PurchaseFormPage: React.FC = () => {
                 data-testid="purchase-form-supplier-select"
                 value={supplierId}
                 onChange={(e) => setSupplierId(e.target.value)}
-                className="min-h-[56px] w-full rounded-xl border-2 border-border bg-surface-card px-4 py-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                className="min-h-[56px] w-full rounded-xl border border-border bg-surface-card px-4 py-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
               >
                 <option value="">Não informado</option>
                 {suppliers.map((s) => (

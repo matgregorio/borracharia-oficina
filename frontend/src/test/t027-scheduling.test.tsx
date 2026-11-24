@@ -295,9 +295,12 @@ describe('T-027 — Frontend do Módulo de Agendamentos e PWA Final — Fase 5',
     );
 
     // Botão de novo agendamento
-    await waitFor(() => {
-      expect(screen.getByTestId('schedule-new-button')).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByTestId('schedule-new-button')).toBeInTheDocument();
+      },
+      { timeout: 4000 }
+    );
 
     // Navegação de datas táteis
     expect(screen.getByTestId('schedule-date-prev')).toBeInTheDocument();

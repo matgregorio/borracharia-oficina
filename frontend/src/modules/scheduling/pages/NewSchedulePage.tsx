@@ -209,7 +209,7 @@ export const NewSchedulePage: React.FC = () => {
                   data-testid="schedule-client-select"
                   value={selectedClientId}
                   onChange={(e) => handleClientChange(e.target.value)}
-                  className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                  className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
                   required
                 >
                   <option value="">Selecione um cliente...</option>
@@ -235,7 +235,7 @@ export const NewSchedulePage: React.FC = () => {
                   aria-invalid={Boolean(mismatchError)}
                   value={selectedVehicleId}
                   onChange={(e) => handleVehicleChange(e.target.value)}
-                  className={`w-full min-h-[48px] rounded-xl border-2 bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200 ${
+                  className={`w-full min-h-[48px] rounded-xl border bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200 ${
                     mismatchError ? 'border-status-danger-border' : 'border-border-strong'
                   }`}
                 >
@@ -287,7 +287,7 @@ export const NewSchedulePage: React.FC = () => {
                   data-testid="schedule-date-input"
                   value={scheduledDate}
                   onChange={(e) => setScheduledDate(e.target.value)}
-                  className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                  className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
                   required
                 />
               </div>
@@ -305,7 +305,7 @@ export const NewSchedulePage: React.FC = () => {
                   data-testid="schedule-time-input"
                   value={scheduledTime}
                   onChange={(e) => setScheduledTime(e.target.value)}
-                  className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                  className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
                   required
                 />
               </div>
@@ -329,7 +329,7 @@ export const NewSchedulePage: React.FC = () => {
                     aria-pressed={scheduledTime === chip.time}
                     data-testid={chip.testId}
                     onClick={() => setScheduledTime(chip.time)}
-                    className={`min-h-[48px] rounded-xl border-2 px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+                    className={`min-h-[48px] rounded-xl border px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                       scheduledTime === chip.time
                         ? 'border-brand-primary bg-brand-light text-brand-primary'
                         : 'border-border-strong bg-surface-card text-ink-secondary hover:bg-surface-bg'
@@ -354,7 +354,7 @@ export const NewSchedulePage: React.FC = () => {
                 data-testid="schedule-duration-select"
                 value={durationMinutes}
                 onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
               >
                 <option value={30}>30 minutos (conserto simples, calibragem)</option>
                 <option value={60}>1 hora (troca de 2 pneus, alinhamento)</option>
@@ -377,7 +377,7 @@ export const NewSchedulePage: React.FC = () => {
                 value={serviceDescription}
                 onChange={(e) => setServiceDescription(e.target.value)}
                 placeholder="Descreva o que o cliente solicitou (ex.: Troca de 2 pneus dianteiros e alinhamento)..."
-                className="w-full rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                className="w-full rounded-xl border border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
                 required
               />
             </div>
@@ -397,7 +397,7 @@ export const NewSchedulePage: React.FC = () => {
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Avisar caso precise de peça encomendada, cliente quer pagar no Pix..."
-                className="w-full rounded-xl border-2 border-border-strong bg-surface-card p-3 text-xs-safe text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                className="w-full rounded-xl border border-border-strong bg-surface-card p-3 text-xs-safe text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
               />
             </div>
           </Card>

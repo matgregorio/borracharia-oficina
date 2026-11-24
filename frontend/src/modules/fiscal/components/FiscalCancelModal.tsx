@@ -81,7 +81,7 @@ export const FiscalCancelModal: React.FC<FiscalCancelModalProps> = ({
           id="fiscal-cancel-modal-title"
           className="text-xl font-bold text-ink-primary flex items-center gap-2"
         >
-          <span aria-hidden="true">🚫</span>
+          <span aria-hidden="true">×</span>
           <span>
             Cancelar Nota Fiscal {docLabel} {numLabel}?
           </span>
@@ -107,7 +107,7 @@ export const FiscalCancelModal: React.FC<FiscalCancelModalProps> = ({
                 setReason(chip.value);
                 setLocalError(null);
               }}
-              className="min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-bg px-3.5 py-2 text-xs-safe font-bold text-ink-primary transition-all active:scale-95 active:bg-brand-light active:border-brand-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation"
+              className="min-h-[48px] rounded-xl border border-border-strong bg-surface-bg px-3.5 py-2 text-xs-safe font-bold text-ink-primary transition-all active:scale-95 active:bg-brand-light active:border-brand-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation"
             >
               {chip.label}
             </button>
@@ -141,7 +141,7 @@ export const FiscalCancelModal: React.FC<FiscalCancelModalProps> = ({
             }
           }}
           placeholder="Descreva o motivo com pelo menos 15 caracteres..."
-          className={`w-full rounded-xl border-2 p-3.5 text-base font-medium text-ink-primary placeholder:text-ink-disabled focus:outline-none focus:ring-4 ${
+          className={`w-full rounded-xl border p-3.5 text-base font-medium text-ink-primary placeholder:text-ink-disabled focus:outline-none focus:ring-4 ${
             localError
               ? 'border-status-danger-border bg-red-50 focus:border-status-danger-border focus:ring-red-200'
               : 'border-border bg-surface-card focus:border-brand-primary focus:ring-blue-200'

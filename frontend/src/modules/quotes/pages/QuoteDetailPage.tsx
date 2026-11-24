@@ -83,7 +83,7 @@ export const QuoteDetailPage: React.FC = () => {
       .map((it) => `• ${it.quantity}x ${it.name}: ${formatCurrencyBRL(it.total_price)}`)
       .join('\n');
 
-    const msg = `Olá, ${quote.client_name}! Aqui é da ${unitName}.\nPreparamos o orçamento para o seu veículo ${quote.vehicle_plate}:\n\n📋 *Orçamento #ORC-${String(quote.number).padStart(4, '0')}*\n${itemsList}\n\n💰 *Valor Total: ${formatCurrencyBRL(quote.total_amount)}*${quote.valid_until ? `\nVálido até: ${formatDateBR(quote.valid_until)}` : ''}\n\nPodemos aprovar para iniciar o serviço? Basta nos responder por aqui!`;
+    const msg = `Olá, ${quote.client_name}! Aqui é da ${unitName}.\nPreparamos o orçamento para o seu veículo ${quote.vehicle_plate}:\n\n*Orçamento #ORC-${String(quote.number).padStart(4, '0')}*\n${itemsList}\n\n*Valor Total: ${formatCurrencyBRL(quote.total_amount)}*${quote.valid_until ? `\nVálido até: ${formatDateBR(quote.valid_until)}` : ''}\n\nPodemos aprovar para iniciar o serviço? Basta nos responder por aqui!`;
 
     setWhatsAppText(msg);
     setIsWhatsAppOpen(true);
@@ -119,7 +119,7 @@ export const QuoteDetailPage: React.FC = () => {
   const statusDef = QUOTE_STATUS_DEFINITIONS[quote.status] || {
     label: quote.status,
     badgeClass: 'border-slate-300 bg-slate-100 text-slate-800',
-    icon: '⚪',
+    icon: '●',
   };
   const formattedNumber = `ORC-${String(quote.number).padStart(4, '0')}`;
   const isConverted = quote.status === 'CONVERTED';
@@ -138,7 +138,7 @@ export const QuoteDetailPage: React.FC = () => {
             data-testid="quote-whatsapp-button"
             onClick={handleOpenWhatsApp}
           >
-            📲 WhatsApp
+            WhatsApp
           </Button>
 
           {!isConverted ? (
@@ -149,7 +149,7 @@ export const QuoteDetailPage: React.FC = () => {
               data-testid="quote-convert-button"
               onClick={() => setIsConvertModalOpen(true)}
             >
-              ⚡ Converter em OS
+              Converter em OS
             </Button>
           ) : (
             <Button
@@ -164,7 +164,7 @@ export const QuoteDetailPage: React.FC = () => {
                 }
               }}
             >
-              🛠️ Ver OS Gerada
+              Ver OS Gerada
             </Button>
           )}
         </div>
@@ -184,10 +184,10 @@ export const QuoteDetailPage: React.FC = () => {
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-2xl font-black text-ink-primary">
+                <span className="text-2xl font-bold text-ink-primary">
                   {formattedNumber}
                 </span>
-                <span className="rounded-lg border-2 border-border-strong bg-slate-100 px-2.5 py-1 text-sm font-black uppercase text-ink-primary">
+                <span className="rounded-lg border border-border-strong bg-slate-100 px-2.5 py-1 text-sm font-bold uppercase text-ink-primary">
                   {quote.vehicle_plate}
                 </span>
               </div>
@@ -205,7 +205,7 @@ export const QuoteDetailPage: React.FC = () => {
 
             <div
               data-testid="quote-detail-status-badge"
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 text-xs-safe font-black ${statusDef.badgeClass}`}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs-safe font-bold ${statusDef.badgeClass}`}
             >
               <span>{statusDef.icon}</span>
               <span>{statusDef.label}</span>
@@ -236,13 +236,13 @@ export const QuoteDetailPage: React.FC = () => {
               >
                 <div>
                   <span className="text-base font-bold text-ink-primary">
-                    {it.item_type === 'SERVICE' ? '🛠️' : '📦'} {it.name}
+                    {it.item_type === 'SERVICE' ? '' : ''} {it.name}
                   </span>
                   <p className="text-xs-safe text-ink-secondary">
                     {it.quantity}x a {formatCurrencyBRL(it.unit_price)}
                   </p>
                 </div>
-                <span className="text-base font-black text-ink-primary">
+                <span className="text-base font-bold text-ink-primary">
                   {formatCurrencyBRL(it.total_price)}
                 </span>
               </div>
@@ -265,7 +265,7 @@ export const QuoteDetailPage: React.FC = () => {
                 <span>- {formatCurrencyBRL(quote.discount)}</span>
               </div>
             )}
-            <div className="flex justify-between items-center pt-2 border-t-2 border-border-strong text-xl font-black text-ink-primary">
+            <div className="flex justify-between items-center pt-2 border-t border-border-strong text-xl font-bold text-ink-primary">
               <span>Total Orçado:</span>
               <span className="text-2xl text-brand-primary">
                 {formatCurrencyBRL(quote.total_amount)}

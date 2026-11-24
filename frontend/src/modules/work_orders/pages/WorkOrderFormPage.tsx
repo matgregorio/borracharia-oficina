@@ -184,7 +184,7 @@ export const WorkOrderFormPage: React.FC = () => {
                   value={vehicleId}
                   disabled={isLoadingEntities}
                   onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleVehicleChange(e.target.value)}
-                  className="min-h-[56px] w-full rounded-xl border-2 border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200 disabled:bg-surface-muted disabled:text-ink-disabled disabled:cursor-not-allowed"
+                  className="min-h-[56px] w-full rounded-xl border border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200 disabled:bg-surface-muted disabled:text-ink-disabled disabled:cursor-not-allowed"
                 >
                   <option value="">
                     {isLoadingEntities ? 'Carregando veículos...' : 'Selecione o veículo pela placa'}
@@ -210,7 +210,7 @@ export const WorkOrderFormPage: React.FC = () => {
                   value={clientId}
                   disabled={isLoadingEntities}
                   onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setClientId(e.target.value)}
-                  className="min-h-[56px] w-full rounded-xl border-2 border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200 disabled:bg-surface-muted disabled:text-ink-disabled disabled:cursor-not-allowed"
+                  className="min-h-[56px] w-full rounded-xl border border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200 disabled:bg-surface-muted disabled:text-ink-disabled disabled:cursor-not-allowed"
                 >
                   <option value="">
                     {isLoadingEntities ? 'Carregando clientes...' : 'Selecione o cliente'}
@@ -268,7 +268,7 @@ export const WorkOrderFormPage: React.FC = () => {
               placeholder="Ex.: Furo no pneu traseiro direito, cliente pediu para verificar alinhamento..."
               value={description}
               onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setDescription(e.target.value)}
-              className="w-full rounded-xl border-2 border-border-strong bg-surface-card p-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+              className="w-full rounded-xl border border-border-strong bg-surface-card p-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
             />
           </div>
 
@@ -282,7 +282,7 @@ export const WorkOrderFormPage: React.FC = () => {
                   key={desc}
                   type="button"
                   onClick={() => handleQuickDesc(desc)}
-                  className="min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card px-3 py-2 text-left text-xs-safe font-bold text-ink-primary active:bg-brand-light active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                  className="min-h-[48px] rounded-xl border border-border-strong bg-surface-card px-3 py-2 text-left text-xs-safe font-bold text-ink-primary active:bg-brand-light active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
                 >
                   + {desc}
                 </button>
@@ -322,9 +322,9 @@ export const WorkOrderFormPage: React.FC = () => {
                       setFuelLevel(opt.level);
                       triggerHapticFeedback(40);
                     }}
-                    className={`min-h-[48px] rounded-xl border-2 px-2 py-1.5 text-xs-safe font-bold transition-all active:scale-95 text-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+                    className={`min-h-[48px] rounded-xl border px-2 py-1.5 text-xs-safe font-bold transition-all active:scale-95 text-center focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                       isSelected
-                        ? 'border-brand-primary bg-brand-primary text-white font-black'
+                        ? 'border-brand-primary bg-brand-primary text-white font-bold'
                         : 'border-border-strong bg-surface-card text-ink-primary'
                     }`}
                   >
@@ -360,7 +360,7 @@ export const WorkOrderFormPage: React.FC = () => {
               placeholder="Ex.: Para-choque dianteiro ralado lado esquerdo; estepe no porta-malas..."
               value={checklistNotes}
               onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setChecklistNotes(e.target.value)}
-              className="w-full rounded-xl border-2 border-border-strong bg-surface-card p-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+              className="w-full rounded-xl border border-border-strong bg-surface-card p-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
             />
           </div>
         </Card>

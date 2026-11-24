@@ -22,22 +22,22 @@ const STATUS_STYLE_MAP: Record<
   },
   AUTHORIZED: {
     label: 'Autorizada',
-    icon: '✅',
+    icon: '✓',
     className: 'bg-status-success-bg border-status-success-border text-status-success-text',
   },
   REJECTED: {
     label: 'Rejeitada',
-    icon: '❌',
+    icon: '×',
     className: 'bg-status-danger-bg border-status-danger-border text-status-danger-text',
   },
   ERROR: {
     label: 'Rejeitada',
-    icon: '❌',
+    icon: '×',
     className: 'bg-status-danger-bg border-status-danger-border text-status-danger-text',
   },
   CANCELED: {
     label: 'Cancelada',
-    icon: '🚫',
+    icon: '×',
     className: 'bg-surface-muted border-border-strong text-ink-secondary',
   },
 };
@@ -48,7 +48,7 @@ export const FiscalStatusBadge: React.FC<FiscalStatusBadgeProps> = ({ status, te
   return (
     <span
       data-testid={testId}
-      className={`inline-flex items-center gap-1.5 rounded-lg border-2 px-3 py-1 text-xs-safe font-bold ${def.className}`}
+      className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs-safe font-bold ${def.className}`}
     >
       <span aria-hidden="true">{def.icon}</span>
       <span>{def.label}</span>

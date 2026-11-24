@@ -104,7 +104,7 @@ export const ReceivableDetailPage: React.FC = () => {
               onClick={handleWhatsAppCharge}
               className="flex-1"
             >
-              📲 Cobrar no WhatsApp
+              Cobrar no WhatsApp
             </Button>
             <Button
               type="button"
@@ -113,7 +113,7 @@ export const ReceivableDetailPage: React.FC = () => {
               onClick={() => setIsPaymentModalOpen(true)}
               className="flex-1"
             >
-              💰 RECEBER PAGAMENTO
+              RECEBER PAGAMENTO
             </Button>
           </div>
         ) : undefined
@@ -152,7 +152,7 @@ export const ReceivableDetailPage: React.FC = () => {
                   </span>
                   <span
                     data-testid="client-total-debt-amount"
-                    className="text-2xl font-black text-status-danger-text"
+                    className="text-2xl font-bold text-status-danger-text"
                   >
                     {formatCurrencyBRL(totalDebt)}
                   </span>
@@ -189,10 +189,10 @@ export const ReceivableDetailPage: React.FC = () => {
               {isCreditExceeded && (
                 <div
                   data-testid="client-credit-limit-exceeded-alert"
-                  className="rounded-xl bg-status-danger-bg border-2 border-status-danger-border p-3 space-y-2"
+                  className="rounded-xl bg-status-danger-bg border border-status-danger-border p-3 space-y-2"
                 >
                   <div className="flex items-center gap-2 text-status-danger-text font-bold text-xs uppercase">
-                    <span aria-hidden="true">⚠️</span>
+                    <span aria-hidden="true"></span>
                     <span>Limite de Crédito Excedido</span>
                   </div>
                   <p className="text-xs text-ink-secondary">
@@ -211,7 +211,7 @@ export const ReceivableDetailPage: React.FC = () => {
                     >
                       {creditOverrideAllowed
                         ? '✓ Exceção Autorizada pelo Dono'
-                        : '🔓 Liberar Exceção e Confirmar Fiado'}
+                        : 'Liberar Exceção e Confirmar Fiado'}
                     </Button>
                   ) : (
                     <p className="text-xs font-semibold text-status-danger-text">

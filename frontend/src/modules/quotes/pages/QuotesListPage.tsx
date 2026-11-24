@@ -21,27 +21,27 @@ export const QUOTE_STATUS_DEFINITIONS: Record<
   DRAFT: {
     label: 'Rascunho',
     badgeClass: 'border-slate-300 bg-slate-100 text-slate-800',
-    icon: '📝',
+    icon: '',
   },
   OPEN: {
     label: 'Aberto',
     badgeClass: 'border-amber-400 bg-amber-50 text-amber-900 font-bold',
-    icon: '🟡',
+    icon: '●',
   },
   APPROVED: {
     label: 'Aprovado',
     badgeClass: 'border-blue-400 bg-blue-50 text-blue-900 font-bold',
-    icon: '🔵',
+    icon: '●',
   },
   REJECTED: {
     label: 'Recusado',
     badgeClass: 'border-rose-400 bg-rose-50 text-rose-900 font-bold',
-    icon: '❌',
+    icon: '×',
   },
   CONVERTED: {
     label: 'Convertido em OS',
-    badgeClass: 'border-emerald-400 bg-emerald-50 text-emerald-900 font-black',
-    icon: '⚡',
+    badgeClass: 'border-emerald-400 bg-emerald-50 text-emerald-900 font-bold',
+    icon: '',
   },
 };
 
@@ -106,7 +106,7 @@ export const QuotesListPage: React.FC = () => {
             aria-pressed={activeFilter === 'ALL'}
             data-testid="quotes-filter-ALL"
             onClick={() => setActiveFilter('ALL')}
-            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[48px] shrink-0 rounded-xl border px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeFilter === 'ALL'
                 ? 'border-brand-primary bg-brand-primary text-white'
                 : 'border-border-strong bg-surface-card text-ink-primary'
@@ -120,13 +120,13 @@ export const QuotesListPage: React.FC = () => {
             aria-pressed={activeFilter === 'OPEN'}
             data-testid="quotes-filter-OPEN"
             onClick={() => setActiveFilter('OPEN')}
-            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[48px] shrink-0 rounded-xl border px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeFilter === 'OPEN'
-                ? 'border-status-warning-border bg-status-warning-solid text-white font-black'
+                ? 'border-status-warning-border bg-status-warning-solid text-white font-bold'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >
-            🟡 Abertos {activeFilter === 'OPEN' ? '✓' : ''}
+            ● Abertos {activeFilter === 'OPEN' ? '✓' : ''}
           </button>
 
           <button
@@ -134,13 +134,13 @@ export const QuotesListPage: React.FC = () => {
             aria-pressed={activeFilter === 'APPROVED'}
             data-testid="quotes-filter-APPROVED"
             onClick={() => setActiveFilter('APPROVED')}
-            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[48px] shrink-0 rounded-xl border px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeFilter === 'APPROVED'
-                ? 'border-status-info-border bg-status-info-solid text-white font-black'
+                ? 'border-status-info-border bg-status-info-solid text-white font-bold'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >
-            🔵 Aprovados {activeFilter === 'APPROVED' ? '✓' : ''}
+            ● Aprovados {activeFilter === 'APPROVED' ? '✓' : ''}
           </button>
 
           <button
@@ -148,13 +148,13 @@ export const QuotesListPage: React.FC = () => {
             aria-pressed={activeFilter === 'CONVERTED'}
             data-testid="quotes-filter-CONVERTED"
             onClick={() => setActiveFilter('CONVERTED')}
-            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[48px] shrink-0 rounded-xl border px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeFilter === 'CONVERTED'
-                ? 'border-status-success-border bg-status-success-solid text-white font-black'
+                ? 'border-status-success-border bg-status-success-solid text-white font-bold'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >
-            ⚡ Convertidos {activeFilter === 'CONVERTED' ? '✓' : ''}
+            Convertidos {activeFilter === 'CONVERTED' ? '✓' : ''}
           </button>
         </div>
 
@@ -184,7 +184,7 @@ export const QuotesListPage: React.FC = () => {
             data-testid="quotes-back-to-os-shortcut"
             onClick={() => navigate('/ordens-servico')}
           >
-            🛠️ Ir para Ordens de Serviço (OS)
+            Ir para Ordens de Serviço (OS)
           </Button>
         </div>
 
@@ -202,7 +202,7 @@ export const QuotesListPage: React.FC = () => {
           ) : quotes.length === 0 ? (
             <div data-testid="quotes-empty-state">
               <EmptyState
-                icon="📝"
+                icon=""
                 title="Nenhum orçamento encontrado"
                 description="Crie propostas comerciais rápidas para seus clientes tocando no botão acima."
                 action={
@@ -222,7 +222,7 @@ export const QuotesListPage: React.FC = () => {
                 const statusDef = QUOTE_STATUS_DEFINITIONS[q.status] || {
                   label: q.status,
                   badgeClass: 'border-slate-300 bg-slate-100 text-slate-800',
-                  icon: '⚪',
+                  icon: '●',
                 };
                 const formattedNumber = `ORC-${String(q.number).padStart(4, '0')}`;
 
@@ -247,10 +247,10 @@ export const QuotesListPage: React.FC = () => {
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="text-xl font-black text-ink-primary">
+                            <span className="text-xl font-bold text-ink-primary">
                               {formattedNumber}
                             </span>
-                            <span className="rounded-md border-2 border-border-strong bg-slate-100 px-2 py-0.5 text-xs-safe font-black uppercase text-ink-primary">
+                            <span className="rounded-md border border-border-strong bg-slate-100 px-2 py-0.5 text-xs-safe font-bold uppercase text-ink-primary">
                               {q.vehicle_plate}
                             </span>
                           </div>
@@ -261,7 +261,7 @@ export const QuotesListPage: React.FC = () => {
                         </div>
 
                         <div
-                          className={`flex items-center gap-1 px-2.5 py-1 rounded-xl border-2 text-xs-safe font-bold ${statusDef.badgeClass}`}
+                          className={`flex items-center gap-1 px-2.5 py-1 rounded-xl border text-xs-safe font-bold ${statusDef.badgeClass}`}
                         >
                           <span>{statusDef.icon}</span>
                           <span>{statusDef.label}</span>
@@ -277,7 +277,7 @@ export const QuotesListPage: React.FC = () => {
                           {q.items?.length || 0} item(ns)
                         </span>
 
-                        <span className="text-xl font-black text-brand-primary">
+                        <span className="text-xl font-bold text-brand-primary">
                           {formatCurrencyBRL(q.total_amount)}
                         </span>
                       </div>

@@ -95,7 +95,7 @@ export const WorkOrdersListPage: React.FC = () => {
             aria-pressed={activeFilter === 'ALL'}
             data-testid="work-orders-filter-ALL"
             onClick={() => setActiveFilter('ALL')}
-            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[48px] shrink-0 rounded-xl border px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeFilter === 'ALL'
                 ? 'border-brand-primary bg-brand-primary text-white'
                 : 'border-border-strong bg-surface-card text-ink-primary'
@@ -109,13 +109,13 @@ export const WorkOrdersListPage: React.FC = () => {
             aria-pressed={activeFilter === 'OPEN'}
             data-testid="work-orders-filter-OPEN"
             onClick={() => setActiveFilter('OPEN')}
-            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[48px] shrink-0 rounded-xl border px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeFilter === 'OPEN'
-                ? 'border-status-warning-border bg-status-warning-solid text-white font-black'
+                ? 'border-status-warning-border bg-status-warning-solid text-white font-bold'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >
-            🟡 Na Fila ({openCount}) {activeFilter === 'OPEN' ? '✓' : ''}
+            ● Na Fila ({openCount}) {activeFilter === 'OPEN' ? '✓' : ''}
           </button>
 
           <button
@@ -123,13 +123,13 @@ export const WorkOrdersListPage: React.FC = () => {
             aria-pressed={activeFilter === 'IN_PROGRESS'}
             data-testid="work-orders-filter-IN_PROGRESS"
             onClick={() => setActiveFilter('IN_PROGRESS')}
-            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[48px] shrink-0 rounded-xl border px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeFilter === 'IN_PROGRESS'
-                ? 'border-status-info-border bg-status-info-solid text-white font-black'
+                ? 'border-status-info-border bg-status-info-solid text-white font-bold'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >
-            🔵 Em Serviço ({inProgressCount}) {activeFilter === 'IN_PROGRESS' ? '✓' : ''}
+            ● Em Serviço ({inProgressCount}) {activeFilter === 'IN_PROGRESS' ? '✓' : ''}
           </button>
 
           <button
@@ -137,13 +137,13 @@ export const WorkOrdersListPage: React.FC = () => {
             aria-pressed={activeFilter === 'WAITING_PARTS'}
             data-testid="work-orders-filter-WAITING_PARTS"
             onClick={() => setActiveFilter('WAITING_PARTS')}
-            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[48px] shrink-0 rounded-xl border px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeFilter === 'WAITING_PARTS'
-                ? 'border-unit-mecanica-dark bg-unit-mecanica text-white font-black'
+                ? 'border-unit-mecanica-dark bg-unit-mecanica text-white font-bold'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >
-            🟠 Peças ({waitingPartsCount}) {activeFilter === 'WAITING_PARTS' ? '✓' : ''}
+            ● Peças ({waitingPartsCount}) {activeFilter === 'WAITING_PARTS' ? '✓' : ''}
           </button>
 
           <button
@@ -151,13 +151,13 @@ export const WorkOrdersListPage: React.FC = () => {
             aria-pressed={activeFilter === 'COMPLETED'}
             data-testid="work-orders-filter-COMPLETED"
             onClick={() => setActiveFilter('COMPLETED')}
-            className={`min-h-[48px] shrink-0 rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[48px] shrink-0 rounded-xl border px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeFilter === 'COMPLETED'
-                ? 'border-status-success-border bg-status-success-solid text-white font-black'
+                ? 'border-status-success-border bg-status-success-solid text-white font-bold'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >
-            🟢 Concluídas ({completedCount}) {activeFilter === 'COMPLETED' ? '✓' : ''}
+            ● Concluídas ({completedCount}) {activeFilter === 'COMPLETED' ? '✓' : ''}
           </button>
         </div>
 
@@ -188,7 +188,7 @@ export const WorkOrdersListPage: React.FC = () => {
               data-testid="work-orders-quotes-shortcut"
               onClick={() => navigate('/orcamentos')}
             >
-              📋 Ver Orçamentos
+              Ver Orçamentos
             </Button>
 
             <Button
@@ -197,7 +197,7 @@ export const WorkOrdersListPage: React.FC = () => {
               data-testid="work-orders-new-quote-shortcut"
               onClick={() => navigate('/orcamentos/novo')}
             >
-              📝 Novo Orçamento
+              Novo Orçamento
             </Button>
           </div>
         </div>
@@ -218,7 +218,7 @@ export const WorkOrdersListPage: React.FC = () => {
           ) : orders.length === 0 ? (
             <div data-testid="work-orders-empty-state">
               <EmptyState
-                icon="🛠️"
+                icon=""
                 title={
                   searchQuery.trim()
                     ? `Nenhuma OS encontrada para "${searchQuery.trim()}"`
@@ -248,7 +248,7 @@ export const WorkOrdersListPage: React.FC = () => {
                 const statusDef = WORK_ORDER_STATUS_DEFINITIONS[wo.status] || {
                   label: wo.status,
                   badgeClass: 'border-slate-300 bg-slate-100 text-slate-800',
-                  icon: '⚪',
+                  icon: '●',
                 };
                 const ownerWo = isOwner ? (wo as WorkOrderOwnerResponse) : null;
                 const formattedNumber = `#${String(wo.number).padStart(4, '0')}`;
@@ -278,13 +278,13 @@ export const WorkOrdersListPage: React.FC = () => {
                           <div className="flex items-center gap-2">
                             <span
                               data-testid={`work-order-card-number-${wo.id}`}
-                              className="text-xl font-black text-ink-primary"
+                              className="text-xl font-bold text-ink-primary"
                             >
                               {formattedNumber}
                             </span>
                             <span
                               data-testid={`work-order-card-plate-${wo.id}`}
-                              className="rounded-md border-2 border-border-strong bg-slate-100 px-2 py-0.5 text-xs-safe font-black uppercase tracking-wider text-ink-primary"
+                              className="rounded-md border border-border-strong bg-slate-100 px-2 py-0.5 text-xs-safe font-bold uppercase tracking-wider text-ink-primary"
                             >
                               {wo.vehicle_plate}
                             </span>
@@ -299,7 +299,7 @@ export const WorkOrdersListPage: React.FC = () => {
                         {/* Badge do Status Atual */}
                         <div
                           data-testid={`work-order-card-status-${wo.id}`}
-                          className={`flex items-center gap-1 px-2.5 py-1 rounded-xl border-2 text-xs-safe font-bold whitespace-nowrap ${statusDef.badgeClass}`}
+                          className={`flex items-center gap-1 px-2.5 py-1 rounded-xl border text-xs-safe font-bold whitespace-nowrap ${statusDef.badgeClass}`}
                         >
                           <span aria-hidden="true">{statusDef.icon}</span>
                           <span>{statusDef.label}</span>
@@ -330,7 +330,7 @@ export const WorkOrdersListPage: React.FC = () => {
 
                           <span
                             data-testid={`work-order-card-total-${wo.id}`}
-                            className="text-xl font-black text-ink-primary"
+                            className="text-xl font-bold text-ink-primary"
                           >
                             {formatCurrencyBRL(wo.total_amount)}
                           </span>

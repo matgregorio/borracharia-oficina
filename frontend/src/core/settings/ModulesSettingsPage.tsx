@@ -116,13 +116,13 @@ export const ModulesSettingsPage: React.FC = () => {
               aria-pressed={isBorracharia}
               data-testid="modules-unit-switch-borracharia"
               onClick={() => void handleSwitchUnit('borracharia')}
-              className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                 isBorracharia
                   ? 'border-unit-borracharia-dark bg-unit-borracharia text-white'
                   : 'border-border bg-surface-card text-ink-primary'
               }`}
             >
-              <span aria-hidden="true">🛞</span>
+              <span aria-hidden="true"></span>
               <span>BORRACHARIA {isBorracharia ? '✓' : ''}</span>
             </button>
 
@@ -131,13 +131,13 @@ export const ModulesSettingsPage: React.FC = () => {
               aria-pressed={!isBorracharia}
               data-testid="modules-unit-switch-mecanica_motos"
               onClick={() => void handleSwitchUnit('mecanica_motos')}
-              className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                 !isBorracharia
                   ? 'border-unit-mecanica-dark bg-unit-mecanica text-white'
                   : 'border-border bg-surface-card text-ink-primary'
               }`}
             >
-              <span aria-hidden="true">🏍️</span>
+              <span aria-hidden="true"></span>
               <span>MOTOS {!isBorracharia ? '✓' : ''}</span>
             </button>
           </div>
@@ -170,7 +170,7 @@ export const ModulesSettingsPage: React.FC = () => {
                 data-testid="module-fiscal-configure-shortcut"
                 onClick={() => navigate('/configuracoes/fiscal')}
               >
-                ⚙️ Configurar Nota Fiscal agora
+                Configurar Nota Fiscal agora
               </Button>
             )}
           </div>
@@ -194,7 +194,7 @@ export const ModulesSettingsPage: React.FC = () => {
                   module={mod}
                   friendlyName={def?.name || mod.name}
                   friendlyDescription={def?.description || mod.description}
-                  icon={def?.icon || '🧩'}
+                  icon={def?.icon || ''}
                   moduleNameMap={MODULE_NAME_MAP}
                   isLoading={togglingCode === mod.module_code}
                   onToggle={(code, next) => void handleToggleModule(code, next)}

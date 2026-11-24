@@ -131,7 +131,7 @@ export const UsersListPage: React.FC = () => {
           </div>
         ) : users.length === 0 ? (
           <EmptyState
-            icon="👥"
+            icon=""
             title="Nenhum usuário cadastrado"
             description="Cadastre funcionários ou donos para gerenciar quem pode entrar no sistema em cada unidade."
             action={
@@ -162,7 +162,7 @@ export const UsersListPage: React.FC = () => {
                       <p className="text-base text-ink-secondary">Login: {u.username}</p>
                     </div>
                     <span
-                      className={`inline-flex items-center rounded-lg border-2 px-2.5 py-1 text-xs-safe font-bold ${
+                      className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-xs-safe font-bold ${
                         u.is_active
                           ? 'border-status-success-border bg-status-success-bg text-status-success-text'
                           : 'border-border-strong bg-surface-muted text-ink-secondary'
@@ -175,8 +175,8 @@ export const UsersListPage: React.FC = () => {
                   <div className="flex flex-wrap gap-2">
                     <span className="inline-flex items-center rounded-lg bg-surface-bg border border-border px-3 py-1 text-xs-safe font-bold text-ink-primary">
                       {u.role === 'OWNER'
-                        ? '👑 Dono — Acesso Total'
-                        : `🔧 Funcionário — ${getUnitName(u.unit_id)}`}
+                        ? 'Dono — Acesso Total'
+                        : `Funcionário — ${getUnitName(u.unit_id)}`}
                     </span>
                   </div>
 
@@ -187,7 +187,7 @@ export const UsersListPage: React.FC = () => {
                       data-testid={`user-edit-button-${u.username}`}
                       onClick={() => navigate(`/configuracoes/usuarios/${u.id}/editar`)}
                     >
-                      ✏️ Editar
+                      Editar
                     </Button>
 
                     {u.is_active ? (
@@ -198,7 +198,7 @@ export const UsersListPage: React.FC = () => {
                         disabled={u.id === user.id}
                         onClick={() => setTargetDeactivateUser(u)}
                       >
-                        🚫 Desativar
+                        × Desativar
                       </Button>
                     ) : (
                       <Button

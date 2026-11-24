@@ -20,10 +20,11 @@
   }
 
   body {
-    background-color: #F1F5F9;
-    color: #0F172A;
-    font-size: 18px;
-    line-height: 26px;
+    background-color: #F8FAFC;
+    color: #09090B;
+    font-size: 14px;
+    line-height: 20px;
+    letter-spacing: -0.011em;
     -webkit-tap-highlight-color: transparent;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

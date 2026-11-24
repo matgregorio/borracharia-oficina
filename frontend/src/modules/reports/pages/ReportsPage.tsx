@@ -118,7 +118,7 @@ export const ReportsPage: React.FC = () => {
             aria-pressed={period === 'TODAY'}
             data-testid="reports-period-today"
             onClick={() => setPeriod('TODAY')}
-            className={`min-h-[48px] rounded-xl border-2 px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[48px] rounded-xl border px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               period === 'TODAY'
                 ? 'border-brand-primary bg-brand-light text-brand-primary'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -132,7 +132,7 @@ export const ReportsPage: React.FC = () => {
             aria-pressed={period === 'WEEK'}
             data-testid="reports-period-week"
             onClick={() => setPeriod('WEEK')}
-            className={`min-h-[48px] rounded-xl border-2 px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[48px] rounded-xl border px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               period === 'WEEK'
                 ? 'border-brand-primary bg-brand-light text-brand-primary'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -146,7 +146,7 @@ export const ReportsPage: React.FC = () => {
             aria-pressed={period === 'MONTH'}
             data-testid="reports-period-month"
             onClick={() => setPeriod('MONTH')}
-            className={`min-h-[48px] rounded-xl border-2 px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[48px] rounded-xl border px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               period === 'MONTH'
                 ? 'border-brand-primary bg-brand-light text-brand-primary'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -160,7 +160,7 @@ export const ReportsPage: React.FC = () => {
             aria-pressed={period === 'CUSTOM'}
             data-testid="reports-period-custom"
             onClick={() => setPeriod('CUSTOM')}
-            className={`min-h-[48px] rounded-xl border-2 px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[48px] rounded-xl border px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               period === 'CUSTOM'
                 ? 'border-brand-primary bg-brand-light text-brand-primary'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -186,7 +186,7 @@ export const ReportsPage: React.FC = () => {
                   type="date"
                   value={customStart}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCustomStart(e.target.value)}
-                  className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                  className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
                 />
               </div>
               <div>
@@ -201,7 +201,7 @@ export const ReportsPage: React.FC = () => {
                   type="date"
                   value={customEnd}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCustomEnd(e.target.value)}
-                  className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                  className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
                 />
               </div>
             </div>
@@ -222,7 +222,7 @@ export const ReportsPage: React.FC = () => {
             />
 
             {/* Painel DRE */}
-            <Card className="p-4 space-y-3 bg-gradient-to-br from-surface-card to-brand-light/20 border-2 border-brand-primary">
+            <Card className="p-4 space-y-3 bg-gradient-to-br from-surface-card to-brand-light/20 border border-brand-primary">
               <span className="text-xs font-bold uppercase tracking-wider text-ink-secondary">
                 DRE da Oficina (Resultado do Período)
               </span>
@@ -234,7 +234,7 @@ export const ReportsPage: React.FC = () => {
                 </span>
                 <div
                   data-testid="report-net-profit"
-                  className="text-3xl font-black text-emerald-800"
+                  className="text-3xl font-bold text-emerald-800"
                 >
                   {formatCurrencyBRL(dre.net_profit)}
                 </div>
@@ -302,7 +302,7 @@ export const ReportsPage: React.FC = () => {
                   <span className="block text-xs font-semibold text-amber-800">
                     Total em Aberto na Praça:
                   </span>
-                  <span className="text-xl font-black text-amber-900">
+                  <span className="text-xl font-bold text-amber-900">
                     {formatCurrencyBRL(receivablesReport?.total_receivable || 0)}
                   </span>
                 </div>
@@ -333,7 +333,7 @@ export const ReportsPage: React.FC = () => {
                       <span className="font-bold text-ink-primary truncate max-w-[180px]">
                         {client.client_name}
                       </span>
-                      <span className="font-black text-status-danger-text shrink-0">
+                      <span className="font-bold text-status-danger-text shrink-0">
                         {formatCurrencyBRL(client.total_debt)}
                       </span>
                     </div>

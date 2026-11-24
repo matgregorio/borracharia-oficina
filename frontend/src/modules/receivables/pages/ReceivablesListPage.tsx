@@ -154,25 +154,25 @@ export const ReceivablesListPage: React.FC = () => {
 
         {/* Resumo Financeiro no Topo */}
         <div className="grid grid-cols-2 gap-3">
-          <Card className="p-3 bg-rose-50 border-2 border-rose-300 space-y-1">
+          <Card className="p-3 bg-rose-50 border border-rose-300 space-y-1">
             <span className="text-xs font-bold text-rose-800 uppercase block">
               Total a Receber
             </span>
             <div
               data-testid="receivables-total-debt"
-              className="text-2xl font-black text-rose-900"
+              className="text-2xl font-bold text-rose-900"
             >
               {formatCurrencyBRL(totalDebt)}
             </div>
           </Card>
 
-          <Card className="p-3 bg-amber-50 border-2 border-amber-300 space-y-1">
+          <Card className="p-3 bg-amber-50 border border-amber-300 space-y-1">
             <span className="text-xs font-bold text-amber-800 uppercase block">
               Clientes em Atraso
             </span>
             <div
               data-testid="receivables-overdue-count"
-              className="text-2xl font-black text-amber-900"
+              className="text-2xl font-bold text-amber-900"
             >
               {overdueCount} {overdueCount === 1 ? 'cliente' : 'clientes'}
             </div>
@@ -188,7 +188,7 @@ export const ReceivablesListPage: React.FC = () => {
             value={search}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)}
             placeholder="Buscar devedor por nome..."
-            className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+            className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
           />
         </div>
 
@@ -199,7 +199,7 @@ export const ReceivablesListPage: React.FC = () => {
             aria-pressed={activeTab === 'ALL'}
             data-testid="receivables-filter-ALL"
             onClick={() => setActiveTab('ALL')}
-            className={`min-h-[48px] rounded-xl border-2 px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[48px] rounded-xl border px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeTab === 'ALL'
                 ? 'border-brand-primary bg-brand-light text-brand-primary'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -213,13 +213,13 @@ export const ReceivablesListPage: React.FC = () => {
             aria-pressed={activeTab === 'OVERDUE'}
             data-testid="receivables-filter-OVERDUE"
             onClick={() => setActiveTab('OVERDUE')}
-            className={`min-h-[48px] rounded-xl border-2 px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[48px] rounded-xl border px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeTab === 'OVERDUE'
                 ? 'border-status-danger-border bg-status-danger-bg text-status-danger-text'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
             }`}
           >
-            🔴 Em Atraso ({overdueCount})
+            ● Em Atraso ({overdueCount})
           </button>
 
           <button
@@ -227,13 +227,13 @@ export const ReceivablesListPage: React.FC = () => {
             aria-pressed={activeTab === 'UPCOMING'}
             data-testid="receivables-filter-UPCOMING"
             onClick={() => setActiveTab('UPCOMING')}
-            className={`min-h-[48px] rounded-xl border-2 px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[48px] rounded-xl border px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeTab === 'UPCOMING'
                 ? 'border-amber-600 bg-amber-50 text-amber-800'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
             }`}
           >
-            🟡 A Vencer ({clientGroups.length - overdueCount})
+            ● A Vencer ({clientGroups.length - overdueCount})
           </button>
         </div>
 
@@ -250,7 +250,7 @@ export const ReceivablesListPage: React.FC = () => {
           ) : filteredGroups.length === 0 ? (
             <div className="sm:col-span-2 lg:col-span-3">
               <EmptyState
-                icon="📋"
+                icon=""
                 title="Sem clientes neste filtro"
                 description="Nenhum cliente com fiado encontrado neste filtro."
               />
@@ -260,7 +260,7 @@ export const ReceivablesListPage: React.FC = () => {
               <div
                 key={group.clientId}
                 data-testid={`receivable-client-card-${group.clientId}`}
-                className="rounded-2xl border-2 border-border-strong bg-surface-card p-4 shadow-sm hover:border-brand-primary transition-all space-y-3"
+                className="rounded-2xl border border-border-strong bg-surface-card p-4 shadow-sm hover:border-brand-primary transition-all space-y-3"
               >
                 <button
                   type="button"
@@ -282,7 +282,7 @@ export const ReceivablesListPage: React.FC = () => {
                       <span className="text-xs font-semibold text-ink-secondary block">
                         Saldo Devedor:
                       </span>
-                      <span className="text-lg font-black text-status-danger-text">
+                      <span className="text-lg font-bold text-status-danger-text">
                         {formatCurrencyBRL(group.totalDebt)}
                       </span>
                     </div>
@@ -295,7 +295,7 @@ export const ReceivablesListPage: React.FC = () => {
                       group.isOverdue ? 'text-status-danger-text' : 'text-amber-800'
                     }`}
                   >
-                    {group.isOverdue ? '⚠️ Vencido em: ' : 'Vence em: '}
+                    {group.isOverdue ? 'Vencido em: ' : 'Vence em: '}
                     {formatDateBR(group.oldestDueDate)}
                   </span>
 
@@ -305,7 +305,7 @@ export const ReceivablesListPage: React.FC = () => {
                     onClick={(e) => handleWhatsApp(e, group)}
                     className="min-h-[48px] rounded-xl bg-whatsapp px-3 py-2 text-xs font-bold text-white hover:bg-whatsapp-pressed active:scale-95 transition-all flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
                   >
-                    <span aria-hidden="true">📲</span>
+                    <span aria-hidden="true"></span>
                     <span>Cobrar WhatsApp</span>
                   </button>
                 </div>

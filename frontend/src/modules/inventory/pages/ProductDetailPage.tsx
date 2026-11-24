@@ -108,7 +108,7 @@ export const ProductDetailPage: React.FC = () => {
               data-testid="product-detail-adjust-button"
               onClick={() => navigate(`/estoque/ajustes/novo?product_id=${product.id}`)}
             >
-              ⚙️ Ajustar
+              Ajustar
             </Button>
             <Button
               variant="primary"
@@ -116,7 +116,7 @@ export const ProductDetailPage: React.FC = () => {
               data-testid="product-detail-purchase-button"
               onClick={() => navigate(`/estoque/compras/nova?product_id=${product.id}`)}
             >
-              📥 Dar Entrada
+              Dar Entrada
             </Button>
           </div>
         ) : undefined
@@ -128,12 +128,12 @@ export const ProductDetailPage: React.FC = () => {
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <span className="text-xs-safe font-bold uppercase tracking-wider text-ink-secondary">
-                {categoryDef?.icon || '📦'} {categoryDef?.label || product.category}
+                {categoryDef?.icon || ''} {categoryDef?.label || product.category}
                 {product.sku ? ` • SKU: ${product.sku}` : ''}
               </span>
               <h1
                 data-testid="product-detail-name"
-                className="text-2xl font-black text-ink-primary leading-tight mt-0.5"
+                className="text-2xl font-bold text-ink-primary leading-tight mt-0.5"
               >
                 {product.name}
               </h1>
@@ -146,21 +146,21 @@ export const ProductDetailPage: React.FC = () => {
                 data-testid="product-detail-edit-button"
                 onClick={() => navigate(`/estoque/produtos/${product.id}/editar`)}
               >
-                ✏️ Editar
+                Editar
               </Button>
             )}
           </div>
 
           {/* Especificação de Pneu */}
           {isTire && (
-            <div className="rounded-xl border-2 border-border-strong bg-surface-bg p-3 space-y-1.5">
+            <div className="rounded-xl border border-border-strong bg-surface-bg p-3 space-y-1.5">
               <span className="text-xs-safe font-bold uppercase text-ink-secondary">
                 Dados Técnicos do Pneu
               </span>
               <div className="flex flex-wrap items-center gap-2">
                 <span
                   data-testid="product-detail-tire-measure"
-                  className="text-xl font-black text-ink-primary"
+                  className="text-xl font-bold text-ink-primary"
                 >
                   {product.tire_measure || 'Medida não informada'}
                 </span>
@@ -187,13 +187,13 @@ export const ProductDetailPage: React.FC = () => {
 
           {/* Saldo e Localização */}
           <div className="grid grid-cols-2 gap-3 pt-2">
-            <div className="rounded-xl border-2 border-border bg-surface-bg p-3">
+            <div className="rounded-xl border border-border bg-surface-bg p-3">
               <span className="block text-xs-safe font-bold text-ink-secondary uppercase">
                 Saldo Atual
               </span>
               <span
                 data-testid="product-detail-stock-quantity"
-                className={`text-2xl font-black ${
+                className={`text-2xl font-bold ${
                   product.stock_quantity <= 0
                     ? 'text-status-danger-text'
                     : product.is_low_stock
@@ -205,12 +205,12 @@ export const ProductDetailPage: React.FC = () => {
               </span>
               {product.stock_quantity <= 0 && (
                 <span className="block mt-1 px-2 py-0.5 rounded text-xs-safe font-bold bg-red-100 text-status-danger-text border border-status-danger-border text-center">
-                  🚫 ESGOTADO
+                  × ESGOTADO
                 </span>
               )}
               {product.is_low_stock && product.stock_quantity > 0 && (
                 <span className="block mt-1 px-2 py-0.5 rounded text-xs-safe font-bold bg-amber-100 text-amber-900 border border-amber-300 text-center">
-                  ⚠️ ESTOQUE BAIXO
+                  ESTOQUE BAIXO
                 </span>
               )}
               <span
@@ -221,7 +221,7 @@ export const ProductDetailPage: React.FC = () => {
               </span>
             </div>
 
-            <div className="rounded-xl border-2 border-border bg-surface-bg p-3">
+            <div className="rounded-xl border border-border bg-surface-bg p-3">
               <span className="block text-xs-safe font-bold text-ink-secondary uppercase">
                 Localização
               </span>
@@ -238,13 +238,13 @@ export const ProductDetailPage: React.FC = () => {
           </div>
 
           {/* Preço de Venda */}
-          <div className="rounded-xl border-2 border-brand-primary bg-brand-light p-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="rounded-xl border border-brand-primary bg-brand-light p-3 flex flex-wrap items-center justify-between gap-2">
             <span className="text-base font-bold text-brand-primary uppercase">
               Preço de Venda
             </span>
             <span
               data-testid="product-detail-sale-price"
-              className="text-2xl font-black text-brand-primary"
+              className="text-2xl font-bold text-brand-primary"
             >
               {formatCurrencyBRL(product.sale_price)}
             </span>
@@ -254,7 +254,7 @@ export const ProductDetailPage: React.FC = () => {
           {isOwner && ownerProduct?.cost_price && (
             <div
               data-testid="product-detail-financial-block"
-              className="rounded-xl border-2 border-border-strong bg-slate-100 p-3.5 space-y-2"
+              className="rounded-xl border border-border-strong bg-slate-100 p-3.5 space-y-2"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs-safe font-bold uppercase text-ink-secondary">
@@ -284,7 +284,7 @@ export const ProductDetailPage: React.FC = () => {
                   </span>
                   <span
                     data-testid="product-detail-margin-amount"
-                    className="text-lg font-black text-emerald-800"
+                    className="text-lg font-bold text-emerald-800"
                   >
                     {formatCurrencyBRL(ownerProduct.margin_amount)}
                   </span>
@@ -308,10 +308,10 @@ export const ProductDetailPage: React.FC = () => {
           {isFiscalEnabled && (
             <div
               data-testid="product-detail-fiscal-section"
-              className="rounded-xl border-2 border-border bg-surface-bg p-3.5 space-y-2"
+              className="rounded-xl border border-border bg-surface-bg p-3.5 space-y-2"
             >
               <span className="block text-xs-safe font-bold uppercase text-ink-secondary">
-                🏛️ Dados Fiscais (Nota Fiscal)
+                Dados Fiscais (Nota Fiscal)
               </span>
 
               <div className="grid grid-cols-2 gap-3 text-base">
@@ -390,7 +390,7 @@ export const ProductDetailPage: React.FC = () => {
                   <div key={m.id} className="pt-2 flex flex-wrap items-center justify-between gap-2 text-base">
                     <div>
                       <div className="flex items-center gap-1.5 font-bold text-ink-primary">
-                        <span>{typeDef?.icon || '📦'}</span>
+                        <span>{typeDef?.icon || ''}</span>
                         <span>{typeDef?.label || m.movement_type}</span>
                       </div>
                       <p className="text-xs-safe text-ink-secondary">
@@ -400,7 +400,7 @@ export const ProductDetailPage: React.FC = () => {
 
                     <div className="text-right">
                       <span
-                        className={`text-lg font-black ${
+                        className={`text-lg font-bold ${
                           isPositive ? 'text-emerald-700' : 'text-status-danger-text'
                         }`}
                       >

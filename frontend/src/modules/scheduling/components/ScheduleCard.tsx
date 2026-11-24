@@ -55,8 +55,8 @@ export const ScheduleCard: React.FC<ScheduleCardProps> = ({
     const message = encodeURIComponent(
       `Olá, ${schedule.client_name}! Lembrando do seu agendamento na ${unitName}:\n` +
         `⏰ Horário marcado: ${schedule.scheduled_time}\n` +
-        `🚗 Veículo: ${schedule.vehicle_model || ''} (${schedule.vehicle_plate || 'veículo'})\n` +
-        `🛠️ Serviço: ${schedule.service_description}\n\n` +
+        `Veículo: ${schedule.vehicle_model || ''} (${schedule.vehicle_plate || 'veículo'})\n` +
+        `Serviço: ${schedule.service_description}\n\n` +
         `Nossa equipe e o elevador já estão reservados para recebê-lo. Te aguardamos!`
     );
     window.open(
@@ -74,13 +74,13 @@ export const ScheduleCard: React.FC<ScheduleCardProps> = ({
   return (
     <div
       data-testid="schedule-card"
-      className="rounded-2xl border-2 border-border-strong bg-surface-card p-4 shadow-sm space-y-3 transition-all hover:border-brand-primary"
+      className="rounded-2xl border border-border-strong bg-surface-card p-4 shadow-sm space-y-3 transition-all hover:border-brand-primary"
     >
       {/* Horário e Badge de Status */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
         <span
           data-testid="schedule-card-time"
-          className="text-base font-black text-ink-primary flex items-center gap-1.5"
+          className="text-base font-bold text-ink-primary flex items-center gap-1.5"
         >
           <span aria-hidden="true">⏰</span>
           <span>{schedule.scheduled_time} ({schedule.estimated_duration_minutes} min)</span>
@@ -97,7 +97,7 @@ export const ScheduleCard: React.FC<ScheduleCardProps> = ({
       {/* Dados do Veículo e Cliente */}
       <div className="space-y-1 text-sm">
         <div data-testid="schedule-card-vehicle" className="font-bold text-ink-primary flex items-center gap-1.5">
-          <span aria-hidden="true">🚗</span>
+          <span aria-hidden="true"></span>
           <span>
             {schedule.vehicle_model || 'Veículo avulso'}
             {schedule.vehicle_plate ? ` (Placa: ${schedule.vehicle_plate})` : ''}
@@ -105,12 +105,12 @@ export const ScheduleCard: React.FC<ScheduleCardProps> = ({
         </div>
 
         <div data-testid="schedule-card-client" className="text-xs text-ink-secondary flex flex-wrap items-center gap-2">
-          <span>👤 {schedule.client_name}</span>
-          {schedule.client_phone && <span>📞 {schedule.client_phone}</span>}
+          <span>{schedule.client_name}</span>
+          {schedule.client_phone && <span>{schedule.client_phone}</span>}
         </div>
 
         <p data-testid="schedule-card-service" className="text-xs text-ink-primary font-medium pt-1">
-          🛠️ {schedule.service_description}
+          {schedule.service_description}
         </p>
 
         {schedule.notes && (
@@ -130,7 +130,7 @@ export const ScheduleCard: React.FC<ScheduleCardProps> = ({
             onClick={() => onConvert(schedule)}
             className="flex-1 min-h-[48px]"
           >
-            ⚡ Abrir OS
+            Abrir OS
           </Button>
         )}
 
@@ -141,7 +141,7 @@ export const ScheduleCard: React.FC<ScheduleCardProps> = ({
           onClick={handleWhatsApp}
           className="flex-1 min-h-[48px]"
         >
-          📲 WhatsApp
+          WhatsApp
         </Button>
 
         {onEdit && (
@@ -153,8 +153,7 @@ export const ScheduleCard: React.FC<ScheduleCardProps> = ({
             onClick={() => onEdit(schedule)}
             className="min-h-[48px] min-w-[48px] px-3 shrink-0"
           >
-            ✏️
-          </Button>
+            </Button>
         )}
       </div>
     </div>

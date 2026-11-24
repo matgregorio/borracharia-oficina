@@ -15,10 +15,10 @@ import { AppShell } from '../layout/AppShell';
 import { useUnit } from '../units/UnitContext';
 
 const VEHICLE_TYPES: { type: VehicleType; icon: string; label: string }[] = [
-  { type: 'CAR', icon: '🚗', label: 'Carro' },
-  { type: 'MOTORCYCLE', icon: '🏍️', label: 'Moto' },
-  { type: 'TRUCK_BUS', icon: '🚛', label: 'Caminhão / Ônibus' },
-  { type: 'TRACTOR_AGRI', icon: '🚜', label: 'Trator / Agrícola' },
+  { type: 'CAR', icon: '', label: 'Carro' },
+  { type: 'MOTORCYCLE', icon: '', label: 'Moto' },
+  { type: 'TRUCK_BUS', icon: '', label: 'Caminhão / Ônibus' },
+  { type: 'TRACTOR_AGRI', icon: '', label: 'Trator / Agrícola' },
 ];
 
 const BRAND_SUGGESTIONS: Record<VehicleType, string[]> = {
@@ -228,7 +228,7 @@ export const VehicleFormPage: React.FC = () => {
               htmlFor="vehicle-client-select"
               className="block text-lg font-semibold text-ink-primary"
             >
-              👤 Cliente dono do veículo *
+              Cliente dono do veículo *
             </label>
             <select
               id="vehicle-client-select"
@@ -236,7 +236,7 @@ export const VehicleFormPage: React.FC = () => {
               value={clientId}
               onChange={(e) => setClientId(e.target.value)}
               disabled={isSubmitting}
-              className="min-h-[56px] w-full rounded-xl border-2 border-border bg-surface-card px-4 py-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+              className="min-h-[56px] w-full rounded-xl border border-border bg-surface-card px-4 py-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
             >
               <option value="">Selecione um cliente...</option>
               {clientsList.map((c) => (
@@ -269,7 +269,7 @@ export const VehicleFormPage: React.FC = () => {
                     aria-pressed={isSelected}
                     data-testid={`vehicle-type-option-${item.type}`}
                     onClick={() => setVehicleType(item.type)}
-                    className={`min-h-[64px] rounded-xl border-2 p-3 text-left transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                    className={`min-h-[64px] rounded-xl border p-3 text-left transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                       isSelected
                         ? 'border-brand-primary bg-brand-light text-ink-primary'
                         : 'border-border bg-surface-card text-ink-primary'
@@ -330,7 +330,7 @@ export const VehicleFormPage: React.FC = () => {
                       type="button"
                       aria-pressed={isSelected}
                       onClick={() => setBrand(suggestion)}
-                      className={`min-h-[48px] rounded-xl border-2 px-3.5 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                      className={`min-h-[48px] rounded-xl border px-3.5 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                         isSelected
                           ? 'border-brand-primary bg-brand-light text-brand-primary'
                           : 'border-border-strong bg-surface-card text-ink-primary active:bg-brand-light'
@@ -378,7 +378,7 @@ export const VehicleFormPage: React.FC = () => {
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setColor(c)}
-                  className={`min-h-[48px] rounded-xl border-2 px-3.5 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                  className={`min-h-[48px] rounded-xl border px-3.5 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                     isSelected
                       ? 'border-brand-primary bg-brand-light text-brand-primary'
                       : 'border-border-strong bg-surface-card text-ink-primary active:bg-brand-light'

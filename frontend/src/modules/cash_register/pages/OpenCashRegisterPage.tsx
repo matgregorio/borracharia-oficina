@@ -76,7 +76,7 @@ export const OpenCashRegisterPage: React.FC = () => {
       <form onSubmit={handleOpen} className="space-y-4">
         <Card className="space-y-4 p-4">
           <div className="flex items-center gap-3">
-            <span className="text-3xl" aria-hidden="true">💵</span>
+            <span className="text-3xl" aria-hidden="true"></span>
             <div>
               <h2 className="text-lg font-bold text-ink-primary">Troco Inicial da Gaveta</h2>
               <p className="text-sm text-ink-secondary">
@@ -109,7 +109,7 @@ export const OpenCashRegisterPage: React.FC = () => {
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setInitialBalance(e.target.value)}
               placeholder="0,00"
               required
-              className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+              className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
             />
           </div>
 
@@ -124,7 +124,7 @@ export const OpenCashRegisterPage: React.FC = () => {
                   type="button"
                   data-testid={`cash-quick-balance-${amount}`}
                   onClick={() => handleAddQuickAmount(amount)}
-                  className="min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card px-2 py-2 text-xs font-bold text-ink-primary hover:bg-brand-light active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                  className="min-h-[48px] rounded-xl border border-border-strong bg-surface-card px-2 py-2 text-xs font-bold text-ink-primary hover:bg-brand-light active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
                 >
                   + R$ {amount}
                 </button>
@@ -145,7 +145,7 @@ export const OpenCashRegisterPage: React.FC = () => {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Ex.: Troco retirado do cofre principal..."
-              className="w-full rounded-xl border-2 border-border-strong bg-surface-card p-3 text-xs-safe text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+              className="w-full rounded-xl border border-border-strong bg-surface-card p-3 text-xs-safe text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
             />
           </div>
         </Card>

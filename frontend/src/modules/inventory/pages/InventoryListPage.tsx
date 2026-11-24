@@ -111,7 +111,7 @@ export const InventoryListPage: React.FC = () => {
             type="button"
             data-testid="inventory-filter-all"
             onClick={() => setActiveFilter('ALL')}
-            className={`min-h-[48px] rounded-xl border-2 px-2 py-2 text-xs-safe font-bold transition-colors ${
+            className={`min-h-[48px] rounded-xl border px-2 py-2 text-xs-safe font-bold transition-colors ${
               activeFilter === 'ALL'
                 ? 'border-brand-primary bg-brand-primary text-white'
                 : 'border-border-strong bg-surface-card text-ink-primary'
@@ -124,28 +124,28 @@ export const InventoryListPage: React.FC = () => {
             type="button"
             data-testid="inventory-filter-tires"
             onClick={() => setActiveFilter('TIRES')}
-            className={`min-h-[48px] rounded-xl border-2 px-2 py-2 text-xs-safe font-bold transition-colors ${
+            className={`min-h-[48px] rounded-xl border px-2 py-2 text-xs-safe font-bold transition-colors ${
               activeFilter === 'TIRES'
                 ? 'border-brand-primary bg-brand-primary text-white'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >
-            🛞 Pneus ({tiresCount}) {activeFilter === 'TIRES' ? '✓' : ''}
+            Pneus ({tiresCount}) {activeFilter === 'TIRES' ? '✓' : ''}
           </button>
 
           <button
             type="button"
             data-testid="inventory-filter-low-stock"
             onClick={() => setActiveFilter('LOW_STOCK')}
-            className={`min-h-[48px] rounded-xl border-2 px-2 py-2 text-xs-safe font-bold transition-colors ${
+            className={`min-h-[48px] rounded-xl border px-2 py-2 text-xs-safe font-bold transition-colors ${
               activeFilter === 'LOW_STOCK'
                 ? 'border-amber-600 bg-amber-600 text-white'
                 : criticalCount > 0
-                ? 'border-amber-400 bg-amber-50 text-amber-900 font-black'
+                ? 'border-amber-400 bg-amber-50 text-amber-900 font-bold'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >
-            ⚠️ Baixo ({criticalCount}) {activeFilter === 'LOW_STOCK' ? '✓' : ''}
+            Baixo ({criticalCount}) {activeFilter === 'LOW_STOCK' ? '✓' : ''}
           </button>
         </div>
 
@@ -154,7 +154,7 @@ export const InventoryListPage: React.FC = () => {
           <div data-testid="inventory-low-stock-alert-banner">
             <AlertBanner
               variant="warning"
-              message={`⚠️ Atenção: ${criticalCount} item(ns) com estoque baixo ou zerado nesta unidade.`}
+              message={`Atenção: ${criticalCount} item(ns) com estoque baixo ou zerado nesta unidade.`}
             />
           </div>
         )}
@@ -186,7 +186,7 @@ export const InventoryListPage: React.FC = () => {
                 data-testid="inventory-purchase-new-shortcut"
                 onClick={() => navigate('/estoque/compras/nova')}
               >
-                📥 Entrada de Compra
+                Entrada de Compra
               </Button>
 
               <Button
@@ -195,7 +195,7 @@ export const InventoryListPage: React.FC = () => {
                 data-testid="inventory-suppliers-shortcut"
                 onClick={() => navigate('/estoque/fornecedores')}
               >
-                🚚 Fornecedores
+                Fornecedores
               </Button>
             </div>
 
@@ -206,7 +206,7 @@ export const InventoryListPage: React.FC = () => {
               data-testid="inventory-movements-shortcut"
               onClick={() => navigate('/estoque/movimentacoes')}
             >
-              📋 Histórico de Movimentações
+              Histórico de Movimentações
             </Button>
           </div>
         )}
@@ -220,7 +220,7 @@ export const InventoryListPage: React.FC = () => {
             data-testid="inventory-movements-shortcut"
             onClick={() => navigate('/estoque/movimentacoes')}
           >
-            📋 Ver Histórico de Movimentações
+            Ver Histórico de Movimentações
           </Button>
         )}
 
@@ -240,7 +240,7 @@ export const InventoryListPage: React.FC = () => {
           ) : products.length === 0 ? (
             <div data-testid="inventory-empty-state">
               <EmptyState
-                icon="📦"
+                icon=""
                 title={
                   searchQuery.trim()
                     ? `Nenhum produto encontrado para "${searchQuery.trim()}"`
@@ -298,7 +298,7 @@ export const InventoryListPage: React.FC = () => {
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
                             <span aria-hidden="true" className="text-2xl">
-                              {categoryDef?.icon || '📦'}
+                              {categoryDef?.icon || ''}
                             </span>
                             <span className="text-xs-safe font-bold uppercase tracking-wider text-ink-secondary">
                               {categoryDef?.label || p.category}
@@ -309,7 +309,7 @@ export const InventoryListPage: React.FC = () => {
                           <h3 className="text-xl font-bold text-ink-primary leading-tight">
                             {isTire && p.tire_measure ? (
                               <span>
-                                🛞 PNEU {p.tire_measure}
+                                PNEU {p.tire_measure}
                               </span>
                             ) : (
                               p.name
@@ -338,16 +338,16 @@ export const InventoryListPage: React.FC = () => {
                         {/* Selo de Saldo em Estoque */}
                         <div
                           data-testid={`inventory-card-stock-${p.id}`}
-                          className={`flex flex-col items-end px-3 py-1.5 rounded-xl border-2 text-right ${
+                          className={`flex flex-col items-end px-3 py-1.5 rounded-xl border text-right ${
                             p.stock_quantity <= 0
                               ? 'border-status-danger-border bg-red-50 text-status-danger-text'
                               : p.is_low_stock
-                              ? 'border-amber-400 bg-amber-50 text-amber-900 font-black'
+                              ? 'border-amber-400 bg-amber-50 text-amber-900 font-bold'
                               : 'border-border bg-surface-bg text-ink-primary'
                           }`}
                         >
                           <span className="text-xs-safe font-bold uppercase">Saldo</span>
-                          <span className="text-xl font-black">
+                          <span className="text-xl font-bold">
                             {p.stock_quantity} {(p.unit_measure || 'un').toLowerCase()}
                           </span>
                           {p.is_low_stock && (
@@ -362,7 +362,7 @@ export const InventoryListPage: React.FC = () => {
                       <div className="flex items-center justify-between pt-1 border-t border-border">
                         <div className="text-base text-ink-secondary">
                           {p.location ? (
-                            <span>📍 {p.location}</span>
+                            <span>{p.location}</span>
                           ) : (
                             <span className="text-xs-safe">Sem prateleira</span>
                           )}
@@ -374,7 +374,7 @@ export const InventoryListPage: React.FC = () => {
                           </span>
                           <span
                             data-testid={`inventory-card-sale-price-${p.id}`}
-                            className="text-xl font-black text-ink-primary"
+                            className="text-xl font-bold text-ink-primary"
                           >
                             {formatCurrencyBRL(p.sale_price)}
                           </span>

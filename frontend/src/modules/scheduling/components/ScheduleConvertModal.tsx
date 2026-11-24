@@ -70,7 +70,7 @@ export const ScheduleConvertModal: React.FC<ScheduleConvertModalProps> = ({
         <>
           <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
             <div className="flex items-center gap-2">
-              <span className="text-2xl" aria-hidden="true">⚡</span>
+              <span className="text-2xl" aria-hidden="true"></span>
               <h2
                 id="schedule-convert-modal-title"
                 className="text-lg font-bold text-ink-primary"
@@ -141,7 +141,7 @@ export const ScheduleConvertModal: React.FC<ScheduleConvertModalProps> = ({
               isLoading={isSubmitting}
               className="w-full sm:flex-1"
             >
-              ⚡ Confirmar e Iniciar OS
+              Confirmar e Iniciar OS
             </Button>
           </div>
         </>

@@ -99,7 +99,7 @@ export const WorkOrderFiscalSection: React.FC<WorkOrderFiscalSectionProps> = ({
     <Card data-testid="work-order-fiscal-section" className="p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-bold text-ink-primary">
-          🏛️ Nota Fiscal desta OS
+          Nota Fiscal desta OS
         </h2>
         <span
           className={`rounded-lg border px-2.5 py-1 text-xs-safe font-bold ${
@@ -108,7 +108,7 @@ export const WorkOrderFiscalSection: React.FC<WorkOrderFiscalSectionProps> = ({
               : 'border-status-warning-border bg-status-warning-bg text-status-warning-text'
           }`}
         >
-          {environment === 'PRODUCTION' ? '🏛️ Produção' : '🧪 Homologação'}
+          {environment === 'PRODUCTION' ? 'Produção' : 'Homologação'}
         </span>
       </div>
 
@@ -136,7 +136,7 @@ export const WorkOrderFiscalSection: React.FC<WorkOrderFiscalSectionProps> = ({
                 key={doc.id}
                 data-testid="work-order-fiscal-doc-card"
                 data-fiscal-id={doc.id}
-                className="rounded-xl border-2 border-border bg-surface-bg p-3 space-y-2"
+                className="rounded-xl border border-border bg-surface-bg p-3 space-y-2"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -161,7 +161,7 @@ export const WorkOrderFiscalSection: React.FC<WorkOrderFiscalSectionProps> = ({
                       size="default"
                       onClick={() => void handleDownload(doc.id, 'pdf')}
                     >
-                      📄 PDF
+                      PDF
                     </Button>
                   )}
                   {doc.has_xml && (
@@ -171,7 +171,7 @@ export const WorkOrderFiscalSection: React.FC<WorkOrderFiscalSectionProps> = ({
                       size="default"
                       onClick={() => void handleDownload(doc.id, 'xml')}
                     >
-                      📋 XML
+                      XML
                     </Button>
                   )}
                   <Button
@@ -180,7 +180,7 @@ export const WorkOrderFiscalSection: React.FC<WorkOrderFiscalSectionProps> = ({
                     size="default"
                     onClick={() => navigate(`/notas-fiscais/${doc.id}`)}
                   >
-                    🔍 Ver
+                    Ver
                   </Button>
                 </div>
               </div>
@@ -212,7 +212,7 @@ export const WorkOrderFiscalSection: React.FC<WorkOrderFiscalSectionProps> = ({
         data-testid="work-order-emit-fiscal-button"
         onClick={() => setIsEmitModalOpen(true)}
       >
-        🏛️ Emitir Nota
+        Emitir Nota
       </Button>
 
       <FiscalEmitModal

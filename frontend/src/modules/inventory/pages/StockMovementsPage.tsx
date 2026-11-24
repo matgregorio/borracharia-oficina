@@ -76,7 +76,7 @@ export const StockMovementsPage: React.FC = () => {
             aria-pressed={activeTab === 'ALL'}
             data-testid="movements-filter-type-ALL"
             onClick={() => setActiveTab('ALL')}
-            className={`min-h-[48px] rounded-xl border-2 px-3.5 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+            className={`min-h-[48px] rounded-xl border px-3.5 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
               activeTab === 'ALL'
                 ? 'border-brand-primary bg-brand-primary text-white'
                 : 'border-border-strong bg-surface-card text-ink-primary'
@@ -90,13 +90,13 @@ export const StockMovementsPage: React.FC = () => {
             aria-pressed={activeTab === 'PURCHASE_ENTRY'}
             data-testid="movements-filter-type-PURCHASE_ENTRY"
             onClick={() => setActiveTab('PURCHASE_ENTRY')}
-            className={`min-h-[48px] rounded-xl border-2 px-3.5 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+            className={`min-h-[48px] rounded-xl border px-3.5 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
               activeTab === 'PURCHASE_ENTRY'
                 ? 'border-emerald-600 bg-emerald-600 text-white'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >
-            📥 Compras {activeTab === 'PURCHASE_ENTRY' ? '✓' : ''}
+            Compras {activeTab === 'PURCHASE_ENTRY' ? '✓' : ''}
           </button>
 
           <button
@@ -104,13 +104,13 @@ export const StockMovementsPage: React.FC = () => {
             aria-pressed={activeTab === 'WORK_ORDER_OUT'}
             data-testid="movements-filter-type-WORK_ORDER_OUT"
             onClick={() => setActiveTab('WORK_ORDER_OUT')}
-            className={`min-h-[48px] rounded-xl border-2 px-3.5 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+            className={`min-h-[48px] rounded-xl border px-3.5 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
               activeTab === 'WORK_ORDER_OUT'
                 ? 'border-brand-primary bg-brand-primary text-white'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >
-            🛠️ Saídas OS {activeTab === 'WORK_ORDER_OUT' ? '✓' : ''}
+            Saídas OS {activeTab === 'WORK_ORDER_OUT' ? '✓' : ''}
           </button>
 
           <button
@@ -118,13 +118,13 @@ export const StockMovementsPage: React.FC = () => {
             aria-pressed={activeTab === 'MANUAL_ADJUSTMENT'}
             data-testid="movements-filter-type-MANUAL_ADJUSTMENT"
             onClick={() => setActiveTab('MANUAL_ADJUSTMENT')}
-            className={`min-h-[48px] rounded-xl border-2 px-3.5 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+            className={`min-h-[48px] rounded-xl border px-3.5 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
               activeTab === 'MANUAL_ADJUSTMENT'
                 ? 'border-status-warning-border bg-status-warning-solid text-white'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >
-            ⚙️ Ajustes {activeTab === 'MANUAL_ADJUSTMENT' ? '✓' : ''}
+            Ajustes {activeTab === 'MANUAL_ADJUSTMENT' ? '✓' : ''}
           </button>
 
           <button
@@ -132,7 +132,7 @@ export const StockMovementsPage: React.FC = () => {
             aria-pressed={activeTab === 'WORK_ORDER_REVERSAL'}
             data-testid="movements-filter-type-WORK_ORDER_REVERSAL"
             onClick={() => setActiveTab('WORK_ORDER_REVERSAL')}
-            className={`min-h-[48px] rounded-xl border-2 px-3.5 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+            className={`min-h-[48px] rounded-xl border px-3.5 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
               activeTab === 'WORK_ORDER_REVERSAL'
                 ? 'border-blue-600 bg-blue-600 text-white'
                 : 'border-border-strong bg-surface-card text-ink-primary'
@@ -154,7 +154,7 @@ export const StockMovementsPage: React.FC = () => {
             </div>
           ) : movements.length === 0 ? (
             <EmptyState
-              icon="📋"
+              icon=""
               title="Nenhuma movimentação registrada"
               description="Quando você der entrada de compra, usar peças em uma OS ou fizer ajustes, o histórico detalhado aparecerá aqui."
             />
@@ -178,7 +178,7 @@ export const StockMovementsPage: React.FC = () => {
                       <div>
                         <div className="flex items-center gap-1.5">
                           <span aria-hidden="true" className="text-xl">
-                            {typeDef?.icon || '📦'}
+                            {typeDef?.icon || ''}
                           </span>
                           <span className="text-xs-safe font-bold uppercase tracking-wider text-ink-secondary">
                             {typeDef?.label || m.movement_type}
@@ -191,7 +191,7 @@ export const StockMovementsPage: React.FC = () => {
 
                       <div className="text-right">
                         <span
-                          className={`text-2xl font-black ${
+                          className={`text-2xl font-bold ${
                             isPositive
                               ? 'text-emerald-700'
                               : 'text-status-danger-text'

@@ -131,10 +131,10 @@ export function formatPhoneBR(phone?: string | null): string {
 }
 
 export const VEHICLE_TYPE_LABELS: Record<VehicleType, { label: string; icon: string }> = {
-  CAR: { label: 'Carro', icon: '🚗' },
-  MOTORCYCLE: { label: 'Moto', icon: '🏍️' },
-  TRUCK_BUS: { label: 'Caminhão / Ônibus', icon: '🚛' },
-  TRACTOR_AGRI: { label: 'Trator / Agrícola', icon: '🚜' },
+  CAR: { label: 'Carro', icon: '' },
+  MOTORCYCLE: { label: 'Moto', icon: '' },
+  TRUCK_BUS: { label: 'Caminhão / Ônibus', icon: '' },
+  TRACTOR_AGRI: { label: 'Trator / Agrícola', icon: '' },
 };
 
 export function formatVehicleType(type: VehicleType): string {

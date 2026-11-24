@@ -64,7 +64,7 @@ export const CashRegisterPage: React.FC = () => {
         ) : !isOpen ? (
           /* Estado Caixa Fechado */
           <Card className="p-6 text-center space-y-4">
-            <span className="text-4xl" aria-hidden="true">🔒</span>
+            <span className="text-4xl" aria-hidden="true"></span>
             <h2 className="text-xl font-bold text-ink-primary">Caixa Fechado nesta Unidade</h2>
             <p className="text-sm text-ink-secondary">
               Abra o caixa do dia informando o dinheiro inicial para troco antes de registrar entradas
@@ -77,40 +77,40 @@ export const CashRegisterPage: React.FC = () => {
               data-testid="cash-open-button"
               onClick={() => navigate('/caixa/abrir')}
             >
-              🔓 ABRIR CAIXA DO DIA
+              ABRIR CAIXA DO DIA
             </Button>
           </Card>
         ) : (
           /* Estado Caixa Aberto */
           <>
             {/* Header Financeiro */}
-            <Card className="p-4 space-y-3 bg-gradient-to-br from-surface-card to-brand-light/30 border-2 border-brand-primary">
+            <Card className="p-4 space-y-3 bg-gradient-to-br from-surface-card to-brand-light/30 border border-brand-primary">
               <span className="text-xs font-bold uppercase tracking-wider text-ink-secondary">
                 Saldo Atual em Dinheiro no Caixa
               </span>
               <div
                 data-testid="cash-current-balance"
-                className="text-3xl font-black text-ink-primary"
+                className="text-3xl font-bold text-ink-primary"
               >
                 {formatCurrencyBRL(currentCash.current_balance)}
               </div>
 
               <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border">
                 <div className="rounded-xl bg-emerald-50 p-2.5 text-center">
-                  <span className="block text-xs font-bold text-emerald-800">🟢 Entradas</span>
+                  <span className="block text-xs font-bold text-emerald-800">● Entradas</span>
                   <span
                     data-testid="cash-total-inflows"
-                    className="text-sm font-black text-emerald-900"
+                    className="text-sm font-bold text-emerald-900"
                   >
                     {formatCurrencyBRL(currentCash.total_inflows)}
                   </span>
                 </div>
 
                 <div className="rounded-xl bg-rose-50 p-2.5 text-center">
-                  <span className="block text-xs font-bold text-rose-800">🔴 Saídas</span>
+                  <span className="block text-xs font-bold text-rose-800">● Saídas</span>
                   <span
                     data-testid="cash-total-outflows"
-                    className="text-sm font-black text-rose-900"
+                    className="text-sm font-bold text-rose-900"
                   >
                     {formatCurrencyBRL(currentCash.total_outflows)}
                   </span>
@@ -130,7 +130,7 @@ export const CashRegisterPage: React.FC = () => {
                 data-testid="cash-new-inflow-button"
                 onClick={() => navigate('/caixa/movimentacoes/nova?type=INFLOW')}
               >
-                ➕ Lançar Entrada
+                + Lançar Entrada
               </Button>
 
               <Button
@@ -139,7 +139,7 @@ export const CashRegisterPage: React.FC = () => {
                 data-testid="cash-new-outflow-button"
                 onClick={() => navigate('/caixa/movimentacoes/nova?type=OUTFLOW')}
               >
-                ➖ Lançar Saída
+                - Lançar Saída
               </Button>
             </div>
 
@@ -190,7 +190,7 @@ export const CashRegisterPage: React.FC = () => {
                         </div>
 
                         <div
-                          className={`text-base font-black shrink-0 ${
+                          className={`text-base font-bold shrink-0 ${
                             isInflow ? 'text-emerald-700' : 'text-rose-700'
                           }`}
                         >
@@ -212,7 +212,7 @@ export const CashRegisterPage: React.FC = () => {
                 data-testid="cash-close-button"
                 onClick={() => navigate('/caixa/fechar')}
               >
-                🔒 FECHAR CAIXA DO DIA
+                FECHAR CAIXA DO DIA
               </Button>
             </div>
           </>

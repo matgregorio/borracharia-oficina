@@ -1,4 +1,5 @@
 import React from 'react';
+import { SystemIcon } from './Icons';
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   interactive?: boolean;
@@ -17,7 +18,7 @@ export const Card: React.FC<CardProps> = ({
   const isKeyboardInteractive = interactive && Boolean(onClick);
 
   const interactiveClasses = interactive
-    ? 'cursor-pointer active:bg-brand-light active:border-brand-primary transition-transform duration-150 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] active:scale-[0.99] touch-manipulation focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400'
+    ? 'cursor-pointer hover:border-border-strong hover:shadow-sm active:bg-surface-muted/60 transition-all duration-150 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] active:scale-[0.99] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent'
     : '';
 
   const handleKeyDown: React.KeyboardEventHandler<HTMLDivElement> = (e) => {
@@ -40,7 +41,7 @@ export const Card: React.FC<CardProps> = ({
       tabIndex={tabIndex ?? (isKeyboardInteractive ? 0 : undefined)}
       onClick={onClick}
       onKeyDown={isKeyboardInteractive || onKeyDown ? handleKeyDown : undefined}
-      className={`rounded-xl border-2 border-border bg-surface-card p-4 shadow-sm ${interactiveClasses} ${className}`}
+      className={`rounded-lg border border-border bg-surface-card p-4 shadow-[0_1px_2px_rgba(9,9,11,0.04)] ${interactiveClasses} ${className}`}
       {...rest}
     >
       {children}
@@ -58,7 +59,7 @@ export interface EmptyStateProps {
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
-  icon = '🔍',
+  icon = 'search',
   title,
   description,
   action,
@@ -68,14 +69,17 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   return (
     <div
       data-testid={testId}
-      className="rounded-xl border-2 border-dashed border-border bg-surface-card p-6 text-center space-y-4"
+      className="rounded-lg border border-dashed border-border-strong bg-surface-card p-6 text-center space-y-3"
     >
-      <div className="text-3xl" aria-hidden="true">
-        {icon}
+      <div
+        className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-surface-muted text-ink-secondary"
+        aria-hidden="true"
+      >
+        <SystemIcon name={icon} className="h-5 w-5" />
       </div>
       <div className="space-y-1">
-        <h3 className="text-xl font-bold text-ink-primary">{title}</h3>
-        <p className="text-base text-ink-secondary">{description}</p>
+        <h3 className="text-lg font-semibold text-ink-primary tracking-tight">{title}</h3>
+        <p className="text-sm text-ink-secondary max-w-md mx-auto">{description}</p>
       </div>
       {action && <div className="pt-2">{action}</div>}
       {secondaryAction && <div>{secondaryAction}</div>}

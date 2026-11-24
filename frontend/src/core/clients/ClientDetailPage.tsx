@@ -78,7 +78,7 @@ export const ClientDetailPage: React.FC = () => {
         </div>
       ) : !client ? (
         <EmptyState
-          icon="⚠️"
+          icon=""
           title="Cliente não encontrado"
           description="Volte para a lista de clientes e tente buscar novamente."
           action={
@@ -105,17 +105,17 @@ export const ClientDetailPage: React.FC = () => {
             )}
 
             <p className="text-base font-medium text-ink-primary">
-              📱 WhatsApp: {formatPhoneBR(client.phone)}
+              WhatsApp: {formatPhoneBR(client.phone)}
             </p>
 
             {client.cpf_cnpj && (
               <p className="text-base text-ink-secondary">
-                📄 CPF/CNPJ: {client.cpf_cnpj}
+                CPF/CNPJ: {client.cpf_cnpj}
               </p>
             )}
 
             {client.notes && (
-              <p className="text-base text-ink-secondary">📝 Obs: {client.notes}</p>
+              <p className="text-base text-ink-secondary">Obs: {client.notes}</p>
             )}
 
             <p className="text-xs-safe text-ink-secondary">
@@ -126,10 +126,10 @@ export const ClientDetailPage: React.FC = () => {
             {isOwner && (
               <div
                 data-testid="client-detail-credit-limit"
-                className="rounded-xl border-2 border-border-strong bg-surface-bg p-3.5"
+                className="rounded-xl border border-border-strong bg-surface-bg p-3.5"
               >
                 <span className="block text-xs-safe font-bold text-ink-secondary">
-                  💰 Limite de Fiado (Só Dono)
+                  Limite de Fiado (Só Dono)
                 </span>
                 <span className="text-xl font-bold text-ink-primary">
                   {formatCurrencyBRL(client.credit_limit)}
@@ -145,7 +145,7 @@ export const ClientDetailPage: React.FC = () => {
                 data-testid="client-edit-button"
                 onClick={() => navigate(`/clientes/${client.id}/editar`)}
               >
-                ✏️ Editar dados do cliente
+                Editar dados do cliente
               </Button>
             </div>
           </Card>
@@ -158,7 +158,7 @@ export const ClientDetailPage: React.FC = () => {
 
             {client.vehicles.length === 0 ? (
               <EmptyState
-                icon="🚗"
+                icon=""
                 title="Nenhum veículo cadastrado para este cliente"
                 description="Toque no botão abaixo para adicionar a placa do carro, moto, caminhão ou trator."
               />
@@ -177,7 +177,7 @@ export const ClientDetailPage: React.FC = () => {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="rounded-lg border-2 border-border-strong bg-surface-bg px-2.5 py-0.5 font-mono text-xl font-bold tracking-wider text-ink-primary">
+                          <span className="rounded-lg border border-border-strong bg-surface-bg px-2.5 py-0.5 font-mono text-xl font-bold tracking-wider text-ink-primary">
                             {veh.license_plate}
                           </span>
                           <span className="text-xs-safe font-bold text-ink-secondary">

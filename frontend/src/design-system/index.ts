@@ -6,3 +6,4 @@ export * from './BottomSheetModal';
 export * from './Skeleton';
 export * from './Feedback';
 export * from './ModuleSwitchCard';
+export * from './Icons';

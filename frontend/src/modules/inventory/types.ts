@@ -11,27 +11,27 @@ export const CATEGORY_DEFINITIONS: Record<
 > = {
   TIRE: {
     label: 'Pneu',
-    icon: '🛞',
+    icon: '',
     description: 'Pneus novos, remolds e usados',
   },
   PART: {
     label: 'Peça',
-    icon: '⚙️',
+    icon: '',
     description: 'Câmaras, pastilhas, correias, cabos',
   },
   FLUID: {
     label: 'Óleo / Fluido',
-    icon: '🛢️',
+    icon: '',
     description: 'Óleos de motor, fluidos de freio, graxas',
   },
   ACCESSORY: {
     label: 'Acessório',
-    icon: '✨',
+    icon: '',
     description: 'Capas, travas, retrovisores, lâmpadas',
   },
   OTHER: {
     label: 'Outro',
-    icon: '📦',
+    icon: '',
     description: 'Insumos gerais, bicos, remendos e válvulas',
   },
 };
@@ -74,17 +74,17 @@ export const STOCK_MOVEMENT_TYPE_LABELS: Record<
 > = {
   PURCHASE_ENTRY: {
     label: 'Entrada de Compra',
-    icon: '📥',
+    icon: '',
     isPositive: true,
   },
   MANUAL_ADJUSTMENT: {
     label: 'Ajuste Manual',
-    icon: '⚙️',
+    icon: '',
     isPositive: true, // depend do sinal do delta
   },
   WORK_ORDER_OUT: {
     label: 'Saída por OS',
-    icon: '🛠️',
+    icon: '',
     isPositive: false,
   },
   WORK_ORDER_REVERSAL: {

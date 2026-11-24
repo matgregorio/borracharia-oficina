@@ -16,17 +16,17 @@ interface DebtPaymentModalProps {
 }
 
 const PAYMENT_METHODS = [
-  { id: 'CASH', testId: 'debt-payment-method-CASH', label: '💵 Dinheiro' },
-  { id: 'PIX', testId: 'debt-payment-method-PIX', label: '⚡ Pix' },
+  { id: 'CASH', testId: 'debt-payment-method-CASH', label: 'Dinheiro' },
+  { id: 'PIX', testId: 'debt-payment-method-PIX', label: 'Pix' },
   {
     id: 'DEBIT_CARD',
     testId: 'debt-payment-method-DEBIT_CARD',
-    label: '💳 Cartão Débito',
+    label: 'Cartão Débito',
   },
   {
     id: 'CREDIT_CARD',
     testId: 'debt-payment-method-CREDIT_CARD',
-    label: '💳 Cartão Crédito',
+    label: 'Cartão Crédito',
   },
 ] as const;
 
@@ -155,7 +155,7 @@ export const DebtPaymentModal: React.FC<DebtPaymentModalProps> = ({
     >
       {completedPayment ? (
         <div className="space-y-4 text-center py-2">
-          <span className="text-4xl" aria-hidden="true">🧾</span>
+          <span className="text-4xl" aria-hidden="true"></span>
           <h3 id="debt-payment-modal-title" className="text-xl font-bold text-ink-primary">
             Recebimento Confirmado!
           </h3>
@@ -178,7 +178,7 @@ export const DebtPaymentModal: React.FC<DebtPaymentModalProps> = ({
                 navigate(`/recibos/pagamentos/${completedPayment.id}`);
               }}
             >
-              🧾 Imprimir / Ver Recibo
+              Imprimir / Ver Recibo
             </Button>
 
             <Button
@@ -236,7 +236,7 @@ export const DebtPaymentModal: React.FC<DebtPaymentModalProps> = ({
               aria-pressed={paymentType === 'FULL'}
               data-testid="debt-pay-full-chip"
               onClick={handleSelectFull}
-              className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+              className={`min-h-[48px] rounded-xl border px-3 py-2 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                 paymentType === 'FULL'
                   ? 'border-brand-primary bg-brand-light text-brand-primary'
                   : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -250,7 +250,7 @@ export const DebtPaymentModal: React.FC<DebtPaymentModalProps> = ({
               aria-pressed={paymentType === 'PARTIAL'}
               data-testid="debt-pay-partial-chip"
               onClick={handleSelectPartial}
-              className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+              className={`min-h-[48px] rounded-xl border px-3 py-2 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                 paymentType === 'PARTIAL'
                   ? 'border-brand-primary bg-brand-light text-brand-primary'
                   : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -276,7 +276,7 @@ export const DebtPaymentModal: React.FC<DebtPaymentModalProps> = ({
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAmount(e.target.value)}
               placeholder="0,00"
               required
-              className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+              className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
             />
             <span className="block text-xs text-ink-secondary mt-1">
               Novo saldo devedor será: <strong>{formatCurrencyBRL(remainingAfterPayment)}</strong>
@@ -296,7 +296,7 @@ export const DebtPaymentModal: React.FC<DebtPaymentModalProps> = ({
                   aria-pressed={paymentMethod === item.id}
                   data-testid={item.testId}
                   onClick={() => setPaymentMethod(item.id)}
-                  className={`min-h-[48px] rounded-xl border-2 px-2 py-2 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+                  className={`min-h-[48px] rounded-xl border px-2 py-2 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                     paymentMethod === item.id
                       ? 'border-brand-primary bg-brand-light text-brand-primary'
                       : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -333,7 +333,7 @@ export const DebtPaymentModal: React.FC<DebtPaymentModalProps> = ({
               value={notes}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNotes(e.target.value)}
               placeholder="Ex.: Pago pelo filho do cliente..."
-              className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+              className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
             />
           </div>
 

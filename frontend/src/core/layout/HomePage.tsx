@@ -11,7 +11,7 @@ import type {
   WorkOrderOwnerResponse,
   WorkOrderResponse,
 } from '../../api/schema';
-import { Button, Card, SearchInput, SkeletonCard } from '../../design-system';
+import { Button, Card, SearchInput, SkeletonCard, SystemIcon } from '../../design-system';
 import { InteractiveProfitChart } from '../../modules/reports/components/InteractiveProfitChart';
 import { WORK_ORDER_STATUS_DEFINITIONS } from '../../modules/work_orders/types';
 import {
@@ -188,25 +188,31 @@ export const HomePage: React.FC = () => {
 
   return (
     <AppShell showBottomNav={true}>
-      <div className="space-y-5">
-        {/* Bloco de Busca Rápida em Destaque */}
-        <Card className="space-y-3 border-border-strong">
-          <form onSubmit={handleQuickSearchSubmit} className="space-y-3">
-            <SearchInput
-              label="BUSCA RÁPIDA (PLACA OU CLIENTE)"
-              placeholder="Placa (ABC1D23) ou nome..."
-              value={quickSearch}
-              onChange={setQuickSearch}
-              inputTestId="home-quick-search-input"
-            />
+      <div className="space-y-6">
+        {/* Barra Superior de Busca Rápida (Placa ou Cliente) */}
+        <Card className="p-3.5">
+          <form
+            onSubmit={handleQuickSearchSubmit}
+            className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2.5"
+          >
+            <div className="flex-1">
+              <SearchInput
+                label="Consulta Rápida de Pátio (Placa ou Cliente)"
+                placeholder="Digite a placa (ABC1D23) ou nome do cliente..."
+                value={quickSearch}
+                onChange={setQuickSearch}
+                inputTestId="home-quick-search-input"
+              />
+            </div>
             <Button
               type="submit"
               variant="primary"
               size="default"
-              fullWidth
+              leftIcon={<SystemIcon name="search" className="h-4 w-4" />}
               data-testid="home-quick-search-submit"
+              className="sm:w-auto shrink-0"
             >
-              🔍 Buscar cliente ou placa
+              Consultar
             </Button>
           </form>
         </Card>
@@ -217,20 +223,27 @@ export const HomePage: React.FC = () => {
           aria-label="Painel interativo em tempo real da oficina"
           className="space-y-4"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-black uppercase tracking-wide text-ink-primary">
-                📊 PAINEL AO VIVO — {(activeUnit?.name || 'BORRACHARIA').toUpperCase()}
-              </h2>
-              <p className="text-xs-safe text-ink-secondary">
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+                <h2 className="text-base font-semibold tracking-tight text-ink-primary">
+                  Visão Operacional — {activeUnit?.name || 'Borracharia'}
+                </h2>
+              </div>
+              <p className="text-xs text-ink-secondary mt-0.5">
                 {isOwner
-                  ? 'Toque nos indicadores ou abas abaixo para filtrar o pátio e finanças'
-                  : 'Acompanhe as ordens no pátio, agenda de hoje e alertas do turno'}
+                  ? 'Indicadores financeiros, fluxo de caixa e monitoramento do pátio em tempo real'
+                  : 'Monitoramento de ordens de serviço no pátio, agenda do turno e alertas de estoque'}
               </p>
             </div>
 
             {isOwner && (
-              <div className="flex items-center gap-1.5" role="group" aria-label="Período financeiro">
+              <div
+                className="inline-flex items-center rounded-lg border border-border bg-surface-muted p-0.5 gap-0.5"
+                role="group"
+                aria-label="Período financeiro"
+              >
                 {(
                   [
                     { code: 'TODAY', label: 'Hoje' },
@@ -247,10 +260,10 @@ export const HomePage: React.FC = () => {
                       triggerHapticFeedback(20);
                       setPeriod(p.code);
                     }}
-                    className={`min-h-[48px] rounded-xl border-2 px-3 py-1.5 text-xs-safe font-bold transition-transform duration-150 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] active:scale-95 touch-manipulation focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+                    className={`min-h-[34px] rounded-md px-3 py-1 text-xs font-medium transition-all touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                       period === p.code
-                        ? 'border-brand-primary bg-brand-primary text-white shadow-sm'
-                        : 'border-border-strong bg-surface-card text-ink-secondary hover:bg-surface-bg'
+                        ? 'bg-surface-card text-ink-primary font-semibold shadow-xs border border-border'
+                        : 'text-ink-secondary hover:text-ink-primary border border-transparent'
                     }`}
                   >
                     {p.label}
@@ -269,17 +282,20 @@ export const HomePage: React.FC = () => {
                   interactive
                   data-testid="home-kpi-net-profit"
                   onClick={() => navigate('/relatorios')}
-                  className="border-2 border-emerald-400 bg-emerald-50/70 p-3.5 space-y-1"
+                  className="border-l-2 border-l-emerald-600 p-3.5 space-y-1.5"
                 >
-                  <div className="flex items-center justify-between text-xs-safe font-bold uppercase text-emerald-900">
+                  <div className="flex items-center justify-between text-xs font-medium text-ink-secondary">
                     <span>Lucro Líquido</span>
-                    <span aria-hidden="true">📈</span>
+                    <SystemIcon name="trending-up" className="h-3.5 w-3.5 text-emerald-600" />
                   </div>
-                  <div className="text-xl font-black text-emerald-800 truncate">
+                  <div className="font-mono text-xl font-bold tracking-tight text-ink-primary tabular-nums truncate">
                     {formatCurrencyBRL(dre?.net_profit)}
                   </div>
-                  <div className="text-xs-safe font-semibold text-emerald-900">
-                    Margem: {Number(dre?.net_margin_percent || 0).toFixed(1)}%
+                  <div className="flex items-center gap-1.5 text-xs text-ink-secondary">
+                    <span>Margem líquida:</span>
+                    <span className="font-mono font-semibold text-emerald-700">
+                      {Number(dre?.net_margin_percent || 0).toFixed(1)}%
+                    </span>
                   </div>
                 </Card>
 
@@ -288,17 +304,20 @@ export const HomePage: React.FC = () => {
                   interactive
                   data-testid="home-kpi-gross-revenue"
                   onClick={() => navigate('/relatorios')}
-                  className="border-2 border-border-strong bg-surface-card p-3.5 space-y-1"
+                  className="border-l-2 border-l-zinc-900 p-3.5 space-y-1.5"
                 >
-                  <div className="flex items-center justify-between text-xs-safe font-bold uppercase text-ink-secondary">
-                    <span>Faturamento</span>
-                    <span aria-hidden="true">💵</span>
+                  <div className="flex items-center justify-between text-xs font-medium text-ink-secondary">
+                    <span>Receita Bruta</span>
+                    <SystemIcon name="dollar" className="h-3.5 w-3.5 text-ink-secondary" />
                   </div>
-                  <div className="text-xl font-black text-brand-primary truncate">
+                  <div className="font-mono text-xl font-bold tracking-tight text-ink-primary tabular-nums truncate">
                     {formatCurrencyBRL(dre?.gross_revenue)}
                   </div>
-                  <div className="text-xs-safe font-medium text-ink-secondary truncate">
-                    Peças: {formatCurrencyBRL(dre?.parts_cost)}
+                  <div className="text-xs text-ink-secondary truncate">
+                    Custo peças:{' '}
+                    <span className="font-mono font-medium text-ink-primary">
+                      {formatCurrencyBRL(dre?.parts_cost)}
+                    </span>
                   </div>
                 </Card>
 
@@ -309,44 +328,53 @@ export const HomePage: React.FC = () => {
                   onClick={() =>
                     navigate(cashRegister?.status === 'OPEN' ? '/caixa' : '/caixa/abrir')
                   }
-                  className={`border-2 p-3.5 space-y-1 ${
+                  className={`border-l-2 p-3.5 space-y-1.5 ${
                     cashRegister?.status === 'OPEN'
-                      ? 'border-brand-primary bg-brand-light/30'
-                      : 'border-border-strong bg-surface-card'
+                      ? 'border-l-blue-600'
+                      : 'border-l-zinc-400'
                   }`}
                 >
-                  <div className="flex items-center justify-between text-xs-safe font-bold uppercase text-ink-secondary">
+                  <div className="flex items-center justify-between text-xs font-medium text-ink-secondary">
                     <span>Caixa Diário</span>
-                    <span aria-hidden="true">
-                      {cashRegister?.status === 'OPEN' ? '🟢' : '⚪'}
-                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={`h-2 w-2 rounded-full ${
+                        cashRegister?.status === 'OPEN' ? 'bg-emerald-500' : 'bg-zinc-400'
+                      }`}
+                    />
                   </div>
-                  <div className="text-xl font-black text-ink-primary truncate">
+                  <div className="font-mono text-xl font-bold tracking-tight text-ink-primary tabular-nums truncate">
                     {cashRegister?.status === 'OPEN'
                       ? formatCurrencyBRL(cashRegister.current_balance)
                       : 'Fechado'}
                   </div>
-                  <div className="text-xs-safe font-semibold text-brand-primary">
-                    {cashRegister?.status === 'OPEN' ? 'Ver movimentações ›' : 'Abrir caixa agora ›'}
+                  <div className="text-xs font-medium text-brand-accent flex items-center gap-0.5">
+                    <span>
+                      {cashRegister?.status === 'OPEN' ? 'Ver lançamentos' : 'Abrir turno de caixa'}
+                    </span>
+                    <SystemIcon name="chevron-right" className="h-3 w-3" />
                   </div>
                 </Card>
 
-                {/* KPI 4: Fiado na Praça */}
+                {/* KPI 4: Contas a Receber / Fiado */}
                 <Card
                   interactive
                   data-testid="home-kpi-receivables"
                   onClick={() => navigate('/fiado')}
-                  className="border-2 border-amber-400 bg-amber-50/70 p-3.5 space-y-1"
+                  className="border-l-2 border-l-amber-600 p-3.5 space-y-1.5"
                 >
-                  <div className="flex items-center justify-between text-xs-safe font-bold uppercase text-amber-900">
-                    <span>Fiado Aberto</span>
-                    <span aria-hidden="true">📒</span>
+                  <div className="flex items-center justify-between text-xs font-medium text-ink-secondary">
+                    <span>Contas a Receber</span>
+                    <SystemIcon name="ledger" className="h-3.5 w-3.5 text-amber-600" />
                   </div>
-                  <div className="text-xl font-black text-amber-950 truncate">
+                  <div className="font-mono text-xl font-bold tracking-tight text-ink-primary tabular-nums truncate">
                     {formatCurrencyBRL(receivablesReport?.total_receivable)}
                   </div>
-                  <div className="text-xs-safe font-bold text-status-danger-text">
-                    {receivablesReport?.overdue_count || 0} em atraso ›
+                  <div className="text-xs font-medium text-status-danger-text flex items-center gap-1">
+                    <span className="font-mono font-semibold">
+                      {receivablesReport?.overdue_count || 0}
+                    </span>
+                    <span>em atraso</span>
                   </div>
                 </Card>
               </div>
@@ -360,29 +388,28 @@ export const HomePage: React.FC = () => {
                       data-testid="home-toggle-chart"
                       aria-expanded={showChart}
                       onClick={() => setShowChart((prev) => !prev)}
-                      className="min-h-[48px] inline-flex items-center gap-2 rounded-xl border-2 border-border-strong bg-surface-card px-3.5 py-1.5 text-xs-safe font-bold text-ink-primary active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                      className="min-h-[36px] inline-flex items-center gap-1.5 rounded-md border border-border bg-surface-card px-3 py-1.5 text-xs font-medium text-ink-primary hover:bg-surface-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
                     >
-                      <span aria-hidden="true">📊</span>
+                      <SystemIcon name="chart" className="h-3.5 w-3.5 text-ink-secondary" />
                       <span>
-                        {showChart
-                          ? 'Ocultar Gráfico Interativo'
-                          : 'Mostrar Gráfico Financeiro Interativo'}
+                        {showChart ? 'Ocultar curva financeira' : 'Exibir curva financeira'}
                       </span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => navigate('/relatorios')}
-                      className="min-h-[48px] rounded-xl px-3 py-1.5 text-xs-safe font-bold text-brand-primary hover:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                      className="min-h-[36px] inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium text-ink-secondary hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
                     >
-                      Abrir DRE Completo ›
+                      <span>Demonstrativo DRE</span>
+                      <SystemIcon name="chevron-right" className="h-3.5 w-3.5" />
                     </button>
                   </div>
 
                   {showChart && (
                     <InteractiveProfitChart
                       data={chartData}
-                      title="Evolução Financeira (Deslize o dedo para inspecionar)"
+                      title="Evolução Financeira (Receita vs.Resultado Líquido)"
                     />
                   )}
                 </div>
@@ -395,7 +422,7 @@ export const HomePage: React.FC = () => {
             <div
               role="tablist"
               aria-label="Visões operacionais do pátio"
-              className="grid grid-cols-2 sm:grid-cols-4 gap-2.5"
+              className="grid grid-cols-2 sm:grid-cols-4 gap-2"
             >
               <button
                 type="button"
@@ -403,18 +430,21 @@ export const HomePage: React.FC = () => {
                 data-testid="home-filter-patio"
                 aria-selected={activeOpTab === 'patio'}
                 onClick={() => handleSelectOpTab('patio')}
-                className={`flex min-h-[56px] items-center justify-between rounded-xl border-2 px-3 py-2 text-left transition-transform duration-150 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] active:scale-95 touch-manipulation focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+                className={`flex min-h-[44px] items-center justify-between rounded-lg border px-3 py-2 text-left transition-all touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                   activeOpTab === 'patio'
-                    ? 'border-brand-primary bg-brand-primary text-white shadow-sm'
-                    : 'border-border-strong bg-surface-card text-ink-primary hover:bg-surface-bg'
+                    ? 'border-brand-primary bg-brand-primary text-white shadow-xs'
+                    : 'border-border bg-surface-card text-ink-primary hover:bg-surface-muted/60'
                 }`}
               >
-                <span className="text-xs-safe font-bold">🛠️ No Pátio</span>
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                  <SystemIcon name="wrench" className="h-3.5 w-3.5" />
+                  <span>No Pátio</span>
+                </span>
                 <span
-                  className={`rounded-lg px-2 py-0.5 text-xs-safe font-black ${
+                  className={`rounded px-1.5 py-0.5 font-mono text-xs font-semibold ${
                     activeOpTab === 'patio'
-                      ? 'bg-white text-brand-primary'
-                      : 'bg-surface-bg text-ink-primary'
+                      ? 'bg-white/15 text-white'
+                      : 'bg-surface-muted text-ink-secondary'
                   }`}
                 >
                   {patioOrders.length}
@@ -427,18 +457,21 @@ export const HomePage: React.FC = () => {
                 data-testid="home-filter-completed"
                 aria-selected={activeOpTab === 'completed'}
                 onClick={() => handleSelectOpTab('completed')}
-                className={`flex min-h-[56px] items-center justify-between rounded-xl border-2 px-3 py-2 text-left transition-transform duration-150 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] active:scale-95 touch-manipulation focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+                className={`flex min-h-[44px] items-center justify-between rounded-lg border px-3 py-2 text-left transition-all touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                   activeOpTab === 'completed'
-                    ? 'border-status-success-border bg-status-success-solid text-white shadow-sm'
-                    : 'border-border-strong bg-surface-card text-ink-primary hover:bg-surface-bg'
+                    ? 'border-brand-primary bg-brand-primary text-white shadow-xs'
+                    : 'border-border bg-surface-card text-ink-primary hover:bg-surface-muted/60'
                 }`}
               >
-                <span className="text-xs-safe font-bold">✅ Concluídas</span>
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                  <SystemIcon name="check-circle" className="h-3.5 w-3.5" />
+                  <span>Concluídas</span>
+                </span>
                 <span
-                  className={`rounded-lg px-2 py-0.5 text-xs-safe font-black ${
+                  className={`rounded px-1.5 py-0.5 font-mono text-xs font-semibold ${
                     activeOpTab === 'completed'
-                      ? 'bg-white text-status-success-text'
-                      : 'bg-surface-bg text-ink-primary'
+                      ? 'bg-white/15 text-white'
+                      : 'bg-surface-muted text-ink-secondary'
                   }`}
                 >
                   {completedOrders.length}
@@ -451,18 +484,21 @@ export const HomePage: React.FC = () => {
                 data-testid="home-filter-schedules"
                 aria-selected={activeOpTab === 'schedules'}
                 onClick={() => handleSelectOpTab('schedules')}
-                className={`flex min-h-[56px] items-center justify-between rounded-xl border-2 px-3 py-2 text-left transition-transform duration-150 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] active:scale-95 touch-manipulation focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+                className={`flex min-h-[44px] items-center justify-between rounded-lg border px-3 py-2 text-left transition-all touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                   activeOpTab === 'schedules'
-                    ? 'border-brand-primary bg-brand-primary text-white shadow-sm'
-                    : 'border-border-strong bg-surface-card text-ink-primary hover:bg-surface-bg'
+                    ? 'border-brand-primary bg-brand-primary text-white shadow-xs'
+                    : 'border-border bg-surface-card text-ink-primary hover:bg-surface-muted/60'
                 }`}
               >
-                <span className="text-xs-safe font-bold">📅 Agenda Hoje</span>
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                  <SystemIcon name="calendar" className="h-3.5 w-3.5" />
+                  <span>Agenda Hoje</span>
+                </span>
                 <span
-                  className={`rounded-lg px-2 py-0.5 text-xs-safe font-black ${
+                  className={`rounded px-1.5 py-0.5 font-mono text-xs font-semibold ${
                     activeOpTab === 'schedules'
-                      ? 'bg-white text-brand-primary'
-                      : 'bg-surface-bg text-ink-primary'
+                      ? 'bg-white/15 text-white'
+                      : 'bg-surface-muted text-ink-secondary'
                   }`}
                 >
                   {todaySchedules.length}
@@ -475,20 +511,23 @@ export const HomePage: React.FC = () => {
                 data-testid="home-filter-low-stock"
                 aria-selected={activeOpTab === 'low_stock'}
                 onClick={() => handleSelectOpTab('low_stock')}
-                className={`flex min-h-[56px] items-center justify-between rounded-xl border-2 px-3 py-2 text-left transition-transform duration-150 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] active:scale-95 touch-manipulation focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+                className={`flex min-h-[44px] items-center justify-between rounded-lg border px-3 py-2 text-left transition-all touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                   activeOpTab === 'low_stock'
-                    ? 'border-status-danger-border bg-status-danger-solid text-white shadow-sm'
-                    : 'border-border-strong bg-surface-card text-ink-primary hover:bg-surface-bg'
+                    ? 'border-brand-primary bg-brand-primary text-white shadow-xs'
+                    : 'border-border bg-surface-card text-ink-primary hover:bg-surface-muted/60'
                 }`}
               >
-                <span className="text-xs-safe font-bold">📦 Estoque Baixo</span>
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                  <SystemIcon name="box" className="h-3.5 w-3.5" />
+                  <span>Estoque Crítico</span>
+                </span>
                 <span
-                  className={`rounded-lg px-2 py-0.5 text-xs-safe font-black ${
+                  className={`rounded px-1.5 py-0.5 font-mono text-xs font-semibold ${
                     activeOpTab === 'low_stock'
-                      ? 'bg-white text-status-danger-text'
+                      ? 'bg-white/15 text-white'
                       : lowStockCount > 0
-                      ? 'bg-status-danger-bg text-status-danger-text'
-                      : 'bg-surface-bg text-ink-primary'
+                      ? 'bg-status-danger-bg text-status-danger-text border border-status-danger-border'
+                      : 'bg-surface-muted text-ink-secondary'
                   }`}
                 >
                   {lowStockCount}
@@ -499,7 +538,7 @@ export const HomePage: React.FC = () => {
             {/* Painel Dinâmico da Aba Operacional Selecionada */}
             <div
               data-testid="home-dashboard-live-list"
-              className="rounded-2xl border-2 border-border-strong bg-surface-card p-4 space-y-3 shadow-sm animate-spring-fade"
+              className="rounded-lg border border-border bg-surface-card p-4 space-y-3 shadow-[0_1px_2px_rgba(9,9,11,0.04)] animate-spring-fade"
             >
               {isLoadingDashboard ? (
                 <div className="space-y-3" aria-busy="true">
@@ -511,28 +550,29 @@ export const HomePage: React.FC = () => {
                   return (
                     <>
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
-                        <h3 className="text-base font-bold text-ink-primary">
+                        <h3 className="text-sm font-semibold text-ink-primary">
                           {activeOpTab === 'patio'
-                            ? `Veículos no Pátio / Em Atendimento (${patioOrders.length})`
+                            ? `Veículos em Atendimento (${patioOrders.length})`
                             : `Ordens de Serviço Concluídas (${completedOrders.length})`}
                         </h3>
                         {enabledModuleCodes.has('work_orders') && (
                           <button
                             type="button"
                             onClick={() => navigate('/ordens-servico/nova')}
-                            className="min-h-[48px] rounded-xl bg-brand-light px-3 py-1.5 text-xs-safe font-bold text-brand-primary active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                            className="min-h-[34px] inline-flex items-center gap-1 rounded-md border border-border-strong bg-surface-card px-2.5 py-1 text-xs font-semibold text-ink-primary hover:bg-surface-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
                           >
-                            + Abrir Nova OS
+                            <SystemIcon name="plus" className="h-3.5 w-3.5" />
+                            <span>Nova OS</span>
                           </button>
                         )}
                       </div>
 
                       {targetOrders.length === 0 ? (
-                        <div className="py-4 text-center space-y-2">
-                          <p className="text-base font-medium text-ink-secondary">
+                        <div className="py-6 text-center space-y-2.5">
+                          <p className="text-sm text-ink-secondary">
                             {activeOpTab === 'patio'
-                              ? 'Nenhuma ordem aberta no pátio agora.'
-                              : 'Nenhuma ordem concluída listada neste turno.'}
+                              ? 'Nenhuma ordem de serviço aberta no pátio neste momento.'
+                              : 'Nenhuma ordem concluída registrada neste turno.'}
                           </p>
                           {enabledModuleCodes.has('work_orders') && (
                             <Button
@@ -545,12 +585,12 @@ export const HomePage: React.FC = () => {
                           )}
                         </div>
                       ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                           {targetOrders.slice(0, 4).map((wo) => {
                             const statusDef = WORK_ORDER_STATUS_DEFINITIONS[wo.status] || {
                               label: wo.status,
-                              badgeClass: 'border-slate-300 bg-slate-100 text-slate-800',
-                              icon: '⚪',
+                              badgeClass: 'border-zinc-200 bg-zinc-100 text-zinc-700',
+                              icon: '●',
                             };
                             const ownerWo = isOwner ? (wo as WorkOrderOwnerResponse) : null;
                             return (
@@ -558,42 +598,52 @@ export const HomePage: React.FC = () => {
                                 key={wo.id}
                                 interactive
                                 onClick={() => navigate(`/ordens-servico/${wo.id}`)}
-                                className="p-3.5 space-y-2 border-2 border-border"
+                                className="p-3.5 space-y-2"
                               >
                                 <div className="flex items-center justify-between gap-2">
                                   <div className="flex items-center gap-2">
-                                    <span className="font-black text-base text-ink-primary">
+                                    <span className="font-mono text-xs font-semibold text-ink-secondary">
                                       #{String(wo.number).padStart(4, '0')}
                                     </span>
-                                    <span className="rounded-md border-2 border-border-strong bg-surface-bg px-2 py-0.5 font-mono text-xs-safe font-black uppercase text-ink-primary">
+                                    <span className="rounded border border-border-strong bg-surface-muted px-2 py-0.5 font-mono text-xs font-bold uppercase tracking-wider text-ink-primary">
                                       {wo.vehicle_plate}
                                     </span>
                                   </div>
                                   <span
-                                    className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-xs-safe font-bold ${statusDef.badgeClass}`}
+                                    className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs ${statusDef.badgeClass}`}
                                   >
-                                    <span aria-hidden="true">{statusDef.icon}</span>
+                                    <span aria-hidden="true" className="text-[10px]">
+                                      {statusDef.icon}
+                                    </span>
                                     <span>{statusDef.label}</span>
                                   </span>
                                 </div>
-                                <div className="text-base font-bold text-ink-primary truncate">
+                                <div className="text-sm font-semibold text-ink-primary truncate">
                                   {wo.client_name}
-                                  {wo.vehicle_model ? ` • ${wo.vehicle_model}` : ''}
+                                  {wo.vehicle_model ? (
+                                    <span className="font-normal text-ink-secondary">
+                                      {' '}
+                                      • {wo.vehicle_model}
+                                    </span>
+                                  ) : (
+                                    ''
+                                  )}
                                 </div>
-                                <p className="text-xs-safe text-ink-secondary line-clamp-1">
+                                <p className="text-xs text-ink-secondary line-clamp-1">
                                   {wo.description}
                                 </p>
                                 <div className="flex items-center justify-between border-t border-border pt-2">
-                                  <span className="text-xs-safe font-semibold text-brand-primary">
-                                    Toque p/ abrir OS ›
+                                  <span className="text-xs font-medium text-ink-secondary inline-flex items-center gap-0.5">
+                                    <span>Detalhes da OS</span>
+                                    <SystemIcon name="chevron-right" className="h-3 w-3" />
                                   </span>
                                   <div className="flex items-center gap-2">
                                     {isOwner && ownerWo?.total_profit && (
-                                      <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-xs-safe font-bold text-emerald-900">
-                                        Lucro: {formatCurrencyBRL(ownerWo.total_profit)}
+                                      <span className="rounded border border-status-success-border bg-status-success-bg px-1.5 py-0.5 font-mono text-xs font-medium text-status-success-text">
+                                        Margem: {formatCurrencyBRL(ownerWo.total_profit)}
                                       </span>
                                     )}
-                                    <span className="text-base font-black text-ink-primary">
+                                    <span className="font-mono text-sm font-bold text-ink-primary tabular-nums">
                                       {formatCurrencyBRL(wo.total_amount)}
                                     </span>
                                   </div>
@@ -609,24 +659,25 @@ export const HomePage: React.FC = () => {
               ) : activeOpTab === 'schedules' ? (
                 <>
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
-                    <h3 className="text-base font-bold text-ink-primary">
+                    <h3 className="text-sm font-semibold text-ink-primary">
                       Agendamentos de Hoje ({todaySchedules.length})
                     </h3>
                     {enabledModuleCodes.has('scheduling') && (
                       <button
                         type="button"
                         onClick={() => navigate('/agendamentos/novo')}
-                        className="min-h-[48px] rounded-xl bg-brand-light px-3 py-1.5 text-xs-safe font-bold text-brand-primary active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                        className="min-h-[34px] inline-flex items-center gap-1 rounded-md border border-border-strong bg-surface-card px-2.5 py-1 text-xs font-semibold text-ink-primary hover:bg-surface-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
                       >
-                        + Agendar Horário
+                        <SystemIcon name="plus" className="h-3.5 w-3.5" />
+                        <span>Novo Agendamento</span>
                       </button>
                     )}
                   </div>
 
                   {todaySchedules.length === 0 ? (
-                    <div className="py-4 text-center space-y-2">
-                      <p className="text-base font-medium text-ink-secondary">
-                        Nenhum horário agendado para hoje nesta unidade.
+                    <div className="py-6 text-center space-y-2.5">
+                      <p className="text-sm text-ink-secondary">
+                        Nenhum atendimento agendado para hoje nesta unidade.
                       </p>
                       {enabledModuleCodes.has('scheduling') && (
                         <Button
@@ -639,28 +690,29 @@ export const HomePage: React.FC = () => {
                       )}
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                       {todaySchedules.slice(0, 4).map((sch) => (
                         <Card
                           key={sch.id}
                           interactive
                           onClick={() => navigate('/agendamentos')}
-                          className="p-3.5 space-y-1.5 border-2 border-border"
+                          className="p-3.5 space-y-1.5"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="rounded-lg bg-brand-primary px-2.5 py-0.5 text-xs-safe font-black text-white">
-                              ⏰ {sch.scheduled_time}
+                            <span className="inline-flex items-center gap-1.5 rounded bg-brand-primary px-2 py-0.5 font-mono text-xs font-semibold text-white">
+                              <SystemIcon name="calendar" className="h-3 w-3" />
+                              <span>{sch.scheduled_time}</span>
                             </span>
                             {sch.vehicle_plate && (
-                              <span className="rounded-md border border-border-strong bg-surface-bg px-2 py-0.5 font-mono text-xs-safe font-bold uppercase text-ink-primary">
+                              <span className="rounded border border-border-strong bg-surface-muted px-2 py-0.5 font-mono text-xs font-bold uppercase tracking-wider text-ink-primary">
                                 {sch.vehicle_plate}
                               </span>
                             )}
                           </div>
-                          <div className="text-base font-bold text-ink-primary truncate">
+                          <div className="text-sm font-semibold text-ink-primary truncate">
                             {sch.client_name}
                           </div>
-                          <p className="text-xs-safe text-ink-secondary line-clamp-1">
+                          <p className="text-xs text-ink-secondary line-clamp-1">
                             {sch.service_description}
                           </p>
                         </Card>
@@ -671,24 +723,25 @@ export const HomePage: React.FC = () => {
               ) : (
                 <>
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
-                    <h3 className="text-base font-bold text-ink-primary">
-                      Peças e Pneus com Estoque Crítico ({lowStockCount})
+                    <h3 className="text-sm font-semibold text-ink-primary">
+                      Itens com Estoque Abaixo do Mínimo ({lowStockCount})
                     </h3>
                     {enabledModuleCodes.has('inventory') && (
                       <button
                         type="button"
                         onClick={() => navigate('/estoque')}
-                        className="min-h-[48px] rounded-xl bg-brand-light px-3 py-1.5 text-xs-safe font-bold text-brand-primary active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                        className="min-h-[34px] inline-flex items-center gap-1 rounded-md border border-border-strong bg-surface-card px-2.5 py-1 text-xs font-semibold text-ink-primary hover:bg-surface-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
                       >
-                        Abrir Estoque ›
+                        <span>Gerenciar Estoque</span>
+                        <SystemIcon name="chevron-right" className="h-3.5 w-3.5" />
                       </button>
                     )}
                   </div>
 
                   {lowStockProducts.length === 0 ? (
-                    <div className="py-4 text-center space-y-2">
-                      <p className="text-base font-medium text-ink-secondary">
-                        ✅ Nenhum item abaixo do estoque mínimo nesta unidade.
+                    <div className="py-6 text-center space-y-2.5">
+                      <p className="text-sm text-ink-secondary">
+                        Todos os itens operam acima do estoque mínimo configurado.
                       </p>
                       {enabledModuleCodes.has('inventory') && (
                         <Button
@@ -701,28 +754,34 @@ export const HomePage: React.FC = () => {
                       )}
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                       {lowStockProducts.slice(0, 4).map((prod) => (
                         <Card
                           key={prod.id}
                           interactive
                           onClick={() => navigate(`/estoque/produtos/${prod.id}`)}
-                          className="p-3.5 space-y-1.5 border-2 border-status-danger-border bg-status-danger-bg/40"
+                          className="p-3.5 space-y-1.5 border-l-2 border-l-status-danger-solid"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-base font-bold text-ink-primary truncate">
-                              {prod.is_tire && prod.tire_measure
-                                ? `🛞 Pneu ${prod.tire_measure} ${prod.name}`
-                                : prod.name}
+                            <span className="text-sm font-semibold text-ink-primary truncate flex items-center gap-1.5">
+                              <SystemIcon
+                                name={prod.is_tire ? 'tire' : 'box'}
+                                className="h-3.5 w-3.5 text-ink-secondary shrink-0"
+                              />
+                              <span className="truncate">
+                                {prod.is_tire && prod.tire_measure
+                                  ? `Pneu ${prod.tire_measure} ${prod.name}`
+                                  : prod.name}
+                              </span>
                             </span>
-                            <span className="shrink-0 rounded-lg bg-status-danger-solid px-2 py-0.5 text-xs-safe font-black text-white">
+                            <span className="shrink-0 rounded border border-status-danger-border bg-status-danger-bg px-2 py-0.5 font-mono text-xs font-semibold text-status-danger-text">
                               Saldo: {prod.stock_quantity} un
                             </span>
                           </div>
-                          <div className="flex items-center justify-between text-xs-safe text-ink-secondary">
-                            <span>Mínimo ideal: {prod.min_stock_quantity} un</span>
-                            <span className="font-bold text-ink-primary">
-                              Venda: {formatCurrencyBRL(prod.sale_price)}
+                          <div className="flex items-center justify-between text-xs text-ink-secondary">
+                            <span>Mínimo: {prod.min_stock_quantity} un</span>
+                            <span className="font-mono font-semibold text-ink-primary">
+                              {formatCurrencyBRL(prod.sale_price)}
                             </span>
                           </div>
                         </Card>
@@ -735,27 +794,34 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
 
-        {/* Grade de Atalhos da Unidade */}
+        {/* Grade de Módulos e Operações da Unidade */}
         <section className="space-y-3">
-          <h2 className="text-lg font-bold uppercase tracking-wide text-ink-secondary">
-            {isOwner
-              ? `ATALHOS — ${(activeUnit?.name || 'BORRACHARIA').toUpperCase()}`
-              : 'ATALHOS DO SEU TURNO'}
-          </h2>
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+              {isOwner
+                ? `Módulos Operacionais — ${activeUnit?.name || 'Borracharia'}`
+                : 'Acesso Rápido do Turno'}
+            </h2>
+          </div>
 
           {isOwner ? (
-            <div data-testid="home-shortcuts-grid" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-              {/* Atalhos fixos do núcleo */}
+            <div
+              data-testid="home-shortcuts-grid"
+              className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5"
+            >
               <button
                 type="button"
                 data-testid="home-shortcut-clients"
                 onClick={() => navigate('/clientes')}
-                className="flex min-h-[88px] flex-col items-start justify-between rounded-xl border-2 border-border-strong bg-surface-card p-3.5 text-left shadow-sm transition-transform duration-150 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] active:scale-95 active:bg-brand-light active:border-brand-primary touch-manipulation focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                className="group flex min-h-[76px] flex-col items-start justify-between rounded-lg border border-border bg-surface-card p-3.5 text-left shadow-[0_1px_2px_rgba(9,9,11,0.03)] hover:border-border-strong hover:bg-surface-muted/40 transition-all active:scale-[0.98] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
               >
-                <span aria-hidden="true" className="text-2xl">
-                  🚗
+                <span
+                  aria-hidden="true"
+                  className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface-muted text-ink-secondary group-hover:text-ink-primary"
+                >
+                  <SystemIcon name="clients" className="h-4 w-4" />
                 </span>
-                <span className="text-base font-bold text-ink-primary leading-tight">
+                <span className="text-sm font-semibold text-ink-primary leading-tight mt-2">
                   Clientes e Veículos
                 </span>
               </button>
@@ -763,13 +829,16 @@ export const HomePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/clientes/novo')}
-                className="flex min-h-[88px] flex-col items-start justify-between rounded-xl border-2 border-border-strong bg-surface-card p-3.5 text-left shadow-sm transition-transform duration-150 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] active:scale-95 active:bg-brand-light active:border-brand-primary touch-manipulation focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                className="group flex min-h-[76px] flex-col items-start justify-between rounded-lg border border-border bg-surface-card p-3.5 text-left shadow-[0_1px_2px_rgba(9,9,11,0.03)] hover:border-border-strong hover:bg-surface-muted/40 transition-all active:scale-[0.98] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
               >
-                <span aria-hidden="true" className="text-2xl">
-                  👥
+                <span
+                  aria-hidden="true"
+                  className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface-muted text-ink-secondary group-hover:text-ink-primary"
+                >
+                  <SystemIcon name="user-plus" className="h-4 w-4" />
                 </span>
-                <span className="text-base font-bold text-ink-primary leading-tight">
-                  Cadastrar Novo Cliente
+                <span className="text-sm font-semibold text-ink-primary leading-tight mt-2">
+                  Novo Cadastro
                 </span>
               </button>
 
@@ -779,12 +848,15 @@ export const HomePage: React.FC = () => {
                   type="button"
                   data-testid={`home-shortcut-${mod.code}`}
                   onClick={() => navigate(mod.route)}
-                  className="flex min-h-[88px] flex-col items-start justify-between rounded-xl border-2 border-border-strong bg-surface-card p-3.5 text-left shadow-sm transition-transform duration-150 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] active:scale-95 active:bg-brand-light active:border-brand-primary touch-manipulation focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                  className="group flex min-h-[76px] flex-col items-start justify-between rounded-lg border border-border bg-surface-card p-3.5 text-left shadow-[0_1px_2px_rgba(9,9,11,0.03)] hover:border-border-strong hover:bg-surface-muted/40 transition-all active:scale-[0.98] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
                 >
-                  <span aria-hidden="true" className="text-2xl">
-                    {mod.icon}
+                  <span
+                    aria-hidden="true"
+                    className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface-muted text-ink-secondary group-hover:text-ink-primary"
+                  >
+                    <SystemIcon name={mod.icon} className="h-4 w-4" />
                   </span>
-                  <span className="text-base font-bold text-ink-primary leading-tight">
+                  <span className="text-sm font-semibold text-ink-primary leading-tight mt-2">
                     {mod.shortLabel}
                   </span>
                 </button>
@@ -794,40 +866,47 @@ export const HomePage: React.FC = () => {
                 type="button"
                 data-testid="home-shortcut-settings"
                 onClick={() => navigate('/configuracoes')}
-                className="flex min-h-[88px] flex-col items-start justify-between rounded-xl border-2 border-border-strong bg-surface-card p-3.5 text-left shadow-sm transition-transform duration-150 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] active:scale-95 active:bg-brand-light active:border-brand-primary touch-manipulation focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                className="group flex min-h-[76px] flex-col items-start justify-between rounded-lg border border-border bg-surface-card p-3.5 text-left shadow-[0_1px_2px_rgba(9,9,11,0.03)] hover:border-border-strong hover:bg-surface-muted/40 transition-all active:scale-[0.98] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
               >
-                <span aria-hidden="true" className="text-2xl">
-                  ⚙️
+                <span
+                  aria-hidden="true"
+                  className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface-muted text-ink-secondary group-hover:text-ink-primary"
+                >
+                  <SystemIcon name="settings" className="h-4 w-4" />
                 </span>
-                <span className="text-base font-bold text-ink-primary leading-tight">
+                <span className="text-sm font-semibold text-ink-primary leading-tight mt-2">
                   Ajustes e Módulos
                 </span>
               </button>
             </div>
           ) : (
-            <div data-testid="home-shortcuts-grid" className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-3">
+            <div
+              data-testid="home-shortcuts-grid"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"
+            >
               <button
                 type="button"
                 data-testid="home-shortcut-clients"
                 onClick={() => navigate('/clientes')}
-                className="flex min-h-[68px] w-full items-center justify-between rounded-xl border-2 border-border-strong bg-surface-card p-4 text-left shadow-sm transition-transform duration-150 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] active:scale-95 active:bg-brand-light touch-manipulation focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                className="flex min-h-[60px] w-full items-center justify-between rounded-lg border border-border bg-surface-card p-3.5 text-left shadow-[0_1px_2px_rgba(9,9,11,0.03)] hover:border-border-strong hover:bg-surface-muted/40 transition-all active:scale-[0.98] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
               >
                 <div className="flex items-center gap-3">
-                  <span aria-hidden="true" className="text-2xl">
-                    🚗
+                  <span
+                    aria-hidden="true"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface-muted text-ink-secondary"
+                  >
+                    <SystemIcon name="clients" className="h-4 w-4" />
                   </span>
                   <div>
-                    <span className="block text-lg font-bold text-ink-primary">
+                    <span className="block text-sm font-semibold text-ink-primary">
                       Clientes e Veículos
                     </span>
-                    <span className="block text-xs-safe text-ink-secondary">
-                      Buscar placa ou cadastrar
+                    <span className="block text-xs text-ink-secondary">
+                      Consultar placa ou cadastrar
                     </span>
                   </div>
                 </div>
-                <span aria-hidden="true" className="text-xl font-bold text-ink-secondary">
-                  ›
-                </span>
+                <SystemIcon name="chevron-right" className="h-4 w-4 text-ink-secondary" />
               </button>
 
               {visibleModules.map((mod) => (
@@ -836,26 +915,27 @@ export const HomePage: React.FC = () => {
                   type="button"
                   data-testid={`home-shortcut-${mod.code}`}
                   onClick={() => navigate(mod.route)}
-                  className="flex min-h-[68px] w-full items-center justify-between rounded-xl border-2 border-border bg-surface-card p-4 text-left shadow-sm transition-transform duration-150 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] active:scale-95 active:bg-brand-light touch-manipulation focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                  className="flex min-h-[60px] w-full items-center justify-between rounded-lg border border-border bg-surface-card p-3.5 text-left shadow-[0_1px_2px_rgba(9,9,11,0.03)] hover:border-border-strong hover:bg-surface-muted/40 transition-all active:scale-[0.98] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
                 >
                   <div className="flex items-center gap-3">
-                    <span aria-hidden="true" className="text-2xl">
-                      {mod.icon}
+                    <span
+                      aria-hidden="true"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface-muted text-ink-secondary"
+                    >
+                      <SystemIcon name={mod.icon} className="h-4 w-4" />
                     </span>
                     <div>
-                      <span className="block text-lg font-bold text-ink-primary">
+                      <span className="block text-sm font-semibold text-ink-primary">
                         {mod.employeeLabel || mod.shortLabel}
                       </span>
                       {mod.employeeSubLabel && (
-                        <span className="block text-xs-safe text-ink-secondary">
+                        <span className="block text-xs text-ink-secondary">
                           {mod.employeeSubLabel}
                         </span>
                       )}
                     </div>
                   </div>
-                  <span aria-hidden="true" className="text-xl font-bold text-ink-secondary">
-                    ›
-                  </span>
+                  <SystemIcon name="chevron-right" className="h-4 w-4 text-ink-secondary" />
                 </button>
               ))}
             </div>
@@ -864,24 +944,25 @@ export const HomePage: React.FC = () => {
           {!isLoadingModules && visibleModules.length === 0 && (
             <div
               data-testid="home-no-modules-banner"
-              className="rounded-xl border-2 border-border bg-surface-card p-4 text-base text-ink-secondary"
+              className="rounded-lg border border-border bg-surface-card p-4 text-sm text-ink-secondary"
             >
               {isOwner
-                ? "Os módulos extras (Estoque, OS, Caixa) estão desligados nesta unidade. Toque em 'Ajustes > Módulos' se quiser ligá-los."
-                : 'Apenas a consulta de Clientes e Veículos está ativa nesta unidade no momento.'}
+                ? "Os módulos operacionais (Estoque, OS, Caixa) estão desativados nesta unidade. Acesse 'Ajustes > Módulos' para habilitá-los."
+                : 'Apenas o módulo de Clientes e Veículos está ativo nesta unidade no momento.'}
             </div>
           )}
         </section>
 
-        {/* Ação Principal no fluxo do conteúdo */}
+        {/* Ação Principal de Cadastro */}
         <div className="pt-1">
           <Button
             variant="primary"
             fullWidth
+            leftIcon={<SystemIcon name="plus" className="h-4 w-4" />}
             data-testid="home-primary-action-button"
             onClick={() => navigate('/clientes/novo')}
           >
-            + CADASTRAR CLIENTE / VEÍCULO
+            Cadastrar Cliente ou Veículo
           </Button>
         </div>
 

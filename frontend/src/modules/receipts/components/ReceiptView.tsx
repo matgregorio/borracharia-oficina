@@ -45,7 +45,7 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({
   return (
     <div
       data-testid="receipt-container"
-      className="mx-auto max-w-[360px] rounded-xl border-2 border-dashed border-border-strong bg-white p-5 font-mono text-sm text-ink-primary shadow-md print:border-none print:shadow-none print:p-0 print:text-xs print:text-black"
+      className="mx-auto max-w-[360px] rounded-xl border border-dashed border-border-strong bg-white p-5 font-mono text-sm text-ink-primary shadow-md print:border-none print:shadow-none print:p-0 print:text-xs print:text-black"
     >
       {/* Cabeçalho da Oficina */}
       <div className="text-center border-b border-dashed border-border pb-3 space-y-1">
@@ -163,7 +163,7 @@ export const ReceiptActions: React.FC<{
         onClick={onWhatsApp}
         className="flex-1"
       >
-        📲 Enviar no WhatsApp
+        Enviar no WhatsApp
       </Button>
 
       <Button
@@ -173,7 +173,7 @@ export const ReceiptActions: React.FC<{
         onClick={onPrint}
         className="flex-1"
       >
-        🖨️ Imprimir Recibo
+        Imprimir Recibo
       </Button>
     </div>
   );

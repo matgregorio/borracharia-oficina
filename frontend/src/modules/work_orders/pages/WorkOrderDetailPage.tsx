@@ -233,8 +233,8 @@ export const WorkOrderDetailPage: React.FC = () => {
     const isCompleted = order.status === 'COMPLETED';
 
     const msg = isCompleted
-      ? `Olá, ${order.client_name}! Aqui é da ${unitName}.\nSeu veículo ${order.vehicle_plate} já está pronto! 🚗✨\n\n🛠️ *Ordem de Serviço #${String(order.number).padStart(4, '0')} Concluída*\n💰 *Valor Total: ${formatCurrencyBRL(order.total_amount)}*\n\nPode vir retirar quando quiser. Ficamos à disposição!`
-      : `Olá, ${order.client_name}! Aqui é da ${unitName}.\nSua Ordem de Serviço #${String(order.number).padStart(4, '0')} do veículo ${order.vehicle_plate} está com status: *${WORK_ORDER_STATUS_DEFINITIONS[order.status]?.label || order.status}*.\n💰 Valor atual: ${formatCurrencyBRL(order.total_amount)}\nQualquer dúvida estamos à disposição!`;
+      ? `Olá, ${order.client_name}! Aqui é da ${unitName}.\nSeu veículo ${order.vehicle_plate} já está pronto! \n\n*Ordem de Serviço #${String(order.number).padStart(4, '0')} Concluída*\n*Valor Total: ${formatCurrencyBRL(order.total_amount)}*\n\nPode vir retirar quando quiser. Ficamos à disposição!`
+      : `Olá, ${order.client_name}! Aqui é da ${unitName}.\nSua Ordem de Serviço #${String(order.number).padStart(4, '0')} do veículo ${order.vehicle_plate} está com status: *${WORK_ORDER_STATUS_DEFINITIONS[order.status]?.label || order.status}*.\nValor atual: ${formatCurrencyBRL(order.total_amount)}\nQualquer dúvida estamos à disposição!`;
 
     setWhatsAppText(msg);
     setIsWhatsAppOpen(true);
@@ -270,7 +270,7 @@ export const WorkOrderDetailPage: React.FC = () => {
   const statusDef = WORK_ORDER_STATUS_DEFINITIONS[order.status] || {
     label: order.status,
     badgeClass: 'border-slate-300 bg-slate-100 text-slate-800',
-    icon: '⚪',
+    icon: '●',
   };
   const ownerOrder = isOwner ? (order as WorkOrderOwnerResponse) : null;
   const formattedNumber = `#${String(order.number).padStart(4, '0')}`;
@@ -291,7 +291,7 @@ export const WorkOrderDetailPage: React.FC = () => {
             data-testid="work-order-whatsapp-button"
             onClick={handleOpenWhatsApp}
           >
-            📲 WhatsApp
+            WhatsApp
           </Button>
 
           {!isClosed ? (
@@ -342,13 +342,13 @@ export const WorkOrderDetailPage: React.FC = () => {
               <div className="flex items-center gap-2">
                 <span
                   data-testid="work-order-detail-number"
-                  className="text-2xl font-black text-ink-primary"
+                  className="text-2xl font-bold text-ink-primary"
                 >
                   {formattedNumber}
                 </span>
                 <span
                   data-testid="work-order-detail-plate"
-                  className="rounded-lg border-2 border-border-strong bg-slate-100 px-2.5 py-1 text-sm font-black uppercase text-ink-primary"
+                  className="rounded-lg border border-border-strong bg-slate-100 px-2.5 py-1 text-sm font-bold uppercase text-ink-primary"
                 >
                   {order.vehicle_plate}
                 </span>
@@ -371,7 +371,7 @@ export const WorkOrderDetailPage: React.FC = () => {
             {/* Badge de Status Atual */}
             <div
               data-testid="work-order-detail-status-badge"
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 text-xs-safe font-black ${statusDef.badgeClass}`}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs-safe font-bold ${statusDef.badgeClass}`}
             >
               <span>{statusDef.icon}</span>
               <span>{statusDef.label}</span>
@@ -429,7 +429,7 @@ export const WorkOrderDetailPage: React.FC = () => {
                 data-testid="work-order-status-cancel-button"
                 onClick={() => triggerStatusChange('CANCELED')}
               >
-                🚫 Cancelar OS
+                × Cancelar OS
               </Button>
             </div>
           </Card>
@@ -439,7 +439,7 @@ export const WorkOrderDetailPage: React.FC = () => {
         {order.checklist && (
           <Card className="p-4 space-y-2">
             <h2 className="text-sm font-bold uppercase tracking-wider text-ink-secondary">
-              📋 Checklist de Entrada
+              Checklist de Entrada
             </h2>
             <div className="grid grid-cols-2 gap-2 text-sm">
               <div>
@@ -505,7 +505,7 @@ export const WorkOrderDetailPage: React.FC = () => {
                   >
                     <div>
                       <div className="flex items-center gap-1.5">
-                        <span aria-hidden="true">{isService ? '🛠️' : '📦'}</span>
+                        <span aria-hidden="true">{isService ? '' : ''}</span>
                         <span className="text-base font-bold text-ink-primary">
                           {it.name}
                         </span>
@@ -527,7 +527,7 @@ export const WorkOrderDetailPage: React.FC = () => {
                     </div>
 
                     <div className="text-right flex items-center gap-2">
-                      <span className="text-base font-black text-ink-primary">
+                      <span className="text-base font-bold text-ink-primary">
                         {formatCurrencyBRL(it.total_price)}
                       </span>
 
@@ -570,7 +570,7 @@ export const WorkOrderDetailPage: React.FC = () => {
                 <span>- {formatCurrencyBRL(order.discount)}</span>
               </div>
             )}
-            <div className="flex justify-between items-center pt-2 border-t-2 border-border-strong text-xl font-black text-ink-primary">
+            <div className="flex justify-between items-center pt-2 border-t border-border-strong text-xl font-bold text-ink-primary">
               <span>Total a Cobrar:</span>
               <span data-testid="work-order-total-amount" className="text-2xl text-brand-primary">
                 {formatCurrencyBRL(order.total_amount)}
@@ -583,10 +583,10 @@ export const WorkOrderDetailPage: React.FC = () => {
         {isOwner && ownerOrder && (
           <Card
             data-testid="work-order-financial-block"
-            className="p-4 space-y-2 border-2 border-emerald-300 bg-emerald-50/60"
+            className="p-4 space-y-2 border border-emerald-300 bg-emerald-50/60"
           >
-            <span className="block text-xs-safe font-black uppercase text-emerald-900 tracking-wider">
-              💰 Painel do Dono — Custos e Lucro Desta OS
+            <span className="block text-xs-safe font-bold uppercase text-emerald-900 tracking-wider">
+              Painel do Dono — Custos e Lucro Desta OS
             </span>
             <div className="grid grid-cols-2 gap-3 pt-1">
               <div>
@@ -595,7 +595,7 @@ export const WorkOrderDetailPage: React.FC = () => {
                 </span>
                 <span
                   data-testid="work-order-cost-total"
-                  className="text-lg font-black text-emerald-950"
+                  className="text-lg font-bold text-emerald-950"
                 >
                   {formatCurrencyBRL(ownerOrder.total_cost || '0.00')}
                 </span>
@@ -606,7 +606,7 @@ export const WorkOrderDetailPage: React.FC = () => {
                 </span>
                 <span
                   data-testid="work-order-profit-amount"
-                  className="text-xl font-black text-emerald-900"
+                  className="text-xl font-bold text-emerald-900"
                 >
                   {formatCurrencyBRL(ownerOrder.total_profit || '0.00')}
                 </span>
@@ -633,7 +633,7 @@ export const WorkOrderDetailPage: React.FC = () => {
         className="max-h-[90vh] overflow-y-auto space-y-4"
       >
         <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
-          <h2 id="add-item-modal-title" className="text-xl font-black text-ink-primary">
+          <h2 id="add-item-modal-title" className="text-xl font-bold text-ink-primary">
             Adicionar Item na OS
           </h2>
           <button
@@ -675,13 +675,13 @@ export const WorkOrderDetailPage: React.FC = () => {
                 setItemUnitPrice('');
                 setItemModalError(null);
               }}
-              className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                 itemType === 'SERVICE'
                   ? 'border-brand-primary bg-brand-primary text-white'
                   : 'border-border-strong bg-surface-card text-ink-primary'
               }`}
             >
-              🛠️ Mão de Obra
+              Mão de Obra
             </button>
 
             <button
@@ -695,13 +695,13 @@ export const WorkOrderDetailPage: React.FC = () => {
                 setItemUnitPrice('');
                 setItemModalError(null);
               }}
-              className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                 itemType === 'PRODUCT'
                   ? 'border-brand-primary bg-brand-primary text-white'
                   : 'border-border-strong bg-surface-card text-ink-primary'
               }`}
             >
-              📦 Peça do Estoque
+              Peça do Estoque
             </button>
           </div>
 
@@ -718,7 +718,7 @@ export const WorkOrderDetailPage: React.FC = () => {
                 data-testid="work-order-item-product-select"
                 value={productId}
                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleProductSelect(e.target.value)}
-                className="min-h-[56px] w-full rounded-xl border-2 border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                className="min-h-[56px] w-full rounded-xl border border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
               >
                 <option value="">Selecione uma peça ou pneu...</option>
                 {inventoryProducts.map((p) => (

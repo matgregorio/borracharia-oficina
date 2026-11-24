@@ -57,7 +57,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
     >
       {/* Backdrop semi-transparente com blur suave */}
       <div
-        className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-zinc-950/60 backdrop-blur-xs transition-opacity"
         onClick={() => {
           if (!preventBackdropClose) {
             onClose();
@@ -69,17 +69,17 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
       {/* Conteúdo do Bottom Sheet / Drawer */}
       <div
         ref={sheetRef}
-        className={`relative z-10 w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border-2 border-border-strong bg-surface-card p-5 pb-safe shadow-2xl animate-spring-up ${className}`}
+        className={`relative z-10 w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-xl border border-border bg-surface-card p-5 pb-safe shadow-2xl animate-spring-up ${className}`}
       >
         {/* Pílula de arraste indicadora de gesto iOS */}
         {showDragHandle && (
-          <div className="flex justify-center -mt-2 pb-3" aria-hidden="true">
-            <div className="h-1.5 w-12 rounded-full bg-slate-300 dark:bg-slate-600" />
+          <div className="flex justify-center -mt-1.5 pb-3" aria-hidden="true">
+            <div className="h-1 w-10 rounded-full bg-zinc-300" />
           </div>
         )}
 
         {title && (
-          <h2 className="text-xl font-bold text-ink-primary mb-3">
+          <h2 className="text-lg font-semibold text-ink-primary tracking-tight mb-3">
             {title}
           </h2>
         )}

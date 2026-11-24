@@ -144,28 +144,28 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
   return (
     <div
       data-testid="interactive-profit-chart"
-      className={`rounded-2xl border-2 border-border-strong bg-surface-card p-4 shadow-sm select-none ${className}`}
+      className={`rounded-lg border border-border bg-surface-card p-4 shadow-[0_1px_2px_rgba(9,9,11,0.04)] select-none ${className}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border pb-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-base font-bold text-ink-primary">{title}</h3>
+            <h3 className="text-sm font-semibold text-ink-primary tracking-tight">{title}</h3>
             {badge && (
-              <span className="rounded-md bg-surface-bg border border-border px-2 py-0.5 text-xs font-semibold text-ink-secondary">
+              <span className="rounded bg-surface-muted border border-border px-2 py-0.5 font-mono text-xs font-medium text-ink-secondary">
                 {badge}
               </span>
             )}
           </div>
           <p className="text-xs text-ink-secondary">
-            Deslize o dedo sobre o gráfico para inspecionar
+            Deslize ou passe o cursor sobre a curva para inspecionar os valores
           </p>
         </div>
-        <div className="flex items-center gap-3 text-xs font-semibold">
-          <span className="flex items-center gap-1 text-brand-primary">
-            <span className="h-2.5 w-2.5 rounded-full bg-brand-primary" aria-hidden="true" /> Receita
+        <div className="flex items-center gap-3 text-xs font-medium">
+          <span className="flex items-center gap-1.5 text-ink-primary">
+            <span className="h-2 w-2 rounded-full bg-zinc-900" aria-hidden="true" /> Receita
           </span>
-          <span className="flex items-center gap-1 text-status-success-text">
-            <span className="h-2.5 w-2.5 rounded-full bg-status-success-solid" aria-hidden="true" /> Lucro Líquido
+          <span className="flex items-center gap-1.5 text-status-success-text">
+            <span className="h-2 w-2 rounded-full bg-status-success-solid" aria-hidden="true" /> Lucro Líquido
           </span>
         </div>
       </div>
@@ -174,22 +174,22 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
       {activePoint && (
         <div
           data-testid="chart-scrubber-hud"
-          className="my-3 flex items-center justify-between gap-2 rounded-xl bg-surface-bg p-2.5 text-xs-safe border border-border"
+          className="my-3 flex items-center justify-between gap-2 rounded-lg bg-surface-bg px-3 py-2 text-xs border border-border"
         >
           <div>
-            <span className="block text-xs font-bold uppercase text-ink-secondary">
+            <span className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary">
               {activePoint.label}
             </span>
-            <span className="font-semibold text-brand-primary">
+            <span className="font-mono font-semibold text-ink-primary tabular-nums">
               Bruto: {formatCurrencyBRL(activePoint.revenue)}
             </span>
           </div>
           <div className="text-right">
-            <span className="block text-xs font-bold uppercase text-ink-secondary">
+            <span className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary">
               Lucro Líquido
             </span>
             <span
-              className={`text-sm font-bold ${
+              className={`font-mono text-sm font-bold tabular-nums ${
                 activePoint.profit >= 0 ? 'text-status-success-text' : 'text-status-danger-text'
               }`}
             >

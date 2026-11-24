@@ -59,8 +59,8 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
       className="max-h-[90vh] overflow-y-auto space-y-4"
     >
       <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
-        <h2 id="whatsapp-modal-title" className="text-xl font-black text-ink-primary">
-          📲 Enviar no WhatsApp
+        <h2 id="whatsapp-modal-title" className="text-xl font-bold text-ink-primary">
+          Enviar no WhatsApp
         </h2>
         <button
           type="button"
@@ -87,7 +87,7 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
         </span>
         <div
           data-testid="whatsapp-message-preview"
-          className="rounded-xl border-2 border-emerald-300 bg-emerald-50/70 p-3.5 text-base font-medium text-ink-primary whitespace-pre-wrap leading-relaxed max-h-56 overflow-y-auto"
+          className="rounded-xl border border-emerald-300 bg-emerald-50/70 p-3.5 text-base font-medium text-ink-primary whitespace-pre-wrap leading-relaxed max-h-56 overflow-y-auto"
         >
           {messageText}
         </div>
@@ -100,9 +100,9 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
           rel="noopener noreferrer"
           onClick={() => triggerHapticFeedback(40)}
           data-testid="whatsapp-open-link-button"
-          className="inline-flex items-center justify-center gap-2.5 rounded-xl transition-transform focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 min-h-[56px] px-5 py-3 text-lg w-full bg-whatsapp text-white border-2 border-transparent shadow-md font-bold active:bg-whatsapp-pressed active:scale-[0.96] text-center"
+          className="inline-flex items-center justify-center gap-2.5 rounded-xl transition-transform focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 min-h-[56px] px-5 py-3 text-lg w-full bg-whatsapp text-white border border-transparent shadow-md font-bold active:bg-whatsapp-pressed active:scale-[0.96] text-center"
         >
-          📲 Abrir no WhatsApp do Celular
+          Abrir no WhatsApp do Celular
         </a>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -112,7 +112,7 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
             data-testid="whatsapp-copy-text-button"
             onClick={() => void handleCopy()}
           >
-            {copied ? '✓ Copiado!' : '📋 Copiar Texto'}
+            {copied ? '✓ Copiado!' : 'Copiar Texto'}
           </Button>
 
           <Button

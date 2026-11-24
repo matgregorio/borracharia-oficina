@@ -112,13 +112,13 @@ export const NewMovementPage: React.FC = () => {
               setType('INFLOW');
               setCategory(INFLOW_CATEGORIES[0]);
             }}
-            className={`min-h-[52px] rounded-xl border-2 px-3 py-2 text-sm font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[52px] rounded-xl border px-3 py-2 text-sm font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               type === 'INFLOW'
                 ? 'border-emerald-600 bg-emerald-50 text-emerald-800 shadow-sm'
                 : 'border-border-strong bg-surface-card text-ink-secondary hover:bg-surface-bg'
             }`}
           >
-            🟢 Entrada
+            ● Entrada
           </button>
 
           <button
@@ -129,13 +129,13 @@ export const NewMovementPage: React.FC = () => {
               setType('OUTFLOW');
               setCategory(OUTFLOW_CATEGORIES[0]);
             }}
-            className={`min-h-[52px] rounded-xl border-2 px-3 py-2 text-sm font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[52px] rounded-xl border px-3 py-2 text-sm font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               type === 'OUTFLOW'
                 ? 'border-rose-600 bg-rose-50 text-rose-800 shadow-sm'
                 : 'border-border-strong bg-surface-card text-ink-secondary hover:bg-surface-bg'
             }`}
           >
-            🔴 Saída / Despesa
+            ● Saída / Despesa
           </button>
         </div>
 
@@ -157,7 +157,7 @@ export const NewMovementPage: React.FC = () => {
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAmount(e.target.value)}
                 placeholder="0,00"
                 required
-                className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
               />
             </div>
 
@@ -173,7 +173,7 @@ export const NewMovementPage: React.FC = () => {
                 data-testid="cash-payment-method-select"
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value)}
-                className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
               >
                 <option value="CASH">Dinheiro</option>
                 <option value="PIX">Pix</option>
@@ -194,7 +194,7 @@ export const NewMovementPage: React.FC = () => {
                   type="button"
                   aria-pressed={category === cat}
                   onClick={() => setCategory(cat)}
-                  className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+                  className={`min-h-[48px] rounded-xl border px-3 py-2 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                     category === cat
                       ? 'border-brand-primary bg-brand-light text-brand-primary'
                       : 'border-border-strong bg-surface-card text-ink-secondary hover:bg-surface-bg'
@@ -220,7 +220,7 @@ export const NewMovementPage: React.FC = () => {
               value={description}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setDescription(e.target.value)}
               placeholder="Ex.: Marmita do Zé e do João..."
-              className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+              className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
             />
           </div>
         </Card>

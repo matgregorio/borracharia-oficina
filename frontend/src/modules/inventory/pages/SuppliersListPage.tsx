@@ -127,7 +127,7 @@ export const SuppliersListPage: React.FC = () => {
 
         {/* Formulário Inline de Cadastro de Fornecedor */}
         {isCreating && (
-          <Card className="p-4 space-y-3 border-2 border-brand-primary bg-blue-50/40">
+          <Card className="p-4 space-y-3 border border-brand-primary bg-blue-50/40">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-lg font-bold text-ink-primary">
                 Novo Fornecedor
@@ -231,7 +231,7 @@ export const SuppliersListPage: React.FC = () => {
             </div>
           ) : suppliers.length === 0 ? (
             <EmptyState
-              icon="🚚"
+              icon=""
               title="Nenhum fornecedor cadastrado"
               description="Cadastre as distribuidoras de pneus e peças para facilitar compras e contatos."
               action={
@@ -275,7 +275,7 @@ export const SuppliersListPage: React.FC = () => {
                   {s.phone && (
                     <div className="pt-1 flex flex-wrap items-center justify-between gap-2 border-t border-border">
                       <span className="text-base font-medium text-ink-primary">
-                        📞 {formatPhoneBR(s.phone)}
+                        {formatPhoneBR(s.phone)}
                       </span>
 
                       <a
@@ -285,9 +285,9 @@ export const SuppliersListPage: React.FC = () => {
                         )}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border-2 border-emerald-600 bg-emerald-50 px-3 py-2 text-xs-safe font-bold text-emerald-800 active:bg-emerald-100"
+                        className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-emerald-600 bg-emerald-50 px-3 py-2 text-xs-safe font-bold text-emerald-800 active:bg-emerald-100"
                       >
-                        <span>💬 WhatsApp</span>
+                        <span>WhatsApp</span>
                       </a>
                     </div>
                   )}

@@ -73,7 +73,7 @@ export const CloseCashRegisterPage: React.FC = () => {
           data-testid="cash-close-difference-badge"
           className="inline-flex items-center rounded-xl bg-rose-100 px-3 py-1.5 text-sm font-bold text-rose-800"
         >
-          ⚠️ Quebra de Caixa: - {formatCurrencyBRL(Math.abs(numericDiff))}
+          Quebra de Caixa: - {formatCurrencyBRL(Math.abs(numericDiff))}
         </span>
       );
     }
@@ -82,7 +82,7 @@ export const CloseCashRegisterPage: React.FC = () => {
         data-testid="cash-close-difference-badge"
         className="inline-flex items-center rounded-xl bg-blue-100 px-3 py-1.5 text-sm font-bold text-blue-800"
       >
-        🟢 Sobra de Caixa: + {formatCurrencyBRL(numericDiff)}
+        ● Sobra de Caixa: + {formatCurrencyBRL(numericDiff)}
       </span>
     );
   };
@@ -119,7 +119,7 @@ export const CloseCashRegisterPage: React.FC = () => {
 
         <Card className="space-y-4 p-4">
           <div className="flex items-center gap-3">
-            <span className="text-3xl" aria-hidden="true">🔒</span>
+            <span className="text-3xl" aria-hidden="true"></span>
             <div>
               <h2 className="text-lg font-bold text-ink-primary">Conferência Cega do Caixa</h2>
               <p className="text-sm text-ink-secondary">
@@ -145,7 +145,7 @@ export const CloseCashRegisterPage: React.FC = () => {
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCountedCash(e.target.value)}
               placeholder="0,00"
               required
-              className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+              className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
             />
           </div>
 
@@ -164,7 +164,7 @@ export const CloseCashRegisterPage: React.FC = () => {
                 value={countedPix}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCountedPix(e.target.value)}
                 placeholder="0,00 (opcional)"
-                className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
               />
             </div>
 
@@ -182,7 +182,7 @@ export const CloseCashRegisterPage: React.FC = () => {
                 value={countedCards}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCountedCards(e.target.value)}
                 placeholder="0,00 (opcional)"
-                className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
               />
             </div>
           </div>
@@ -201,7 +201,7 @@ export const CloseCashRegisterPage: React.FC = () => {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Ex.: Troco restante guardado no cofre..."
-              className="w-full rounded-xl border-2 border-border-strong bg-surface-card p-3 text-xs-safe text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+              className="w-full rounded-xl border border-border-strong bg-surface-card p-3 text-xs-safe text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
             />
           </div>
         </Card>
@@ -218,7 +218,7 @@ export const CloseCashRegisterPage: React.FC = () => {
       >
         {closeResult && (
           <div className="space-y-4 text-center">
-            <span className="text-4xl" aria-hidden="true">🏁</span>
+            <span className="text-4xl" aria-hidden="true"></span>
             <h3 id="cash-close-success-title" className="text-xl font-bold text-ink-primary">
               Caixa Encerrado com Sucesso!
             </h3>

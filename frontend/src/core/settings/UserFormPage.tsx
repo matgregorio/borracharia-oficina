@@ -231,14 +231,14 @@ export const UserFormPage: React.FC = () => {
                 aria-pressed={role === 'EMPLOYEE'}
                 data-testid="user-form-role-EMPLOYEE"
                 onClick={() => setRole('EMPLOYEE')}
-                className={`min-h-[64px] rounded-xl border-2 p-3.5 text-left transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                className={`min-h-[64px] rounded-xl border p-3.5 text-left transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                   role === 'EMPLOYEE'
                     ? 'border-brand-primary bg-brand-light text-ink-primary'
                     : 'border-border bg-surface-card text-ink-primary'
                 }`}
               >
                 <div className="text-lg font-bold">
-                  🔧 Funcionário {role === 'EMPLOYEE' ? '✓' : ''}
+                  Funcionário {role === 'EMPLOYEE' ? '✓' : ''}
                 </div>
                 <div className="text-xs-safe text-ink-secondary">
                   Abre OS e consulta estoque. Não vê lucro, custos nem caixa.
@@ -250,13 +250,13 @@ export const UserFormPage: React.FC = () => {
                 aria-pressed={role === 'OWNER'}
                 data-testid="user-form-role-OWNER"
                 onClick={() => setRole('OWNER')}
-                className={`min-h-[64px] rounded-xl border-2 p-3.5 text-left transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                className={`min-h-[64px] rounded-xl border p-3.5 text-left transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                   role === 'OWNER'
                     ? 'border-brand-primary bg-brand-light text-ink-primary'
                     : 'border-border bg-surface-card text-ink-primary'
                 }`}
               >
-                <div className="text-lg font-bold">👑 Dono {role === 'OWNER' ? '✓' : ''}</div>
+                <div className="text-lg font-bold">Dono {role === 'OWNER' ? '✓' : ''}</div>
                 <div className="text-xs-safe text-ink-secondary">
                   Acesso total às duas unidades, caixa, lucro e ajustes.
                 </div>
@@ -283,13 +283,13 @@ export const UserFormPage: React.FC = () => {
                   aria-pressed={selectedUnitSlug === 'borracharia'}
                   data-testid="user-form-unit-borracharia"
                   onClick={() => setSelectedUnitSlug('borracharia')}
-                  className={`min-h-[56px] rounded-xl border-2 p-3 text-center text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                  className={`min-h-[56px] rounded-xl border p-3 text-center text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                     selectedUnitSlug === 'borracharia'
                       ? 'border-unit-borracharia-dark bg-unit-borracharia text-white'
                       : 'border-border bg-surface-card text-ink-primary'
                   }`}
                 >
-                  🛞 Borracharia {selectedUnitSlug === 'borracharia' ? '✓' : ''}
+                  Borracharia {selectedUnitSlug === 'borracharia' ? '✓' : ''}
                 </button>
 
                 <button
@@ -297,13 +297,13 @@ export const UserFormPage: React.FC = () => {
                   aria-pressed={selectedUnitSlug === 'mecanica_motos'}
                   data-testid="user-form-unit-mecanica_motos"
                   onClick={() => setSelectedUnitSlug('mecanica_motos')}
-                  className={`min-h-[56px] rounded-xl border-2 p-3 text-center text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                  className={`min-h-[56px] rounded-xl border p-3 text-center text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                     selectedUnitSlug === 'mecanica_motos'
                       ? 'border-unit-mecanica-dark bg-unit-mecanica text-white'
                       : 'border-border bg-surface-card text-ink-primary'
                   }`}
                 >
-                  🏍️ Mecânica de Motos {selectedUnitSlug === 'mecanica_motos' ? '✓' : ''}
+                  Mecânica de Motos {selectedUnitSlug === 'mecanica_motos' ? '✓' : ''}
                 </button>
               </div>
             </div>

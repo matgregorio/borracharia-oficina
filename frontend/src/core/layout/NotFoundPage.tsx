@@ -10,11 +10,11 @@ export const NotFoundPage: React.FC = () => {
     <AppShell title="Página não encontrada" backTo="/" showBottomNav={true}>
       <EmptyState
         testId="not-found-screen"
-        icon="🧭"
+        icon="info"
         title="Página não encontrada"
-        description="O endereço que você tentou abrir não existe ou foi movido. Volte para o início para continuar usando o sistema."
+        description="O endereço solicitado não existe ou foi movido. Retorne ao painel principal para continuar."
         action={
-          <Button variant="primary" fullWidth onClick={() => navigate('/')}>
+          <Button variant="primary" size="default" onClick={() => navigate('/')}>
             Voltar para o Início
           </Button>
         }

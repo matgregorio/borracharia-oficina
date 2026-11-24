@@ -110,7 +110,7 @@ export const SchedulesPage: React.FC = () => {
               type="button"
               data-testid="schedule-date-prev"
               onClick={() => handleShiftDate(-1)}
-              className="min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card px-2 py-1 text-xs font-bold text-ink-primary hover:bg-surface-bg active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+              className="min-h-[48px] rounded-xl border border-border-strong bg-surface-card px-2 py-1 text-xs font-bold text-ink-primary hover:bg-surface-bg active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
             >
               ← Ontem
             </button>
@@ -120,7 +120,7 @@ export const SchedulesPage: React.FC = () => {
               aria-pressed={isToday}
               data-testid="schedule-date-today"
               onClick={handleSetToday}
-              className={`min-h-[48px] rounded-xl border-2 px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+              className={`min-h-[48px] rounded-xl border px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
                 isToday
                   ? 'border-brand-primary bg-brand-light text-brand-primary'
                   : 'border-border-strong bg-surface-card text-ink-primary'
@@ -133,7 +133,7 @@ export const SchedulesPage: React.FC = () => {
               type="button"
               data-testid="schedule-date-next"
               onClick={() => handleShiftDate(1)}
-              className="min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card px-2 py-1 text-xs font-bold text-ink-primary hover:bg-surface-bg active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+              className="min-h-[48px] rounded-xl border border-border-strong bg-surface-card px-2 py-1 text-xs font-bold text-ink-primary hover:bg-surface-bg active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
             >
               Amanhã →
             </button>
@@ -146,7 +146,7 @@ export const SchedulesPage: React.FC = () => {
               data-testid="schedule-date-picker-input"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="w-full min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card p-2 text-xs-safe text-center font-bold text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+              className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-2 text-xs-safe text-center font-bold text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
             />
           </div>
         </Card>
@@ -158,7 +158,7 @@ export const SchedulesPage: React.FC = () => {
             aria-pressed={activeTab === 'ALL'}
             data-testid="schedule-filter-all"
             onClick={() => setActiveTab('ALL')}
-            className={`min-h-[48px] rounded-xl border-2 px-2 py-1.5 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[48px] rounded-xl border px-2 py-1.5 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeTab === 'ALL'
                 ? 'border-brand-primary bg-brand-light text-brand-primary'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -172,13 +172,13 @@ export const SchedulesPage: React.FC = () => {
             aria-pressed={activeTab === 'SCHEDULED'}
             data-testid="schedule-filter-scheduled"
             onClick={() => setActiveTab('SCHEDULED')}
-            className={`min-h-[48px] rounded-xl border-2 px-2 py-1.5 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[48px] rounded-xl border px-2 py-1.5 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeTab === 'SCHEDULED'
                 ? 'border-blue-600 bg-blue-50 text-blue-800'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
             }`}
           >
-            📅 Marcados
+            Marcados
           </button>
 
           <button
@@ -186,13 +186,13 @@ export const SchedulesPage: React.FC = () => {
             aria-pressed={activeTab === 'IN_ATTENDANCE'}
             data-testid="schedule-filter-in-attendance"
             onClick={() => setActiveTab('IN_ATTENDANCE')}
-            className={`min-h-[48px] rounded-xl border-2 px-2 py-1.5 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[48px] rounded-xl border px-2 py-1.5 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeTab === 'IN_ATTENDANCE'
                 ? 'border-amber-600 bg-amber-50 text-amber-800'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
             }`}
           >
-            🛠️ No Pátio
+            No Pátio
           </button>
 
           <button
@@ -200,7 +200,7 @@ export const SchedulesPage: React.FC = () => {
             aria-pressed={activeTab === 'COMPLETED'}
             data-testid="schedule-filter-completed"
             onClick={() => setActiveTab('COMPLETED')}
-            className={`min-h-[48px] rounded-xl border-2 px-2 py-1.5 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[48px] rounded-xl border px-2 py-1.5 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
               activeTab === 'COMPLETED'
                 ? 'border-teal-600 bg-teal-50 text-teal-800'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -219,7 +219,7 @@ export const SchedulesPage: React.FC = () => {
             </>
           ) : filteredSchedules.length === 0 ? (
             <Card className="p-8 text-center space-y-3 sm:col-span-2 lg:col-span-3" data-testid="schedule-empty-state">
-              <span className="text-4xl" aria-hidden="true">📅</span>
+              <span className="text-4xl" aria-hidden="true"></span>
               <h3 className="text-lg font-bold text-ink-primary">
                 Nenhum agendamento para este dia
               </h3>

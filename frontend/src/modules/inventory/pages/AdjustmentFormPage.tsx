@@ -185,12 +185,12 @@ export const AdjustmentFormPage: React.FC = () => {
             value={productId}
             onChange={(e) => setProductId(e.target.value)}
             disabled={isLoading || isSubmitting}
-            className="min-h-[56px] w-full rounded-xl border-2 border-border bg-surface-card px-4 py-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+            className="min-h-[56px] w-full rounded-xl border border-border bg-surface-card px-4 py-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
           >
             <option value="">Selecione um produto...</option>
             {products.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.is_tire && p.tire_measure ? `🛞 Pneu ${p.tire_measure} - ` : ''}
+                {p.is_tire && p.tire_measure ? `Pneu ${p.tire_measure} - ` : ''}
                 {p.name} (Saldo atual: {p.stock_quantity})
               </option>
             ))}
@@ -212,13 +212,13 @@ export const AdjustmentFormPage: React.FC = () => {
                 aria-pressed={mode === 'SUBTRACTION'}
                 data-testid="adjustment-mode-subtraction"
                 onClick={() => setMode('SUBTRACTION')}
-                className={`min-h-[56px] rounded-xl border-2 p-3 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                className={`min-h-[56px] rounded-xl border p-3 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                   mode === 'SUBTRACTION'
                     ? 'border-status-danger-border bg-status-danger-solid text-white'
                     : 'border-border-strong bg-surface-card text-ink-primary'
                 }`}
               >
-                ➖ Saída / Perda {mode === 'SUBTRACTION' ? '✓' : ''}
+                - Saída / Perda {mode === 'SUBTRACTION' ? '✓' : ''}
               </button>
 
               <button
@@ -226,13 +226,13 @@ export const AdjustmentFormPage: React.FC = () => {
                 aria-pressed={mode === 'ADDITION'}
                 data-testid="adjustment-mode-addition"
                 onClick={() => setMode('ADDITION')}
-                className={`min-h-[56px] rounded-xl border-2 p-3 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                className={`min-h-[56px] rounded-xl border p-3 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                   mode === 'ADDITION'
                     ? 'border-emerald-600 bg-emerald-600 text-white'
                     : 'border-border-strong bg-surface-card text-ink-primary'
                 }`}
               >
-                ➕ Sobra / Entrada {mode === 'ADDITION' ? '✓' : ''}
+                + Sobra / Entrada {mode === 'ADDITION' ? '✓' : ''}
               </button>
             </div>
 
@@ -244,13 +244,13 @@ export const AdjustmentFormPage: React.FC = () => {
                 setMode('EXACT_COUNT');
                 setInputValue(String(currentStock));
               }}
-              className={`w-full min-h-[48px] rounded-xl border-2 p-2.5 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+              className={`w-full min-h-[48px] rounded-xl border p-2.5 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                 mode === 'EXACT_COUNT'
                   ? 'border-brand-primary bg-brand-primary text-white'
                   : 'border-border-strong bg-surface-card text-ink-primary'
               }`}
             >
-              🔢 Definir Contagem Exata {mode === 'EXACT_COUNT' ? '✓' : ''}
+              Definir Contagem Exata {mode === 'EXACT_COUNT' ? '✓' : ''}
             </button>
           </div>
         </div>
@@ -275,7 +275,7 @@ export const AdjustmentFormPage: React.FC = () => {
           {/* Prévia do Novo Saldo Resultante */}
           <div
             data-testid="adjustment-form-new-balance-preview"
-            className={`rounded-xl border-2 p-3.5 space-y-1 ${
+            className={`rounded-xl border p-3.5 space-y-1 ${
               isNegativeStock
                 ? 'border-status-danger-border bg-red-50 text-status-danger-text'
                 : 'border-border-strong bg-slate-100 text-ink-primary'
@@ -293,7 +293,7 @@ export const AdjustmentFormPage: React.FC = () => {
               </span>
             </div>
 
-            <div className="border-t border-slate-300 pt-1 flex items-center justify-between text-lg font-black">
+            <div className="border-t border-slate-300 pt-1 flex items-center justify-between text-lg font-bold">
               <span>Novo saldo resultante:</span>
               <span className={isNegativeStock ? 'text-red-700' : 'text-ink-primary'}>
                 {calculatedNewStock} un
@@ -302,7 +302,7 @@ export const AdjustmentFormPage: React.FC = () => {
 
             {isNegativeStock && (
               <p role="alert" className="text-xs-safe font-bold text-status-danger-text pt-1">
-                ⚠️ Erro: o saldo não pode ficar negativo. Ajuste a quantidade.
+                Erro: o saldo não pode ficar negativo. Ajuste a quantidade.
               </p>
             )}
           </div>
@@ -324,7 +324,7 @@ export const AdjustmentFormPage: React.FC = () => {
                     aria-pressed={isSelected}
                     data-testid={`adjustment-reason-chip-${s.slug}`}
                     onClick={() => setReason(s.label)}
-                    className={`min-h-[48px] rounded-xl border-2 px-3 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                    className={`min-h-[48px] rounded-xl border px-3 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                       isSelected
                         ? 'border-brand-primary bg-brand-light text-brand-primary'
                         : 'border-border-strong bg-surface-card text-ink-primary'

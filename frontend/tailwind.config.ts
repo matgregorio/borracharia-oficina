@@ -2,38 +2,43 @@ import type { Config } from 'tailwindcss';
 
 const config: Config = {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
+  future: {
+    hoverOnlyWhenSupported: true,
+  },
   theme: {
     extend: {
       colors: {
         surface: {
-          bg: '#F1F5F9',      // Slate 100 - Fundo geral antirreflexo
-          card: '#FFFFFF',    // Branco puro para cartões e inputs
-          muted: '#E2E8F0',   // Slate 200 - Desabilitado / secundário
+          bg: '#F8FAFC',      // Slate 50 - Industrial Studio Light background
+          card: '#FFFFFF',    // Pure white elevated panel
+          muted: '#F1F5F9',   // Slate 100 - Recessed track / secondary surface
+          dark: '#09090B',    // Zinc 950 - Dark graphite header & technical chrome
         },
         ink: {
-          primary: '#0F172A',   // Slate 900 - Contraste 16:1 no branco
-          secondary: '#334155', // Slate 700 - Contraste 9.3:1 no branco
-          disabled: '#64748B',  // Slate 500 - Contraste 4.6:1 no branco
+          primary: '#09090B',   // Zinc 950 - High-precision primary ink
+          secondary: '#52525B', // Zinc 600 - Technical secondary metadata
+          disabled: '#94A3B8',  // Slate 400 - Muted placeholder & disabled
         },
         border: {
-          DEFAULT: '#94A3B8', // Slate 400 - Visível sob luz solar
-          strong: '#475569',  // Slate 600 - Borda de destaque
+          DEFAULT: '#E2E8F0', // Slate 200 - 1px hairline border
+          strong: '#CBD5E1',  // Slate 300 - 1px emphasized border
         },
         brand: {
-          primary: '#1E40AF',         // Blue 800 - Ação principal (8.7:1)
-          'primary-pressed': '#1E3A8A', // Blue 900 - Pressionado (10.3:1)
-          light: '#DBEAFE',           // Blue 100 - Seleção ativa
+          primary: '#0F172A',           // Slate 900 - Executive primary CTA
+          'primary-pressed': '#1E293B', // Slate 800 - Pressed state
+          light: '#F1F5F9',             // Slate 100 - Active neutral selection
+          accent: '#2563EB',            // Cobalt 600 - Technical focus & active indicator
         },
         unit: {
           borracharia: {
-            DEFAULT: '#1D4ED8', // Blue 700
+            DEFAULT: '#2563EB', // Cobalt 600
             dark: '#1E3A8A',    // Blue 900
-            light: '#DBEAFE',   // Blue 100
+            light: '#EFF6FF',   // Blue 50
           },
           mecanica: {
-            DEFAULT: '#C2410C', // Orange 700
-            dark: '#7C2D12',    // Orange 900
-            light: '#FFEDD5',   // Orange 100
+            DEFAULT: '#D97706', // Amber 600
+            dark: '#78350F',    // Amber 900
+            light: '#FFFBEB',   // Amber 50
           },
         },
         whatsapp: {
@@ -42,28 +47,28 @@ const config: Config = {
         },
         status: {
           success: {
-            bg: '#DCFCE7',
-            border: '#15803D',
-            text: '#14532D',
+            bg: '#F0FDF4',
+            border: '#BBF7D0',
+            text: '#166534',
             solid: '#15803D',
           },
           warning: {
-            bg: '#FEF3C7',
-            border: '#B45309',
-            text: '#78350F',
-            solid: '#B45309',
+            bg: '#FFFBEB',
+            border: '#FDE68A',
+            text: '#92400E',
+            solid: '#D97706',
           },
           danger: {
-            bg: '#FEE2E2',
-            border: '#B91C1C',
-            text: '#7F1D1D',
-            solid: '#B91C1C',
+            bg: '#FEF2F2',
+            border: '#FECACA',
+            text: '#991B1B',
+            solid: '#DC2626',
           },
           info: {
-            bg: '#DBEAFE',
-            border: '#1D4ED8',
-            text: '#1E3A8A',
-            solid: '#1D4ED8',
+            bg: '#EFF6FF',
+            border: '#BFDBFE',
+            text: '#1E40AF',
+            solid: '#2563EB',
           },
         },
       },
@@ -90,23 +95,25 @@ const config: Config = {
         ],
       },
       fontSize: {
-        'xs-safe': ['1rem', { lineHeight: '1.375rem' }],     // 16px (mínimo absoluto)
-        base: ['1.125rem', { lineHeight: '1.625rem' }],      // 18px (padrão do sistema)
-        lg: ['1.25rem', { lineHeight: '1.75rem' }],          // 20px (botões e labels)
-        xl: ['1.375rem', { lineHeight: '1.875rem' }],        // 22px (títulos e valores)
-        '2xl': ['1.625rem', { lineHeight: '2.125rem' }],     // 26px (placas e totais)
-        '3xl': ['2rem', { lineHeight: '2.5rem' }],           // 32px (valores principais)
+        xs: ['0.75rem', { lineHeight: '1rem' }],             // 12px
+        'xs-safe': ['0.8125rem', { lineHeight: '1.125rem' }], // 13px (metadados e badges técnicos)
+        sm: ['0.875rem', { lineHeight: '1.25rem' }],         // 14px
+        base: ['0.875rem', { lineHeight: '1.375rem' }],      // 14px (corpo SaaS padrão)
+        lg: ['0.9375rem', { lineHeight: '1.375rem' }],       // 15px (botões e labels)
+        xl: ['1.0625rem', { lineHeight: '1.5rem' }],         // 17px (títulos de seção e KPIs)
+        '2xl': ['1.25rem', { lineHeight: '1.75rem' }],       // 20px (cabeçalhos e totais)
+        '3xl': ['1.5rem', { lineHeight: '2rem' }],           // 24px (métricas destaque)
       },
       spacing: {
-        touch: '3rem',      // 48px - área mínima de toque
-        'touch-lg': '3.5rem', // 56px - altura padrão de botão/input
+        touch: '3rem',        // 48px - área mínima de toque
+        'touch-lg': '3.25rem', // 52px - altura padrão de botão/input
       },
       minHeight: {
-        touch: '3rem',      // 48px
-        'touch-lg': '3.5rem', // 56px
+        touch: '3rem',        // 48px
+        'touch-lg': '3.25rem', // 52px
       },
       minWidth: {
-        touch: '3rem',      // 48px
+        touch: '3rem',        // 48px
       },
     },
   },

@@ -99,10 +99,10 @@ export const FiscalHistoryModal: React.FC<FiscalHistoryModalProps> = ({
         </button>
       </div>
 
-      <div className="rounded-xl border-2 border-border bg-surface-bg p-3.5 space-y-2 text-base">
+      <div className="rounded-xl border border-border bg-surface-bg p-3.5 space-y-2 text-base">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-semibold text-ink-secondary">Valor Total:</span>
-          <span className="text-xl font-black text-ink-primary">
+          <span className="text-xl font-bold text-ink-primary">
             {formatCurrencyBRL(document.total_amount)}
           </span>
         </div>
@@ -163,7 +163,7 @@ export const FiscalHistoryModal: React.FC<FiscalHistoryModalProps> = ({
                 <div
                   key={att.id}
                   data-testid="fiscal-history-attempt-item"
-                  className="rounded-xl border-2 border-border bg-surface-bg p-3 space-y-1.5"
+                  className="rounded-xl border border-border bg-surface-bg p-3 space-y-1.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-base font-bold text-ink-primary">

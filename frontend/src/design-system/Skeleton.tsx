@@ -42,13 +42,13 @@ export const SkeletonCard: React.FC<{ className?: string }> = ({ className = '' 
   return (
     <div
       aria-hidden="true"
-      className={`rounded-2xl border-2 border-slate-200 bg-surface-card p-5 space-y-4 ${className}`}
+      className={`rounded-lg border border-border bg-surface-card p-4 space-y-3 ${className}`}
     >
       <div className="flex items-center justify-between">
-        <Skeleton width="w-1/3" height="h-6" />
-        <Skeleton width="w-12" height="h-6" rounded="rounded-full" />
+        <Skeleton width="w-1/3" height="h-5" />
+        <Skeleton width="w-12" height="h-5" rounded="rounded-md" />
       </div>
-      <Skeleton width="w-1/2" height="h-9" />
+      <Skeleton width="w-1/2" height="h-7" />
       <SkeletonText lines={2} />
     </div>
   );

@@ -20,10 +20,10 @@ import { AppShell } from '../layout/AppShell';
 
 const VEHICLE_FILTER_OPTIONS: { code: 'ALL' | VehicleType; label: string }[] = [
   { code: 'ALL', label: 'Todos' },
-  { code: 'CAR', label: '🚗 Carro' },
-  { code: 'MOTORCYCLE', label: '🏍️ Moto' },
-  { code: 'TRUCK_BUS', label: '🚛 Cam./Ônibus' },
-  { code: 'TRACTOR_AGRI', label: '🚜 Trator' },
+  { code: 'CAR', label: 'Carro' },
+  { code: 'MOTORCYCLE', label: 'Moto' },
+  { code: 'TRUCK_BUS', label: 'Cam./Ônibus' },
+  { code: 'TRACTOR_AGRI', label: 'Trator' },
 ];
 
 export const ClientsAndVehiclesListPage: React.FC = () => {
@@ -120,26 +120,26 @@ export const ClientsAndVehiclesListPage: React.FC = () => {
             type="button"
             data-testid="tab-view-clients"
             onClick={() => handleSwitchTab('clients')}
-            className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold transition-colors ${
+            className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-colors ${
               activeTab === 'clients'
                 ? 'border-brand-primary bg-brand-primary text-white'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >
-            👥 Clientes ({clientsTotal}) {activeTab === 'clients' ? '✓' : ''}
+            Clientes ({clientsTotal}) {activeTab === 'clients' ? '✓' : ''}
           </button>
 
           <button
             type="button"
             data-testid="tab-view-vehicles"
             onClick={() => handleSwitchTab('vehicles')}
-            className={`min-h-[48px] rounded-xl border-2 px-3 py-2 text-base font-bold transition-colors ${
+            className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-colors ${
               activeTab === 'vehicles'
                 ? 'border-brand-primary bg-brand-primary text-white'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >
-            🚗 Placas / Veículos ({vehiclesTotal}) {activeTab === 'vehicles' ? '✓' : ''}
+            Placas / Veículos ({vehiclesTotal}) {activeTab === 'vehicles' ? '✓' : ''}
           </button>
         </div>
 
@@ -185,7 +185,7 @@ export const ClientsAndVehiclesListPage: React.FC = () => {
               <div data-testid="clients-empty-search">
                 <EmptyState
                   testId="clients-empty-state"
-                  icon="🔍"
+                  icon=""
                   title={`Não encontramos "${searchQuery.trim()}"`}
                   description="Confira se digitou certo ou cadastre este cliente agora mesmo."
                   action={
@@ -212,7 +212,7 @@ export const ClientsAndVehiclesListPage: React.FC = () => {
             ) : (
               <EmptyState
                 testId="clients-empty-state"
-                icon="👥"
+                icon=""
                 title="Nenhum cliente cadastrado ainda"
                 description="Toque no botão abaixo para cadastrar o primeiro cliente da oficina."
                 action={
@@ -260,12 +260,12 @@ export const ClientsAndVehiclesListPage: React.FC = () => {
                     )}
 
                     <p className="text-base font-medium text-ink-primary">
-                      📱 {formatPhoneBR(client.phone)}
+                      {formatPhoneBR(client.phone)}
                     </p>
 
                     <div className="flex flex-wrap gap-2 pt-1">
                       <span className="inline-flex items-center rounded-lg border border-border bg-surface-bg px-2.5 py-1 text-xs-safe font-semibold text-ink-primary">
-                        🚗 {client.vehicles_count}{' '}
+                        {client.vehicles_count}{' '}
                         {client.vehicles_count === 1 ? 'veículo' : 'veículos'}
                       </span>
 
@@ -296,7 +296,7 @@ export const ClientsAndVehiclesListPage: React.FC = () => {
                     type="button"
                     data-testid={`vehicle-filter-type-${opt.code}`}
                     onClick={() => setVehicleTypeFilter(opt.code)}
-                    className={`min-h-[48px] rounded-xl border-2 px-3 py-1.5 text-xs-safe font-bold transition-colors ${
+                    className={`min-h-[48px] rounded-xl border px-3 py-1.5 text-xs-safe font-bold transition-colors ${
                       vehicleTypeFilter === opt.code
                         ? 'border-brand-primary bg-brand-light text-brand-primary'
                         : 'border-border bg-surface-card text-ink-primary'
@@ -316,7 +316,7 @@ export const ClientsAndVehiclesListPage: React.FC = () => {
             ) : vehicles.length === 0 ? (
               <EmptyState
                 testId="clients-empty-state"
-                icon="🚗"
+                icon=""
                 title="Nenhum veículo encontrado"
                 description="Cadastre um veículo para vinculá-lo a um cliente."
                 action={
@@ -346,7 +346,7 @@ export const ClientsAndVehiclesListPage: React.FC = () => {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5">
-                          <span className="rounded-lg border-2 border-border-strong bg-surface-bg px-2.5 py-0.5 font-mono text-xl font-bold tracking-wider text-ink-primary">
+                          <span className="rounded-lg border border-border-strong bg-surface-bg px-2.5 py-0.5 font-mono text-xl font-bold tracking-wider text-ink-primary">
                             {veh.license_plate}
                           </span>
                           <span className="text-xs-safe font-bold text-ink-secondary">
@@ -373,7 +373,7 @@ export const ClientsAndVehiclesListPage: React.FC = () => {
                       )}
 
                       <p className="text-base font-semibold text-ink-primary pt-0.5">
-                        👤 Dono: {veh.client_name}
+                        Dono: {veh.client_name}
                       </p>
                     </div>
                   </Card>

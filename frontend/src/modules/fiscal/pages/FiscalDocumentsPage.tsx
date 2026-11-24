@@ -230,7 +230,7 @@ export const FiscalDocumentsPage: React.FC = () => {
         {/* Banner de Ambiente + Atalho Config (OWNER) */}
         <div
           data-testid="fiscal-env-banner"
-          className={`rounded-xl border-2 p-3.5 flex flex-wrap items-center justify-between gap-3 ${
+          className={`rounded-xl border p-3.5 flex flex-wrap items-center justify-between gap-3 ${
             unitEnv === 'PRODUCTION'
               ? 'border-status-info-border bg-status-info-bg text-status-info-text'
               : 'border-status-warning-border bg-status-warning-bg text-status-warning-text'
@@ -238,8 +238,8 @@ export const FiscalDocumentsPage: React.FC = () => {
         >
           <span className="text-base font-bold">
             {unitEnv === 'PRODUCTION'
-              ? '🏛️ Ambiente atual: Produção (Notas Fiscais oficiais)'
-              : '🧪 Ambiente atual: Homologação (Testes — notas sem valor fiscal)'}
+              ? 'Ambiente atual: Produção (Notas Fiscais oficiais)'
+              : 'Ambiente atual: Homologação (Testes — notas sem valor fiscal)'}
           </span>
 
           {isOwner && (
@@ -250,7 +250,7 @@ export const FiscalDocumentsPage: React.FC = () => {
               data-testid="fiscal-settings-shortcut"
               onClick={() => navigate('/configuracoes/fiscal')}
             >
-              ⚙️ Config. Fiscal
+              Config. Fiscal
             </Button>
           )}
         </div>
@@ -271,9 +271,9 @@ export const FiscalDocumentsPage: React.FC = () => {
             [
               { key: 'ALL', label: 'Todas' },
               { key: 'PROCESSING', label: '⏳ Processando' },
-              { key: 'AUTHORIZED', label: '✅ Autorizadas' },
-              { key: 'REJECTED', label: '❌ Rejeitadas' },
-              { key: 'CANCELED', label: '🚫 Canceladas' },
+              { key: 'AUTHORIZED', label: '✓ Autorizadas' },
+              { key: 'REJECTED', label: '× Rejeitadas' },
+              { key: 'CANCELED', label: '× Canceladas' },
             ] as { key: StatusFilter; label: string }[]
           ).map((st) => {
             const active = statusFilter === st.key;
@@ -284,7 +284,7 @@ export const FiscalDocumentsPage: React.FC = () => {
                 aria-pressed={active}
                 data-testid={`fiscal-filter-status-${st.key}`}
                 onClick={() => setStatusFilter(st.key)}
-                className={`min-h-[48px] rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                className={`min-h-[48px] rounded-xl border px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                   active
                     ? 'border-brand-primary bg-brand-light text-brand-primary'
                     : 'border-border-strong bg-surface-card text-ink-primary'
@@ -314,7 +314,7 @@ export const FiscalDocumentsPage: React.FC = () => {
                 aria-pressed={active}
                 data-testid={`fiscal-filter-type-${tp.key}`}
                 onClick={() => setTypeFilter(tp.key)}
-                className={`min-h-[48px] rounded-xl border-2 px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                className={`min-h-[48px] rounded-xl border px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                   active
                     ? 'border-brand-primary bg-brand-light text-brand-primary'
                     : 'border-border-strong bg-surface-card text-ink-primary'
@@ -347,11 +347,10 @@ export const FiscalDocumentsPage: React.FC = () => {
           ) : documents.length === 0 ? (
             <Card
               data-testid="fiscal-empty-state"
-              className="p-6 text-center space-y-3 border-2 border-dashed border-border"
+              className="p-6 text-center space-y-3 border border-dashed border-border"
             >
               <span className="text-4xl block" aria-hidden="true">
-                🏛️
-              </span>
+                </span>
               <h3 className="text-xl font-bold text-ink-primary">
                 Nenhuma nota fiscal emitida nesta unidade ainda
               </h3>
@@ -381,14 +380,14 @@ export const FiscalDocumentsPage: React.FC = () => {
                     key={doc.id}
                     data-testid="fiscal-invoice-card"
                     data-fiscal-id={doc.id}
-                    className="p-4 space-y-3 border-2 border-border-strong"
+                    className="p-4 space-y-3 border border-border-strong"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border pb-2.5">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
                           <span
                             data-testid="fiscal-card-type"
-                            className="text-lg font-black text-ink-primary"
+                            className="text-lg font-bold text-ink-primary"
                           >
                             {typeLabel}
                           </span>
@@ -406,7 +405,7 @@ export const FiscalDocumentsPage: React.FC = () => {
                             data-testid="fiscal-card-env"
                             className="mt-1 inline-block rounded-lg border border-status-warning-border bg-status-warning-bg px-2.5 py-0.5 text-xs-safe font-bold text-status-warning-text"
                           >
-                            🧪 Homologação
+                            Homologação
                           </span>
                         )}
                       </div>
@@ -416,19 +415,19 @@ export const FiscalDocumentsPage: React.FC = () => {
 
                     <div className="space-y-1 text-base">
                       <p className="font-bold text-ink-primary">
-                        👤 {doc.client_name || 'Consumidor Final'}
+                        {doc.client_name || 'Consumidor Final'}
                       </p>
                       <p className="text-xs-safe font-medium text-ink-secondary">
-                        🛠️ OS #{String(doc.work_order_number || 0).padStart(4, '0')}
+                        OS #{String(doc.work_order_number || 0).padStart(4, '0')}
                         {doc.vehicle_plate ? ` • Placa: ${doc.vehicle_plate}` : ''}
                       </p>
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                         <span className="text-xs-safe font-medium text-ink-secondary">
-                          📅 {formatDateTimeBR(doc.created_at)}
+                          {formatDateTimeBR(doc.created_at)}
                         </span>
                         <span
                           data-testid="fiscal-card-amount"
-                          className="text-xl font-black text-ink-primary"
+                          className="text-xl font-bold text-ink-primary"
                         >
                           {formatCurrencyBRL(doc.total_amount)}
                         </span>
@@ -439,7 +438,7 @@ export const FiscalDocumentsPage: React.FC = () => {
                       <div
                         role="alert"
                         data-testid="fiscal-card-error"
-                        className="rounded-xl border-2 border-status-danger-border bg-status-danger-bg p-3 text-base font-semibold text-status-danger-text"
+                        className="rounded-xl border border-status-danger-border bg-status-danger-bg p-3 text-base font-semibold text-status-danger-text"
                       >
                         {doc.last_error_message}
                       </div>
@@ -468,7 +467,7 @@ export const FiscalDocumentsPage: React.FC = () => {
                           data-testid="fiscal-download-pdf-button"
                           onClick={() => void handleDownload(doc.id, 'pdf')}
                         >
-                          📄 Baixar PDF
+                          Baixar PDF
                         </Button>
                       )}
 
@@ -482,7 +481,7 @@ export const FiscalDocumentsPage: React.FC = () => {
                             data-testid="fiscal-download-xml-button"
                             onClick={() => void handleDownload(doc.id, 'xml')}
                           >
-                            📋 Baixar XML
+                            Baixar XML
                           </Button>
                         )}
 
@@ -496,7 +495,7 @@ export const FiscalDocumentsPage: React.FC = () => {
                           data-testid="fiscal-refresh-status-button"
                           onClick={() => void handleRefreshStatus(doc.id)}
                         >
-                          🔄 Atualizar Status
+                          Atualizar Status
                         </Button>
                       )}
 
@@ -510,7 +509,7 @@ export const FiscalDocumentsPage: React.FC = () => {
                           data-testid="fiscal-retry-button"
                           onClick={() => void handleRetry(doc)}
                         >
-                          🔄 Reenviar Nota
+                          Reenviar Nota
                         </Button>
                       )}
 
@@ -526,7 +525,7 @@ export const FiscalDocumentsPage: React.FC = () => {
                             setDocToCancel(doc);
                           }}
                         >
-                          🚫 Cancelar Nota
+                          × Cancelar Nota
                         </Button>
                       )}
 
@@ -537,7 +536,7 @@ export const FiscalDocumentsPage: React.FC = () => {
                         data-testid="fiscal-history-button"
                         onClick={() => void openHistoryModal(doc.id, doc)}
                       >
-                        📜 Histórico
+                        Histórico
                       </Button>
                     </div>
                   </Card>

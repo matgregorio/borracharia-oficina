@@ -1,5 +1,6 @@
 import React, { useId, useState } from 'react';
 import { normalizeLicensePlate } from '../utils/format';
+import { SystemIcon } from './Icons';
 
 export interface TextFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label: string;
@@ -41,11 +42,11 @@ export const TextField: React.FC<TextFieldProps> = ({
     <div className="w-full space-y-1.5">
       <label
         htmlFor={inputId}
-        className="block text-lg font-semibold text-ink-primary"
+        className="block text-sm font-medium text-ink-primary tracking-tight"
       >
         {label}{' '}
         {optionalLabel && (
-          <span className="text-xs-safe font-medium text-ink-secondary">
+          <span className="text-xs font-normal text-ink-secondary">
             ({optionalLabel})
           </span>
         )}
@@ -53,7 +54,7 @@ export const TextField: React.FC<TextFieldProps> = ({
 
       <div className="relative flex items-center">
         {leftAddon && (
-          <div className="pointer-events-none absolute left-3.5 flex items-center text-lg font-bold text-ink-secondary">
+          <div className="pointer-events-none absolute left-3 flex items-center text-sm font-mono font-semibold text-ink-secondary">
             {leftAddon}
           </div>
         )}
@@ -62,12 +63,12 @@ export const TextField: React.FC<TextFieldProps> = ({
           disabled={disabled}
           aria-invalid={hasError}
           aria-describedby={hasError ? `${inputId}-error` : helperText ? `${inputId}-helper` : undefined}
-          className={`min-h-[56px] w-full rounded-xl px-4 py-3 text-lg font-medium text-ink-primary placeholder:text-ink-disabled focus:outline-none focus:ring-4 ${
-            leftAddon ? 'pl-12' : ''
+          className={`min-h-[48px] w-full rounded-lg px-3.5 py-2.5 text-[16px] sm:text-sm font-normal text-ink-primary shadow-[0_1px_2px_rgba(9,9,11,0.03)] placeholder:text-ink-disabled transition-colors focus:outline-none focus:ring-2 ${
+            leftAddon ? 'pl-10' : ''
           } ${rightAddon ? 'pr-24' : ''} ${
             hasError
-              ? 'border-2 border-status-danger-border bg-red-50 focus:border-status-danger-border focus:ring-red-200'
-              : 'border-2 border-border bg-surface-card focus:border-brand-primary focus:ring-blue-200'
+              ? 'border border-status-danger-solid bg-status-danger-bg/50 focus:border-status-danger-solid focus:ring-red-500/20'
+              : 'border border-border-strong bg-surface-card hover:border-zinc-400 focus:border-brand-primary focus:ring-brand-primary/15'
           } ${
             disabled ? 'cursor-not-allowed bg-surface-muted text-ink-secondary' : ''
           } ${className}`}
@@ -75,12 +76,12 @@ export const TextField: React.FC<TextFieldProps> = ({
           onFocus={handleFocus}
         />
         {rightAddon && (
-          <div className="absolute right-2 flex items-center">{rightAddon}</div>
+          <div className="absolute right-1.5 flex items-center">{rightAddon}</div>
         )}
       </div>
 
       {helperText && !hasError && (
-        <p id={`${inputId}-helper`} className="text-xs-safe font-medium text-ink-secondary">{helperText}</p>
+        <p id={`${inputId}-helper`} className="text-xs text-ink-secondary">{helperText}</p>
       )}
 
       {hasError && (
@@ -88,9 +89,9 @@ export const TextField: React.FC<TextFieldProps> = ({
           role="alert"
           id={`${inputId}-error`}
           data-testid={errorTestId}
-          className="flex items-center gap-1.5 text-xs-safe font-semibold text-status-danger-text"
+          className="flex items-center gap-1.5 text-xs font-medium text-status-danger-text"
         >
-          <span aria-hidden="true">[!]</span>
+          <SystemIcon name="alert-triangle" className="h-3.5 w-3.5 shrink-0" />
           <span>{error}</span>
         </p>
       )}
@@ -117,7 +118,7 @@ export const PasswordInput: React.FC<PasswordInputProps> = ({
           type="button"
           data-testid={toggleTestId}
           onClick={() => setVisible((v) => !v)}
-          className="min-h-[48px] min-w-[48px] rounded-lg px-3 text-xs-safe font-bold text-brand-primary hover:bg-brand-light focus:outline-none focus:ring-2 focus:ring-brand-primary"
+          className="min-h-[40px] min-w-[48px] rounded-md px-2.5 text-xs font-semibold text-ink-secondary hover:bg-surface-muted hover:text-ink-primary focus:outline-none focus:ring-2 focus:ring-brand-accent"
         >
           {visible ? 'Ocultar' : 'Mostrar'}
         </button>
@@ -161,16 +162,16 @@ export const SearchInput: React.FC<SearchInputProps> = ({
   return (
     <div className="w-full space-y-1.5" role="search">
       {label && (
-        <label htmlFor={inputId} className="block text-lg font-semibold text-ink-primary">
+        <label htmlFor={inputId} className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary">
           {label}
         </label>
       )}
       <div className="relative flex items-center">
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute left-3.5 text-xl"
+          className="pointer-events-none absolute left-3.5 text-ink-secondary"
         >
-          🔍
+          <SystemIcon name="search" className="h-4 w-4" />
         </span>
         <input
           id={inputId}
@@ -180,7 +181,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           aria-label={label || 'Buscar'}
-          className="min-h-[56px] w-full rounded-xl border-2 border-border-strong bg-surface-card py-3 pl-11 pr-24 text-lg font-medium text-ink-primary placeholder:text-ink-disabled focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+          className="min-h-[48px] w-full rounded-lg border border-border-strong bg-surface-card py-2.5 pl-10 pr-20 text-[16px] sm:text-sm font-normal text-ink-primary shadow-[0_1px_2px_rgba(9,9,11,0.03)] placeholder:text-ink-disabled hover:border-zinc-400 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
           {...rest}
           onFocus={handleFocus}
         />
@@ -193,7 +194,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
               onClear?.();
             }}
             aria-label="Limpar busca"
-            className="absolute right-2 min-h-[48px] min-w-[48px] rounded-lg px-2.5 text-xs-safe font-bold text-ink-secondary hover:bg-surface-muted focus:outline-none focus:ring-2 focus:ring-brand-primary"
+            className="absolute right-1.5 min-h-[40px] min-w-[48px] rounded-md px-2.5 text-xs font-semibold text-ink-secondary hover:bg-surface-muted hover:text-ink-primary focus:outline-none focus:ring-2 focus:ring-brand-accent"
           >
             Limpar
           </button>
@@ -218,7 +219,7 @@ export const PlateInput: React.FC<PlateInputProps> = ({ value, onChange, classNa
       autoCorrect="off"
       spellCheck={false}
       maxLength={10}
-      className={`font-mono text-2xl font-bold uppercase tracking-wider ${className}`}
+      className={`font-mono text-lg font-bold uppercase tracking-widest ${className}`}
     />
   );
 };
@@ -243,20 +244,21 @@ export const MoneyInput: React.FC<MoneyInputProps> = ({
         onChange={(e) => onChange(e.target.value)}
         inputMode="decimal"
         leftAddon="R$"
+        className="font-mono tabular-nums"
       />
       {quickChips && quickChips.length > 0 && (
         <div className="space-y-1">
-          <span className="block text-xs-safe font-medium text-ink-secondary">
-            Toque rápido:
+          <span className="block text-xs font-medium text-ink-secondary">
+            Valores rápidos:
           </span>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {quickChips.map((chip) => (
               <button
                 key={chip.value}
                 type="button"
                 data-testid={chip.testId}
                 onClick={() => onChange(chip.value)}
-                className="min-h-[48px] rounded-xl border-2 border-border-strong bg-surface-card px-3.5 py-2 text-base font-semibold text-ink-primary active:bg-brand-light active:border-brand-primary"
+                className="min-h-[40px] rounded-md border border-border-strong bg-surface-card px-3 py-1.5 font-mono text-xs font-semibold text-ink-primary hover:bg-surface-muted active:bg-surface-muted active:border-brand-primary"
               >
                 {chip.label}
               </button>

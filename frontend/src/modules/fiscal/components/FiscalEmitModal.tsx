@@ -120,7 +120,7 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
         if (active.status === 'PROCESSING' || active.status === 'PENDING') {
           return { ok: false, reason: '⏳ Em processamento' };
         }
-        return { ok: false, reason: '❌ Já registrada (reenvie em Notas Fiscais)' };
+        return { ok: false, reason: '× Já registrada (reenvie em Notas Fiscais)' };
       }
 
       if (docType === 'NFSE') {
@@ -348,7 +348,7 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
       <div className="flex items-start justify-between gap-2 border-b border-border pb-3">
         <div>
           <h2 id="fiscal-emit-modal-title" className="text-xl font-bold text-ink-primary">
-            🏛️ Emitir Nota — OS #{String(workOrder.number).padStart(4, '0')}
+            Emitir Nota — OS #{String(workOrder.number).padStart(4, '0')}
           </h2>
           <p className="text-xs-safe font-medium text-ink-secondary">
             {workOrder.client_name} • Placa {workOrder.vehicle_plate}
@@ -367,15 +367,15 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
 
       {/* Faixa de Ambiente */}
       <div
-        className={`rounded-xl border-2 p-3 text-base font-bold ${
+        className={`rounded-xl border p-3 text-base font-bold ${
           environment === 'PRODUCTION'
             ? 'border-status-info-border bg-status-info-bg text-status-info-text'
             : 'border-status-warning-border bg-status-warning-bg text-status-warning-text'
         }`}
       >
         {environment === 'PRODUCTION'
-          ? '🏛️ Modo Produção — esta nota será enviada oficialmente.'
-          : '🧪 Modo Testes (Homologação) — esta nota não tem valor fiscal real.'}
+          ? 'Modo Produção — esta nota será enviada oficialmente.'
+          : 'Modo Testes (Homologação) — esta nota não tem valor fiscal real.'}
       </div>
 
       {/* Pós-emissão */}
@@ -384,7 +384,7 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
           {emittedDoc.status === 'AUTHORIZED' && (
             <div
               data-testid="fiscal-emit-result-banner"
-              className="rounded-xl border-2 border-status-success-border bg-status-success-bg p-4 space-y-3 text-status-success-text"
+              className="rounded-xl border border-status-success-border bg-status-success-bg p-4 space-y-3 text-status-success-text"
             >
               <p className="text-lg font-extrabold">
                 ✓ Nota Fiscal {DOC_TYPE_LABELS[emittedDoc.doc_type]?.short} #
@@ -398,7 +398,7 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
                     data-testid="fiscal-emit-result-pdf-button"
                     onClick={() => void handleDownload('pdf')}
                   >
-                    📄 Baixar PDF
+                    Baixar PDF
                   </Button>
                   <Button
                     type="button"
@@ -407,7 +407,7 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
                     data-testid="fiscal-emit-result-xml-button"
                     onClick={() => void handleDownload('xml')}
                   >
-                    📋 Baixar XML
+                    Baixar XML
                   </Button>
                 </div>
                 <Button
@@ -429,7 +429,7 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
             {(emittedDoc.status === 'PROCESSING' || emittedDoc.status === 'PENDING') && (
               <div
                 data-testid="fiscal-emit-processing-banner"
-                className="rounded-xl border-2 border-status-info-border bg-status-info-bg p-4 space-y-3 text-status-info-text"
+                className="rounded-xl border border-status-info-border bg-status-info-bg p-4 space-y-3 text-status-info-text"
               >
                 <p className="text-base font-bold">
                   ⏳ Nota enviada e sendo processada em segundo plano pela Prefeitura/SEFAZ. Você
@@ -445,7 +445,7 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
                   data-testid="fiscal-emit-refresh-status-button"
                   onClick={() => void handleRefreshInModal()}
                 >
-                  🔄 Atualizar Status Agora
+                  Atualizar Status Agora
                 </Button>
               </div>
             )}
@@ -454,7 +454,7 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
               <div data-testid="fiscal-emit-error-banner">
                 <AlertBanner
                   variant="danger"
-                  message={`❌ ${
+                  message={`× ${
                     emittedDoc.last_error_message ||
                     'Nota rejeitada pelo provedor.'
                   } A OS, o estoque e o caixa NÃO foram alterados. Você pode corrigir o dado e reenviar na tela de Notas Fiscais.`}
@@ -487,13 +487,13 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
             {/* Separação clara de Serviços vs Produtos */}
             <div
               data-testid="fiscal-emit-services-group"
-              className="rounded-xl border-2 border-border bg-surface-bg p-3 space-y-2"
+              className="rounded-xl border border-border bg-surface-bg p-3 space-y-2"
             >
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-base font-bold text-ink-primary">
-                  🛠️ Serviços / Mão de Obra (NFS-e)
+                  Serviços / Mão de Obra (NFS-e)
                 </h3>
-                <span className="text-base font-black text-ink-primary">
+                <span className="text-base font-bold text-ink-primary">
                   {formatCurrencyBRL(workOrder.subtotal_services)}
                 </span>
               </div>
@@ -520,13 +520,13 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
 
             <div
               data-testid="fiscal-emit-products-group"
-              className="rounded-xl border-2 border-border bg-surface-bg p-3 space-y-2"
+              className="rounded-xl border border-border bg-surface-bg p-3 space-y-2"
             >
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-base font-bold text-ink-primary">
-                  📦 Produtos / Peças / Pneus (NFC-e / NF-e)
+                  Produtos / Peças / Pneus (NFC-e / NF-e)
                 </h3>
-                <span className="text-base font-black text-ink-primary">
+                <span className="text-base font-bold text-ink-primary">
                   {formatCurrencyBRL(workOrder.subtotal_products)}
                 </span>
               </div>
@@ -569,7 +569,7 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
                       disabled={!avail.ok || isSubmitting}
                       data-testid={`fiscal-emit-type-${docType}`}
                       onClick={() => handleSelectType(docType)}
-                      className={`min-h-[64px] w-full rounded-xl border-2 p-3 text-left transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                      className={`min-h-[64px] w-full rounded-xl border p-3 text-left transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
                         !avail.ok
                           ? 'cursor-not-allowed border-border bg-surface-muted text-ink-disabled'
                           : isSelected
@@ -619,14 +619,14 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
                 fullWidth
                 onClick={() => setShowRecipientFields(true)}
               >
-                👤 Informar/corrigir CPF ou CNPJ na nota (opcional)
+                Informar/corrigir CPF ou CNPJ na nota (opcional)
               </Button>
             )}
 
             {selectedType && (selectedType === 'NFE' || showRecipientFields) && (
               <div
                 data-testid="fiscal-emit-recipient-section"
-                className="rounded-xl border-2 border-border-strong bg-surface-bg p-3.5 space-y-3"
+                className="rounded-xl border border-border-strong bg-surface-bg p-3.5 space-y-3"
               >
                 <h3 className="text-lg font-bold text-ink-primary">
                   Dados do Destinatário na Nota
@@ -657,7 +657,7 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
                         onChange={(e) =>
                           setRecIeIndicator(e.target.value as FiscalIeIndicator)
                         }
-                        className="min-h-[56px] w-full rounded-xl border-2 border-border bg-surface-card px-4 py-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                        className="min-h-[56px] w-full rounded-xl border border-border bg-surface-card px-4 py-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
                       >
                         <option value="9">Não contribuinte (Pessoa Física / padrão)</option>
                         <option value="1">Contribuinte ICMS</option>

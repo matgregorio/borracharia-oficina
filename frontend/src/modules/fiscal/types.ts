@@ -238,19 +238,19 @@ export const DOC_TYPE_LABELS: Record<
     short: 'NFS-e',
     title: 'NFS-e — Nota de Serviços',
     subtitle: 'Serviços / Mão de obra',
-    icon: '🛠️',
+    icon: '',
   },
   NFCE: {
     short: 'NFC-e',
     title: 'NFC-e — Cupom ao Consumidor',
     subtitle: 'Cupom de peças/pneus no balcão',
-    icon: '🧾',
+    icon: '',
   },
   NFE: {
     short: 'NF-e',
     title: 'NF-e — Nota de Produto Completa',
     subtitle: 'Peças/pneus com CPF/CNPJ e endereço',
-    icon: '📦',
+    icon: '',
   },
 };
 
