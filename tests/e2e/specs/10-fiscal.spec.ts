@@ -362,6 +362,10 @@ test.describe('Fase 6 — Módulo Nota Fiscal (fiscal) — Config, Emissão Manu
         }
       }
       await setModuleEnabledViaAPI(request, ownerAuth.access_token, unit.id, 'fiscal', false);
+      await request.put(`${getApiBaseUrl()}/units/${unit.id}/fiscal/config`, {
+        headers: { Authorization: `Bearer ${ownerAuth.access_token}`, 'X-Unit-Id': unit.id },
+        data: { cnpj: null, legal_name: null },
+      });
     }
   });
 

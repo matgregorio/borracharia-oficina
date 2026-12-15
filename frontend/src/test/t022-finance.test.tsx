@@ -142,6 +142,15 @@ const mockCashRegisterOpen: CashRegisterResponse = {
   ],
 };
 
+const offsetDateIso = (days: number): string => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}T00:00:00Z`;
+};
+
 const mockReceivables: ReceivableResponse[] = [
   {
     id: 'rec-1',
@@ -151,7 +160,7 @@ const mockReceivables: ReceivableResponse[] = [
     original_amount: 380.0,
     current_balance: 240.0,
     status: 'PARTIALLY_PAID',
-    due_date: '2026-11-10T00:00:00Z', // Vencido
+    due_date: offsetDateIso(-7), // Vencido
     description: 'Serviço de alinhamento e 2 pneus',
     work_order_id: 'wo-42',
     created_at: '2026-11-01T10:00:00Z',
@@ -164,7 +173,7 @@ const mockReceivables: ReceivableResponse[] = [
     original_amount: 150.0,
     current_balance: 150.0,
     status: 'PENDING',
-    due_date: '2026-11-30T00:00:00Z', // A vencer
+    due_date: offsetDateIso(15), // A vencer
     description: 'Conserto de estepe e válvula',
     created_at: '2026-11-15T14:00:00Z',
   },

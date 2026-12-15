@@ -32,7 +32,7 @@ services:
     ports:
       - "127.0.0.1:${TEST_DB_PORT:-5433}:5432"
     tmpfs:
-      - /var/lib/postgresql/data:rw,noexec,nosuid,size=256m
+      - /var/lib/postgresql/data:rw,noexec,nosuid,size=256m,uid=70,gid=70,mode=0700
     networks:
       - test_net
     healthcheck:
@@ -86,7 +86,7 @@ services:
     ports:
       - "127.0.0.1:${TEST_BACKEND_PORT:-8001}:8000"
     tmpfs:
-      - /app/storage:rw,noexec,nosuid,size=64m
+      - /app/storage:rw,noexec,nosuid,size=64m,uid=10001,gid=10001,mode=0755
     networks:
       - test_net
     healthcheck:

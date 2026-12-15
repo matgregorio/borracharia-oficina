@@ -89,7 +89,7 @@ describe('T-040 — Design System, Dataviz, 3D, Resiliência e Utilitários', ()
 
     it('fecha com tecla Escape e clique no backdrop quando preventBackdropClose é false', () => {
       const onClose = vi.fn();
-      const { container } = render(
+      render(
         <BottomSheetModal isOpen={true} onClose={onClose} title="Modal Interativo">
           <p>Corpo</p>
         </BottomSheetModal>
@@ -98,7 +98,7 @@ describe('T-040 — Design System, Dataviz, 3D, Resiliência e Utilitários', ()
       fireEvent.keyDown(window, { key: 'Escape' });
       expect(onClose).toHaveBeenCalledTimes(1);
 
-      const backdrop = container.querySelector('[aria-hidden="true"]');
+      const backdrop = document.body.querySelector('[aria-hidden="true"]');
       expect(backdrop).not.toBeNull();
       fireEvent.click(backdrop!);
       expect(onClose).toHaveBeenCalledTimes(2);
@@ -106,7 +106,7 @@ describe('T-040 — Design System, Dataviz, 3D, Resiliência e Utilitários', ()
 
     it('impede fechamento por Escape e backdrop quando preventBackdropClose={true}', () => {
       const onClose = vi.fn();
-      const { container } = render(
+      render(
         <BottomSheetModal
           isOpen={true}
           onClose={onClose}
@@ -118,7 +118,7 @@ describe('T-040 — Design System, Dataviz, 3D, Resiliência e Utilitários', ()
       );
 
       fireEvent.keyDown(window, { key: 'Escape' });
-      const backdrop = container.querySelector('[aria-hidden="true"]');
+      const backdrop = document.body.querySelector('[aria-hidden="true"]');
       expect(backdrop).not.toBeNull();
       fireEvent.click(backdrop!);
 

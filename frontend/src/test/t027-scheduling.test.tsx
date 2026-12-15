@@ -122,7 +122,8 @@ const mockVehicles: VehicleResponse[] = [
   },
 ];
 
-const todayStr = new Date().toISOString().split('T')[0];
+const nowLocal = new Date();
+const todayStr = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, '0')}-${String(nowLocal.getDate()).padStart(2, '0')}`;
 
 const mockSchedules: ScheduleResponse[] = [
   {
@@ -441,6 +442,25 @@ describe('T-027 — Frontend do Módulo de Agendamentos e PWA Final — Fase 5',
         screen.getByText(/O veículo selecionado não pertence ao cliente informado/i)
       ).toBeInTheDocument();
     });
+  });
+
+  it('preenche automaticamente o cliente proprietário quando o veículo é selecionado primeiro', async () => {
+    setupBaseFetch();
+
+    render(
+      <MemoryRouter initialEntries={['/agendamentos/novo']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <App />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('option', { name: /Uno Mille/i })).toBeInTheDocument();
+    });
+
+    await userEvent.selectOptions(screen.getByTestId('schedule-vehicle-select'), 'veh-2');
+
+    expect(screen.getByTestId('schedule-client-select')).toHaveValue('client-2');
+    expect(screen.queryByTestId('schedule-mismatch-alert')).not.toBeInTheDocument();
   });
 
   /* -------------------------------------------------------------------------

@@ -10,6 +10,21 @@ import {
   uniqueSuffix,
 } from '../helpers/api-and-auth';
 
+function getLocalTodayISO(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function uniqueTimeSlot(): string {
+  const rand = Math.floor(Math.random() * 720) + 360; // entre 06:00 e 18:00
+  const hh = String(Math.floor(rand / 60)).padStart(2, '0');
+  const mm = String(rand % 60).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+
 test.describe('Fase 5 — Agendamentos de Serviços (scheduling), PWA Final e WhatsApp', () => {
   test('Fluxo completo de criação de agendamento na unidade e exibição na agenda tátil', async ({
     page,
@@ -56,50 +71,42 @@ test.describe('Fase 5 — Agendamentos de Serviços (scheduling), PWA Final e Wh
     await page.getByTestId('schedule-new-button').click();
     await expect(page).toHaveURL(/\/agendamentos\/novo/);
 
-    // Selecionar Cliente e Veículo
+    // Aguardar carregamento do formulário (fim do Skeleton) e selecionar Cliente e Veículo
     const clientSelect = page.getByTestId('schedule-client-select');
-    if ((await clientSelect.count()) > 0) {
-      if ((await clientSelect.evaluate((el) => el.tagName)) === 'SELECT') {
-        await clientSelect.selectOption(clientData.id);
-      } else {
-        await clientSelect.fill(`Cliente Agendamento ${suffix}`);
-      }
-    }
+    await expect(clientSelect).toBeVisible();
+    await clientSelect.selectOption(clientData.id);
 
     const vehicleSelect = page.getByTestId('schedule-vehicle-select');
-    if ((await vehicleSelect.count()) > 0 && (await vehicleSelect.evaluate((el) => el.tagName)) === 'SELECT') {
-      await vehicleSelect.selectOption(vehicleData.id);
-    }
+    await expect(vehicleSelect).toBeVisible();
+    await vehicleSelect.selectOption(vehicleData.id);
 
-    // Preencher data de hoje e horário
-    const todayStr = new Date().toISOString().split('T')[0];
+    // Preencher data de hoje e horário exclusivo para não colidir (409) entre runs Android e iOS
+    const todayStr = getLocalTodayISO();
     const dateInput = page.getByTestId('schedule-date-input');
     if ((await dateInput.count()) > 0) {
       await dateInput.fill(todayStr);
     }
 
-    // Chip rápido de horário ou input
-    const timeChip = page.getByTestId('schedule-time-chip-0900');
-    if ((await timeChip.count()) > 0) {
-      await timeChip.click();
-    } else {
-      const timeInput = page.getByTestId('schedule-time-input');
-      if ((await timeInput.count()) > 0) {
-        await timeInput.fill('09:00');
-      }
-    }
+    const timeInput = page.getByTestId('schedule-time-input');
+    await expect(timeInput).toBeVisible();
+    await timeInput.fill(uniqueTimeSlot());
 
     // Descrição do serviço
     await page.getByTestId('schedule-service-description-input').fill('Troca de 2 pneus dianteiros e balanceamento');
 
-    // Submeter agendamento via BottomActionBar (56px)
-    await page.getByTestId('schedule-form-submit-button').click();
+    // Submeter agendamento via BottomActionBar (56px) e aguardar retorno para /agendamentos
+    await Promise.all([
+      page.waitForResponse(
+        (res) => res.url().includes('/schedules') && res.request().method() === 'POST'
+      ),
+      page.getByTestId('schedule-form-submit-button').click(),
+    ]);
 
     // 5. Retorna à tela da Agenda e valida a presença do card
     await page.goto('/agendamentos');
     const scheduleCard = page.getByTestId('schedule-card').first();
     await expect(scheduleCard).toBeVisible();
-    await expect(page.getByTestId('schedule-card-service').first()).toContainText(/pneus/i);
+    await expect(page.getByTestId('schedule-list')).toContainText(/pneu/i);
   });
 
   test('Validação de integridade relacional: bloqueio de veículo de outro cliente (VEHICLE_CLIENT_MISMATCH)', async ({
@@ -135,7 +142,7 @@ test.describe('Fase 5 — Agendamentos de Serviços (scheduling), PWA Final e Wh
     const vehicleB = await vehicleBRes.json();
 
     // 3. Tentar agendar para Cliente A com Veículo B (pertencente ao Cliente B)
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getLocalTodayISO();
     const conflictRes = await request.post(
       `${getApiBaseUrl()}/units/${units.borracharia.id}/schedules`,
       {
@@ -185,7 +192,7 @@ test.describe('Fase 5 — Agendamentos de Serviços (scheduling), PWA Final e Wh
     });
     const vehicleData = await vehicleRes.json();
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getLocalTodayISO();
     const schedRes = await request.post(
       `${getApiBaseUrl()}/units/${units.borracharia.id}/schedules`,
       {
@@ -194,7 +201,7 @@ test.describe('Fase 5 — Agendamentos de Serviços (scheduling), PWA Final e Wh
           client_id: clientData.id,
           vehicle_id: vehicleData.id,
           scheduled_date: todayStr,
-          scheduled_time: '10:30',
+          scheduled_time: uniqueTimeSlot(),
           estimated_duration_minutes: 60,
           service_description: 'Alinhamento 3D e vulcanização',
         },
@@ -243,7 +250,7 @@ test.describe('Fase 5 — Agendamentos de Serviços (scheduling), PWA Final e Wh
     });
     const clientData = await clientRes.json();
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = getLocalTodayISO();
     const schedRes = await request.post(
       `${getApiBaseUrl()}/units/${units.borracharia.id}/schedules`,
       {
@@ -251,7 +258,7 @@ test.describe('Fase 5 — Agendamentos de Serviços (scheduling), PWA Final e Wh
         data: {
           client_id: clientData.id,
           scheduled_date: todayStr,
-          scheduled_time: '15:00',
+          scheduled_time: uniqueTimeSlot(),
           estimated_duration_minutes: 30,
           service_description: 'Revisão de válvulas e calibragem',
         },

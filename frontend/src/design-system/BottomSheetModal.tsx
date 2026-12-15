@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 
 export interface BottomSheetModalProps {
   isOpen: boolean;
@@ -46,7 +47,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
 
   if (!isOpen) return null;
 
-  return (
+  const modalNode = (
     <div
       role="dialog"
       aria-modal="true"
@@ -88,4 +89,10 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
       </div>
     </div>
   );
+
+  if (typeof document !== 'undefined' && document.body) {
+    return createPortal(modalNode, document.body);
+  }
+
+  return modalNode;
 };
