@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { formatCurrencyBRL } from '../../../utils/format';
 
 export interface ChartDataPoint {
@@ -15,20 +15,25 @@ export interface InteractiveProfitChartProps {
   className?: string;
 }
 
+type HighlightSeries = 'all' | 'revenue' | 'profit';
+
 const CHART_WIDTH = 360;
 const CHART_HEIGHT = 180;
-const CHART_PADDING = { top: 20, right: 16, bottom: 30, left: 16 } as const;
+const CHART_PADDING = { top: 20, right: 20, bottom: 30, left: 20 } as const;
 const CHART_INNER_WIDTH = CHART_WIDTH - CHART_PADDING.left - CHART_PADDING.right;
 const CHART_INNER_HEIGHT = CHART_HEIGHT - CHART_PADDING.top - CHART_PADDING.bottom;
 
 export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
   data,
-  title = 'Evolução Financeira (Receitas vs Lucro)',
+  title = 'Evolução Financeira (Receitas vs. Lucro)',
   badge,
   className = '',
 }) => {
+  const gradientId = useId().replace(/:/g, '');
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [highlightSeries, setHighlightSeries] = useState<HighlightSeries>('all');
   const svgRef = useRef<SVGSVGElement>(null);
+  const touchOriginRef = useRef<{ x: number; y: number } | null>(null);
 
   const sanitizedData = useMemo(
     () =>
@@ -40,6 +45,19 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
       })),
     [data]
   );
+
+  // Chave determinística para reexecutar stroke draw-in e resetar scrubber ao trocar período ou unidade
+  const dataSignature = useMemo(
+    () =>
+      `${sanitizedData.length}#${sanitizedData
+        .map((d) => `${d.label}:${d.revenue}:${d.expense}:${d.profit}`)
+        .join('|')}`,
+    [sanitizedData]
+  );
+
+  useEffect(() => {
+    setActiveIndex(null);
+  }, [dataSignature]);
 
   const { minVal, valueRange, zeroY } = useMemo(() => {
     if (!sanitizedData.length) {
@@ -73,8 +91,10 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
     if (!sanitizedData.length) return [];
     return sanitizedData.map((d, i) => {
       const x =
-        CHART_PADDING.left +
-        (i / Math.max(sanitizedData.length - 1, 1)) * CHART_INNER_WIDTH;
+        sanitizedData.length === 1
+          ? CHART_PADDING.left + CHART_INNER_WIDTH / 2
+          : CHART_PADDING.left +
+            (i / Math.max(sanitizedData.length - 1, 1)) * CHART_INNER_WIDTH;
       const yRevenue =
         CHART_PADDING.top +
         CHART_INNER_HEIGHT -
@@ -119,7 +139,6 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
     const relativeX = clientX - rect.left;
     const normalizedX = (relativeX / rect.width) * CHART_WIDTH;
 
-    // Achar o ponto mais próximo
     let closestIdx = 0;
     let minDist = Infinity;
     points.forEach((p, idx) => {
@@ -133,13 +152,63 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
     setActiveIndex(closestIdx);
   };
 
-  const handleTouchMove = (e: React.TouchEvent) => {
+  const handleTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length > 0) {
-      handlePointer(e.touches[0].clientX);
+      const touch = e.touches[0];
+      touchOriginRef.current = { x: touch.clientX, y: touch.clientY };
+      handlePointer(touch.clientX);
     }
   };
 
-  const activePoint = activeIndex !== null ? points[activeIndex] : points[points.length - 1];
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (e.touches.length === 0) return;
+    const touch = e.touches[0];
+    if (touchOriginRef.current) {
+      const dx = Math.abs(touch.clientX - touchOriginRef.current.x);
+      const dy = Math.abs(touch.clientY - touchOriginRef.current.y);
+      // Preserva scroll vertical natural no iPhone se gesto for predominantemente vertical
+      if (dy > dx * 1.4 && dy > 10) {
+        return;
+      }
+    }
+    handlePointer(touch.clientX);
+  };
+
+  const handleTouchEnd = () => {
+    touchOriginRef.current = null;
+  };
+
+  const safeActiveIndex =
+    activeIndex !== null && points.length > 0
+      ? Math.min(Math.max(activeIndex, 0), points.length - 1)
+      : null;
+
+  const handleKeyDown = (e: React.KeyboardEvent<SVGSVGElement>) => {
+    if (!points.length) return;
+    const current = safeActiveIndex !== null ? safeActiveIndex : points.length - 1;
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setActiveIndex(Math.max(0, current - 1));
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      setActiveIndex(Math.min(points.length - 1, current + 1));
+    } else if (e.key === 'Escape') {
+      setActiveIndex(null);
+    }
+  };
+
+  const toggleSeries = (target: 'revenue' | 'profit') => {
+    setHighlightSeries((prev) => (prev === target ? 'all' : target));
+  };
+
+  const activePoint =
+    points.length > 0
+      ? safeActiveIndex !== null
+        ? points[safeActiveIndex]
+        : points[points.length - 1]
+      : undefined;
+  const revenueOpacity = highlightSeries === 'profit' ? 0.22 : 1;
+  const profitOpacity = highlightSeries === 'revenue' ? 0.22 : 1;
 
   return (
     <div
@@ -147,7 +216,7 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
       className={`rounded-lg border border-border bg-surface-card p-4 shadow-[0_1px_2px_rgba(9,9,11,0.04)] select-none ${className}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border pb-3">
-        <div>
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-sm font-semibold text-ink-primary tracking-tight">{title}</h3>
             {badge && (
@@ -157,16 +226,38 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
             )}
           </div>
           <p className="text-xs text-ink-secondary">
-            Deslize ou passe o cursor sobre a curva para inspecionar os valores
+            Deslize horizontalmente ou toque nos pontos para inspecionar
           </p>
         </div>
-        <div className="flex items-center gap-3 text-xs font-medium">
-          <span className="flex items-center gap-1.5 text-ink-primary">
-            <span className="h-2 w-2 rounded-full bg-zinc-900" aria-hidden="true" /> Receita
-          </span>
-          <span className="flex items-center gap-1.5 text-status-success-text">
-            <span className="h-2 w-2 rounded-full bg-status-success-solid" aria-hidden="true" /> Lucro Líquido
-          </span>
+
+        {/* Legendas interativas para destacar séries sem reflow */}
+        <div className="flex items-center gap-1.5 text-xs font-medium" role="group" aria-label="Séries do gráfico">
+          <button
+            type="button"
+            aria-pressed={highlightSeries === 'revenue'}
+            onClick={() => toggleSeries('revenue')}
+            className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
+              highlightSeries === 'revenue'
+                ? 'border-blue-300 bg-blue-50 text-blue-900 font-semibold'
+                : 'border-transparent text-ink-primary hover:bg-surface-muted'
+            }`}
+          >
+            <span className="h-2 w-2 rounded-full bg-blue-800" aria-hidden="true" />
+            <span>Receita</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={highlightSeries === 'profit'}
+            onClick={() => toggleSeries('profit')}
+            className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
+              highlightSeries === 'profit'
+                ? 'border-emerald-300 bg-emerald-50 text-emerald-900 font-semibold'
+                : 'border-transparent text-status-success-text hover:bg-surface-muted'
+            }`}
+          >
+            <span className="h-2 w-2 rounded-full bg-status-success-solid" aria-hidden="true" />
+            <span>Lucro Líquido</span>
+          </button>
         </div>
       </div>
 
@@ -174,22 +265,23 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
       {activePoint && (
         <div
           data-testid="chart-scrubber-hud"
+          aria-live="polite"
           className="my-3 flex items-center justify-between gap-2 rounded-lg bg-surface-bg px-3 py-2 text-xs border border-border"
         >
-          <div>
-            <span className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary">
+          <div className="min-w-0">
+            <span className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary tabular-nums truncate">
               {activePoint.label}
             </span>
-            <span className="font-mono font-semibold text-ink-primary tabular-nums">
+            <span className="block font-mono text-xs font-semibold text-ink-primary tabular-nums whitespace-nowrap">
               Bruto: {formatCurrencyBRL(activePoint.revenue)}
             </span>
           </div>
-          <div className="text-right">
+          <div className="text-right shrink-0">
             <span className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary">
               Lucro Líquido
             </span>
             <span
-              className={`font-mono text-sm font-bold tabular-nums ${
+              className={`block font-mono text-sm font-bold tabular-nums whitespace-nowrap ${
                 activePoint.profit >= 0 ? 'text-status-success-text' : 'text-status-danger-text'
               }`}
             >
@@ -199,22 +291,32 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
         </div>
       )}
 
-      {/* SVG Canvas com Touch Scrubbing */}
-      <div className="relative touch-none">
+      {/* SVG Canvas com Touch Scrubbing horizontal preservando scroll vertical (touch-pan-y) */}
+      <div className="relative touch-pan-y">
         <svg
           ref={svgRef}
           role="img"
+          tabIndex={points.length > 0 ? 0 : undefined}
           aria-label={title}
+          data-signature={dataSignature}
           viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
-          className="w-full h-auto overflow-visible cursor-crosshair"
-          onTouchStart={handleTouchMove}
+          className="w-full h-auto overflow-visible cursor-crosshair focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent rounded-md"
+          onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+          onTouchCancel={handleTouchEnd}
+          onPointerDown={(e) => {
+            if (e.pointerType !== 'touch') {
+              handlePointer(e.clientX);
+            }
+          }}
           onMouseMove={(e) => handlePointer(e.clientX)}
           onMouseLeave={() => setActiveIndex(null)}
+          onKeyDown={handleKeyDown}
         >
           <defs>
-            <linearGradient id="profitFillGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#15803D" stopOpacity="0.25" />
+            <linearGradient id={`profitFillGrad-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#15803D" stopOpacity="0.24" />
               <stop offset="100%" stopColor="#15803D" stopOpacity="0.0" />
             </linearGradient>
           </defs>
@@ -249,76 +351,136 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
             />
           )}
 
-          {/* Área sombreada do Lucro */}
-          {profitArea && <path d={profitArea} fill="url(#profitFillGrad)" />}
+          {/* Grupo determinístico de curvas SVG (reexecuta draw-in ao trocar dataset respeitando reduced-motion) */}
+          <g key={`curves-${dataSignature}`}>
+            {/* Área sombreada do Lucro com fade suave e opacidade isolada para destaque de série */}
+            {profitArea && (
+              <g style={{ opacity: profitOpacity, transition: 'opacity 180ms ease-out' }}>
+                <path
+                  key={`area-${dataSignature}`}
+                  d={profitArea}
+                  fill={`url(#profitFillGrad-${gradientId})`}
+                  className="animate-chart-area"
+                />
+              </g>
+            )}
 
-          {/* Curva de Receita */}
-          {revenuePath && (
-            <path
-              d={revenuePath}
-              fill="none"
-              stroke="#1E40AF"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          )}
+            {/* Curva de Receita com stroke-dashoffset draw-in GPU-safe */}
+            {revenuePath && (
+              <g style={{ opacity: revenueOpacity, transition: 'opacity 180ms ease-out' }}>
+                <path
+                  key={`rev-${dataSignature}`}
+                  d={revenuePath}
+                  pathLength={1000}
+                  fill="none"
+                  stroke="#1E40AF"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="animate-chart-draw"
+                />
+              </g>
+            )}
 
-          {/* Curva de Lucro */}
-          {profitPath && (
-            <path
-              d={profitPath}
-              fill="none"
-              stroke="#15803D"
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          )}
+            {/* Curva de Lucro com stroke-dashoffset draw-in GPU-safe */}
+            {profitPath && (
+              <g style={{ opacity: profitOpacity, transition: 'opacity 180ms ease-out' }}>
+                <path
+                  key={`prof-${dataSignature}`}
+                  d={profitPath}
+                  pathLength={1000}
+                  fill="none"
+                  stroke="#15803D"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="animate-chart-draw"
+                />
+              </g>
+            )}
+          </g>
 
-          {/* Linha vertical e pontos de foco do Scrubber */}
+          {/* Linha vertical e pontos de foco do Scrubber com transição spring GPU-only */}
           {activePoint && (
             <g>
-              <line
-                x1={activePoint.x}
-                y1={CHART_PADDING.top}
-                x2={activePoint.x}
-                y2={CHART_PADDING.top + CHART_INNER_HEIGHT}
-                stroke="#64748B"
-                strokeWidth="1.5"
-                strokeDasharray="3 3"
-              />
-              <circle
-                cx={activePoint.x}
-                cy={activePoint.yRevenue}
-                r="5"
-                fill="#1E40AF"
-                stroke="#FFFFFF"
-                strokeWidth="2"
-              />
-              <circle
-                cx={activePoint.x}
-                cy={activePoint.yProfit}
-                r="6"
-                fill={activePoint.profit >= 0 ? '#15803D' : '#B91C1C'}
-                stroke="#FFFFFF"
-                strokeWidth="2.5"
-              />
+              <g
+                style={{
+                  transform: `translateX(${activePoint.x.toFixed(1)}px)`,
+                  transition: 'transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+                }}
+              >
+                <line
+                  x1={0}
+                  y1={CHART_PADDING.top}
+                  x2={0}
+                  y2={CHART_PADDING.top + CHART_INNER_HEIGHT}
+                  stroke="#64748B"
+                  strokeWidth="1.5"
+                  strokeDasharray="3 3"
+                />
+              </g>
+              <g
+                style={{
+                  transform: `translate(${activePoint.x.toFixed(1)}px, ${activePoint.yRevenue.toFixed(1)}px)`,
+                  opacity: revenueOpacity,
+                  transition: 'transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 180ms ease-out',
+                }}
+              >
+                <circle
+                  cx={0}
+                  cy={0}
+                  r="4.5"
+                  fill="#1E40AF"
+                  stroke="#FFFFFF"
+                  strokeWidth="2"
+                />
+              </g>
+              <g
+                style={{
+                  transform: `translate(${activePoint.x.toFixed(1)}px, ${activePoint.yProfit.toFixed(1)}px)`,
+                  opacity: profitOpacity,
+                  transition: 'transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 180ms ease-out',
+                }}
+              >
+                <circle
+                  cx={0}
+                  cy={0}
+                  r="10"
+                  fill={activePoint.profit >= 0 ? '#15803D' : '#B91C1C'}
+                  opacity="0.16"
+                />
+                <circle
+                  cx={0}
+                  cy={0}
+                  r="5.5"
+                  fill={activePoint.profit >= 0 ? '#15803D' : '#B91C1C'}
+                  stroke="#FFFFFF"
+                  strokeWidth="2.25"
+                />
+              </g>
             </g>
           )}
 
-          {/* Rótulos do Eixo X */}
-          {points.map((p) => (
-            <text
-              key={p.label}
-              x={p.x}
-              y={CHART_HEIGHT - 8}
-              textAnchor="middle"
-              className="text-[10px] font-semibold fill-slate-600 select-none"
-            >
-              {p.label}
-            </text>
-          ))}
+          {/* Rótulos do Eixo X nítidos em 390px com tabular-nums */}
+          {points.map((p, idx) => {
+            const isHighlighted =
+              safeActiveIndex !== null ? safeActiveIndex === idx : idx === points.length - 1;
+            return (
+              <text
+                key={`${p.label}-${idx}`}
+                x={p.x}
+                y={CHART_HEIGHT - 8}
+                textAnchor="middle"
+                fontSize="10.5"
+                style={{ fontVariantNumeric: 'tabular-nums' }}
+                className={`tabular-nums select-none transition-colors duration-150 ${
+                  isHighlighted ? 'font-bold fill-slate-900' : 'font-semibold fill-slate-500'
+                }`}
+              >
+                {p.label}
+              </text>
+            );
+          })}
         </svg>
       </div>
     </div>

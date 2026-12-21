@@ -135,7 +135,7 @@ export const SuppliersListPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsCreating(false)}
-                className="inline-flex min-h-[48px] items-center justify-center rounded-xl px-3 text-base font-bold text-ink-secondary hover:text-ink-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-xl px-3 text-base font-bold text-ink-secondary hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
               >
                 ✕ Fechar
               </button>

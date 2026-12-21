@@ -12,6 +12,7 @@ interface UnitContextValue {
   enabledModuleCodes: Set<string>;
   isLoadingUnits: boolean;
   isLoadingModules: boolean;
+  unitSwitchCount: number;
   selectUnitBySlug: (slug: 'borracharia' | 'mecanica_motos', silent?: boolean) => Promise<void>;
   selectUnitById: (unitId: string, silent?: boolean) => Promise<void>;
   refreshModules: (unitIdOverride?: string) => Promise<UnitModuleResponse[]>;
@@ -27,6 +28,21 @@ export const UnitProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [modules, setModules] = useState<UnitModuleResponse[]>([]);
   const [isLoadingUnits, setIsLoadingUnits] = useState<boolean>(false);
   const [isLoadingModules, setIsLoadingModules] = useState<boolean>(false);
+  const [unitSwitchCount, setUnitSwitchCount] = useState<number>(0);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (activeUnit?.slug) {
+      document.documentElement.dataset.activeUnit = activeUnit.slug;
+    } else {
+      delete document.documentElement.dataset.activeUnit;
+    }
+    return () => {
+      if (typeof document !== 'undefined') {
+        delete document.documentElement.dataset.activeUnit;
+      }
+    };
+  }, [activeUnit?.slug]);
 
   const loadModulesForUnit = useCallback(async (unitId: string): Promise<UnitModuleResponse[]> => {
     setIsLoadingModules(true);
@@ -104,8 +120,10 @@ export const UnitProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       const found = units.find((u) => u.id === unitId);
       if (!found) return;
+      if (activeUnit?.id === found.id) return;
 
       setActiveUnit(found);
+      setUnitSwitchCount((prev) => prev + 1);
       localStorage.setItem(STORAGE_KEYS.ACTIVE_UNIT_ID, found.id);
       await loadModulesForUnit(found.id);
       if (!silent) {
@@ -113,7 +131,7 @@ export const UnitProvider: React.FC<{ children: React.ReactNode }> = ({ children
         showToast(`✓ Unidade alterada para: ${found.name}`);
       }
     },
-    [user, units, loadModulesForUnit, showToast]
+    [user, units, activeUnit?.id, loadModulesForUnit, showToast]
   );
 
   const selectUnitBySlug = useCallback(
@@ -159,6 +177,7 @@ export const UnitProvider: React.FC<{ children: React.ReactNode }> = ({ children
       enabledModuleCodes,
       isLoadingUnits,
       isLoadingModules,
+      unitSwitchCount,
       selectUnitBySlug,
       selectUnitById,
       refreshModules,
@@ -171,6 +190,7 @@ export const UnitProvider: React.FC<{ children: React.ReactNode }> = ({ children
       enabledModuleCodes,
       isLoadingUnits,
       isLoadingModules,
+      unitSwitchCount,
       selectUnitBySlug,
       selectUnitById,
       refreshModules,

@@ -15,10 +15,12 @@ import {
   Skeleton,
   SkeletonCard,
   SkeletonText,
+  Surface3DCard,
   TextField,
   Toast,
 } from '../design-system';
 import { HomePage } from '../core/layout/HomePage';
+import { formatCashCategory, formatCashPaymentMethod } from '../modules/cash_register/types';
 import { InteractiveProfitChart, type ChartDataPoint } from '../modules/reports/components/InteractiveProfitChart';
 import { ErrorBoundary } from '../core/layout/ErrorBoundary';
 import { NotFoundPage } from '../core/layout/NotFoundPage';
@@ -123,6 +125,90 @@ describe('T-040 — Design System, Dataviz, 3D, Resiliência e Utilitários', ()
       fireEvent.click(backdrop!);
 
       expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('permite fechar por gesto de swipe-down no drag handle e bloqueia quando preventBackdropClose={true}', () => {
+      const onClose = vi.fn();
+      const { rerender } = render(
+        <BottomSheetModal isOpen={true} onClose={onClose} title="Swipe Sheet">
+          <p>Arraste para baixo</p>
+        </BottomSheetModal>
+      );
+
+      const handle = screen.getByTestId('bottom-sheet-drag-handle');
+      fireEvent.touchStart(handle, { touches: [{ clientY: 100 }] });
+      fireEvent.touchMove(handle, { touches: [{ clientY: 220 }] });
+      fireEvent.touchEnd(handle);
+      expect(onClose).toHaveBeenCalledTimes(1);
+
+      onClose.mockClear();
+      rerender(
+        <BottomSheetModal
+          isOpen={true}
+          onClose={onClose}
+          title="Swipe Bloqueado"
+          preventBackdropClose={true}
+        >
+          <p>Bloqueado</p>
+        </BottomSheetModal>
+      );
+
+      const lockedHandle = screen.getByTestId('bottom-sheet-drag-handle');
+      fireEvent.touchStart(lockedHandle, { touches: [{ clientY: 100 }] });
+      fireEvent.touchMove(lockedHandle, { touches: [{ clientY: 240 }] });
+      fireEvent.touchEnd(lockedHandle);
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('move o foco para dentro do modal ao abrir e restaura o foco ao elemento anterior ao fechar', async () => {
+      const user = userEvent.setup();
+
+      const FocusHarness = () => {
+        const [isOpen, setIsOpen] = useState(false);
+        return (
+          <div>
+            <button
+              type="button"
+              data-testid="modal-trigger-btn"
+              onClick={() => setIsOpen(true)}
+            >
+              Abrir Modal
+            </button>
+            <BottomSheetModal
+              isOpen={isOpen}
+              onClose={() => setIsOpen(false)}
+              title="Confirmar Operação"
+            >
+              <button
+                type="button"
+                data-testid="modal-confirm-btn"
+                onClick={() => setIsOpen(false)}
+              >
+                Confirmar
+              </button>
+            </BottomSheetModal>
+          </div>
+        );
+      };
+
+      render(<FocusHarness />);
+      const triggerBtn = screen.getByTestId('modal-trigger-btn');
+      triggerBtn.focus();
+      expect(triggerBtn).toHaveFocus();
+
+      await user.click(triggerBtn);
+      const dialog = screen.getByRole('dialog');
+      expect(dialog).toBeInTheDocument();
+
+      await waitFor(() => {
+        expect(dialog.contains(document.activeElement)).toBe(true);
+      });
+
+      await user.click(screen.getByTestId('modal-confirm-btn'));
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(triggerBtn).toHaveFocus();
+      });
     });
   });
 
@@ -275,6 +361,49 @@ describe('T-040 — Design System, Dataviz, 3D, Resiliência e Utilitários', ()
       render(<InteractiveProfitChart data={[]} />);
       expect(screen.getByTestId('interactive-profit-chart')).toBeInTheDocument();
       expect(screen.queryByTestId('chart-scrubber-hud')).not.toBeInTheDocument();
+    });
+
+    it('permite navegação por teclado (ArrowLeft/ArrowRight) e destaque interativo de séries na legenda', async () => {
+      const user = userEvent.setup();
+      render(<InteractiveProfitChart data={sampleData} />);
+
+      const svg = screen.getByRole('img', { name: /Evolução Financeira/i });
+      const hud = screen.getByTestId('chart-scrubber-hud');
+      expect(hud).toHaveTextContent('Sem 3');
+
+      fireEvent.keyDown(svg, { key: 'ArrowLeft' });
+      expect(hud).toHaveTextContent('Sem 2');
+
+      fireEvent.keyDown(svg, { key: 'ArrowRight' });
+      expect(hud).toHaveTextContent('Sem 3');
+
+      const revenueLegend = screen.getByRole('button', { name: 'Receita' });
+      expect(revenueLegend).toHaveAttribute('aria-pressed', 'false');
+      await user.click(revenueLegend);
+      expect(revenueLegend).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('reseta e clampa activeIndex com segurança e atualiza data-signature ao trocar dataset por outro menor', () => {
+      const { rerender } = render(<InteractiveProfitChart data={sampleData} />);
+      const svg = screen.getByRole('img', { name: /Evolução Financeira/i });
+      const initialSignature = svg.getAttribute('data-signature');
+
+      // Seleciona último índice (2) explicitamente via teclado
+      fireEvent.keyDown(svg, { key: 'ArrowLeft' });
+      fireEvent.keyDown(svg, { key: 'ArrowRight' });
+      expect(screen.getByTestId('chart-scrubber-hud')).toHaveTextContent('Sem 3');
+
+      // Troca por dataset menor (2 pontos, ex.: troca de período ou unidade)
+      const smallerData: ChartDataPoint[] = [
+        { label: 'Seg', revenue: 500, expense: 100, profit: 400 },
+        { label: 'Ter', revenue: 750, expense: 250, profit: 500 },
+      ];
+      rerender(<InteractiveProfitChart data={smallerData} />);
+
+      const hud = screen.getByTestId('chart-scrubber-hud');
+      expect(hud).toHaveTextContent('Ter');
+      expect(normalizeSpaces(hud.textContent)).toContain('R$ 500,00');
+      expect(svg.getAttribute('data-signature')).not.toBe(initialSignature);
     });
   });
 
@@ -461,6 +590,15 @@ describe('T-040 — Design System, Dataviz, 3D, Resiliência e Utilitários', ()
       await user.click(closeAlertBtn);
       expect(onCloseAlert).toHaveBeenCalledTimes(1);
     });
+
+    it('Toast usa posicionamento inferior não-bloqueante (classes bottom- em vez de top-)', () => {
+      render(<Toast message="Unidade alterada para Motos" onDismiss={vi.fn()} />);
+
+      const toast = screen.getByTestId('toast-notification');
+      expect(toast.className).toMatch(/\bbottom-/);
+      expect(toast.className).not.toMatch(/\btop-/);
+      expect(toast.className).toContain('pointer-events-none');
+    });
   });
 
   /* -------------------------------------------------------------------------
@@ -594,6 +732,40 @@ describe('T-040 — Design System, Dataviz, 3D, Resiliência e Utilitários', ()
 
       expect(normalizeLicensePlate('abc-1d23')).toBe('ABC1D23');
       expect(normalizeLicensePlate('xy z 987654321')).toBe('XYZ9876543');
+    });
+
+    it('formatCashCategory e formatCashPaymentMethod traduzem enums crus para PT-BR preservando textos livres', () => {
+      expect(formatCashCategory('SERVICE_PAYMENT', true).label).toBe('Pagamento de Serviço');
+      expect(formatCashCategory('RECEIVABLE_PAYMENT', true).label).toBe('Recebimento de Fiado');
+      expect(formatCashCategory('EXPENSE', false).label).toBe('Despesa Operacional');
+      expect(formatCashCategory('Conserto de Pneu', true).label).toBe('Conserto de Pneu');
+
+      expect(formatCashPaymentMethod('CASH')).toBe('Dinheiro');
+      expect(formatCashPaymentMethod('PIX')).toBe('Pix');
+      expect(formatCashPaymentMethod('DEBIT_CARD')).toBe('Cartão Débito');
+      expect(formatCashPaymentMethod('CREDIT_CARD')).toBe('Cartão Crédito');
+    });
+  });
+
+  /* -------------------------------------------------------------------------
+   * 11. Surface3DCard (3D GPU-only com acessibilidade por teclado)
+   * ----------------------------------------------------------------------- */
+  describe('Surface3DCard', () => {
+    it('suporta modo interativo acessível via teclado (Enter e Space)', () => {
+      const onClick = vi.fn();
+      render(
+        <Surface3DCard interactive onClick={onClick} glowTone="emerald" data-testid="surface-3d-kpi">
+          <span>Lucro Líquido</span>
+        </Surface3DCard>
+      );
+
+      const card = screen.getByTestId('surface-3d-kpi');
+      expect(card).toHaveAttribute('role', 'button');
+      expect(card).toHaveAttribute('tabIndex', '0');
+
+      fireEvent.keyDown(card, { key: 'Enter' });
+      fireEvent.keyDown(card, { key: ' ' });
+      expect(onClick).toHaveBeenCalledTimes(2);
     });
   });
 });

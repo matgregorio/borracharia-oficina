@@ -64,7 +64,7 @@ export const ScheduleConvertModal: React.FC<ScheduleConvertModalProps> = ({
       ariaLabelledBy="schedule-convert-modal-title"
       preventBackdropClose={isSubmitting}
       testId="schedule-convert-confirm-modal"
-      className="max-h-[90vh] overflow-y-auto space-y-4"
+      className="max-h-[90vh] max-h-[90dvh] supports-[height:100dvh]:max-h-[90dvh] overflow-y-auto space-y-4"
     >
       {schedule && (
         <>
@@ -83,7 +83,7 @@ export const ScheduleConvertModal: React.FC<ScheduleConvertModalProps> = ({
               onClick={handleSafeClose}
               disabled={isSubmitting}
               aria-label="Fechar modal"
-              className="min-h-[48px] min-w-[48px] -mr-2 flex items-center justify-center rounded-xl text-ink-secondary hover:text-ink-primary text-xl font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 disabled:opacity-50"
+              className="min-h-[48px] min-w-[48px] -mr-2 flex items-center justify-center rounded-xl text-ink-secondary hover:text-ink-primary text-xl font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent disabled:opacity-50"
             >
               ✕
             </button>

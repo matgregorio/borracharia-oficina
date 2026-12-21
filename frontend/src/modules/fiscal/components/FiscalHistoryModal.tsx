@@ -62,7 +62,7 @@ export const FiscalHistoryModal: React.FC<FiscalHistoryModalProps> = ({
       onClose={onClose}
       ariaLabelledBy="fiscal-history-modal-title"
       testId="fiscal-history-modal"
-      className="max-h-[90vh] overflow-y-auto space-y-4"
+      className="max-h-[90vh] max-h-[90dvh] supports-[height:100dvh]:max-h-[90dvh] overflow-y-auto space-y-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-3">
         <div className="min-w-0 flex-1 space-y-1">
@@ -93,7 +93,7 @@ export const FiscalHistoryModal: React.FC<FiscalHistoryModalProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Fechar histórico"
-          className="min-h-[48px] min-w-[48px] shrink-0 rounded-xl text-xl font-bold text-ink-secondary hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+          className="min-h-[48px] min-w-[48px] shrink-0 rounded-xl text-xl font-bold text-ink-secondary hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
         >
           ✕
         </button>

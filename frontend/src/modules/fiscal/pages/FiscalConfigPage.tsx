@@ -409,7 +409,7 @@ export const FiscalConfigPage: React.FC = () => {
               aria-pressed={isBorracharia}
               data-testid="fiscal-config-unit-switch-borracharia"
               onClick={() => void selectUnitBySlug('borracharia')}
-              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold flex items-center justify-center gap-1.5 transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                 isBorracharia
                   ? 'border-unit-borracharia-dark bg-unit-borracharia text-white'
                   : 'border-border-strong bg-surface-card text-ink-primary'
@@ -424,7 +424,7 @@ export const FiscalConfigPage: React.FC = () => {
               aria-pressed={!isBorracharia}
               data-testid="fiscal-config-unit-switch-mecanica_motos"
               onClick={() => void selectUnitBySlug('mecanica_motos')}
-              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold flex items-center justify-center gap-1.5 transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                 !isBorracharia
                   ? 'border-unit-mecanica-dark bg-unit-mecanica text-white'
                   : 'border-border-strong bg-surface-card text-ink-primary'
@@ -554,7 +554,7 @@ export const FiscalConfigPage: React.FC = () => {
                         aria-pressed={selected}
                         data-testid={`fiscal-config-regime-${opt.value}`}
                         onClick={() => setTaxRegime(opt.value)}
-                        className={`min-h-[56px] rounded-xl border px-3.5 py-2 text-left text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                        className={`min-h-[56px] rounded-xl border px-3.5 py-2 text-left text-base font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                           selected
                             ? 'border-brand-primary bg-brand-light text-brand-primary'
                             : 'border-border-strong bg-surface-card text-ink-primary'
@@ -586,7 +586,7 @@ export const FiscalConfigPage: React.FC = () => {
                     setIsIeExempt(next);
                     setStateRegistration(next ? 'ISENTO' : '');
                   }}
-                  className={`min-h-[48px] w-full rounded-xl border px-3 py-2 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                  className={`min-h-[48px] w-full rounded-xl border px-3 py-2 text-base font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                     isIeExempt
                       ? 'border-brand-primary bg-brand-light text-brand-primary'
                       : 'border-border-strong bg-surface-card text-ink-primary'
@@ -727,7 +727,7 @@ export const FiscalConfigPage: React.FC = () => {
                   aria-pressed={nfseEnabled}
                   data-testid="fiscal-config-nfse-enabled-toggle"
                   onClick={() => setNfseEnabled((v) => !v)}
-                  className={`min-h-[48px] w-full rounded-xl border px-3.5 py-2 text-left text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                  className={`min-h-[48px] w-full rounded-xl border px-3.5 py-2 text-left text-base font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                     nfseEnabled
                       ? 'border-brand-primary bg-brand-light text-brand-primary'
                       : 'border-border-strong bg-surface-card text-ink-primary'
@@ -762,7 +762,7 @@ export const FiscalConfigPage: React.FC = () => {
                   aria-pressed={nfceEnabled}
                   data-testid="fiscal-config-nfce-enabled-toggle"
                   onClick={() => setNfceEnabled((v) => !v)}
-                  className={`min-h-[48px] w-full rounded-xl border px-3.5 py-2 text-left text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                  className={`min-h-[48px] w-full rounded-xl border px-3.5 py-2 text-left text-base font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                     nfceEnabled
                       ? 'border-brand-primary bg-brand-light text-brand-primary'
                       : 'border-border-strong bg-surface-card text-ink-primary'
@@ -831,7 +831,7 @@ export const FiscalConfigPage: React.FC = () => {
                   aria-pressed={nfeEnabled}
                   data-testid="fiscal-config-nfe-enabled-toggle"
                   onClick={() => setNfeEnabled((v) => !v)}
-                  className={`min-h-[48px] w-full rounded-xl border px-3.5 py-2 text-left text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                  className={`min-h-[48px] w-full rounded-xl border px-3.5 py-2 text-left text-base font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                     nfeEnabled
                       ? 'border-brand-primary bg-brand-light text-brand-primary'
                       : 'border-border-strong bg-surface-card text-ink-primary'
@@ -1110,7 +1110,7 @@ export const FiscalConfigPage: React.FC = () => {
                   disabled={isChangingEnv}
                   data-testid="fiscal-config-env-HOMOLOGATION"
                   onClick={() => void handleSelectEnvironment('HOMOLOGATION')}
-                  className={`min-h-[64px] rounded-xl border p-3 text-left transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                  className={`min-h-[64px] rounded-xl border p-3 text-left transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                     config?.environment !== 'PRODUCTION'
                       ? 'border-brand-primary bg-brand-light text-brand-primary'
                       : 'border-border-strong bg-surface-card text-ink-primary'
@@ -1130,7 +1130,7 @@ export const FiscalConfigPage: React.FC = () => {
                   disabled={isChangingEnv}
                   data-testid="fiscal-config-env-PRODUCTION"
                   onClick={() => void handleSelectEnvironment('PRODUCTION')}
-                  className={`min-h-[64px] rounded-xl border p-3 text-left transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                  className={`min-h-[64px] rounded-xl border p-3 text-left transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                     config?.environment === 'PRODUCTION'
                       ? 'border-status-danger-border bg-status-danger-bg text-status-danger-text'
                       : 'border-border-strong bg-surface-card text-ink-primary'

@@ -1,9 +1,10 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { App } from '../App';
-import { apiRequest, saveTokens, STORAGE_KEYS } from '../api/client';
+import { ApiError, apiClient, apiRequest, saveTokens, STORAGE_KEYS } from '../api/client';
+import { MockApiEngine } from '../api/mockEngine';
 import { MODULE_CATALOG } from '../core/registry';
 import type { TokenResponse, UnitModuleResponse, UnitResponse } from '../api/schema';
 
@@ -316,5 +317,122 @@ describe('T-005 — Login, Cliente HTTP / Refresh, Unidades, Home e Configuraç�
   it('mantém catálogo de dependências alinhado com DEC-002 (scheduling sem dependências e fiscal dependente de inventory e work_orders)', () => {
     expect(MODULE_CATALOG.scheduling.dependsOn).toEqual([]);
     expect(MODULE_CATALOG.fiscal.dependsOn).toEqual(['inventory', 'work_orders']);
+  });
+
+  it('autentica conta Google pré-cadastrada (allowlist) com sucesso e bloqueia e-mail não autorizado com 403 EMAIL_NOT_AUTHORIZED', async () => {
+    const engine = new MockApiEngine(false);
+
+    // 1. Validação direta no motor allowlist: mateusgregorio178@gmail.com entra como OWNER
+    const okRes = engine.handle({
+      method: 'POST',
+      path: '/auth/google',
+      body: { credential: 'mock-google:mateusgregorio178@gmail.com' },
+    });
+    expect(okRes.status).toBe(200);
+    expect((okRes.body as TokenResponse).user.email).toBe('mateusgregorio178@gmail.com');
+    expect((okRes.body as TokenResponse).user.role).toBe('OWNER');
+
+    // 2. E-mail não pré-cadastrado é bloqueado com 403 EMAIL_NOT_AUTHORIZED
+    const deniedRes = engine.handle({
+      method: 'POST',
+      path: '/auth/google',
+      body: { credential: 'mock-google:visitante@gmail.com' },
+    });
+    expect(deniedRes.status).toBe(403);
+    expect((deniedRes.body as { code: string }).code).toBe('EMAIL_NOT_AUTHORIZED');
+
+    // 3. Fluxo completo via apiClient.loginWithGoogle + LoginPage exibindo seção Google e bloqueio 403
+    const mateusToken = okRes.body as TokenResponse;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith('/auth/config')) {
+        return new Response(
+          JSON.stringify({ google_client_id: 'test-client-id.apps.googleusercontent.com', google_only: false }),
+          { status: 200 }
+        );
+      }
+      if (url.endsWith('/auth/google') && init?.method === 'POST') {
+        const parsed = JSON.parse(String(init.body || '{}')) as { credential?: string };
+        if (parsed.credential === 'valid-google-id-token-1234567890') {
+          return new Response(JSON.stringify(mateusToken), { status: 200 });
+        }
+        return new Response(
+          JSON.stringify({
+            code: 'EMAIL_NOT_AUTHORIZED',
+            message:
+              'Esta conta Google não está pré-cadastrada. Peça ao dono para autorizar seu e-mail em Ajustes > Equipe e Acessos.',
+          }),
+          { status: 403 }
+        );
+      }
+      if (url.endsWith('/units')) {
+        return new Response(JSON.stringify(mockUnits), { status: 200 });
+      }
+      if (url.includes('/modules')) {
+        return new Response(JSON.stringify(mockModules), { status: 200 });
+      }
+      return new Response(JSON.stringify({}), { status: 200 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    // Verifica apiClient.loginWithGoogle sucesso e erro 403
+    const tokenResult = await apiClient.loginWithGoogle({
+      credential: 'valid-google-id-token-1234567890',
+    });
+    expect(tokenResult.user.email).toBe('mateusgregorio178@gmail.com');
+
+    await expect(
+      apiClient.loginWithGoogle({ credential: 'unauthorized-google-id-token-999' })
+    ).rejects.toMatchObject({
+      status: 403,
+      code: 'EMAIL_NOT_AUTHORIZED',
+    } satisfies Partial<ApiError>);
+
+    // Simula callback do Google Identity Services na LoginPage
+    let gsiCallback: ((resp: { credential?: string }) => void) | undefined;
+    window.google = {
+      accounts: {
+        id: {
+          initialize: (cfg) => {
+            gsiCallback = cfg.callback;
+          },
+          renderButton: () => {},
+        },
+      },
+    };
+
+    render(
+      <MemoryRouter initialEntries={['/login']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <App />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByTestId('google-login-section')).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(gsiCallback).toBeDefined();
+    });
+
+    // Dispara login Google com e-mail não autorizado -> exibe banner 403
+    act(() => {
+      gsiCallback?.({ credential: 'unauthorized-google-id-token-999' });
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('login-error-banner')).toHaveTextContent(
+        'Esta conta Google não está pré-cadastrada'
+      );
+    });
+
+    // Dispara login Google com conta autorizada -> autentica e vai para Home
+    act(() => {
+      gsiCallback?.({ credential: 'valid-google-id-token-1234567890' });
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('header-user-greeting')).toHaveTextContent(
+        'Olá, Mateus Gregório (Dono)'
+      );
+    });
+
+    delete window.google;
   });
 });

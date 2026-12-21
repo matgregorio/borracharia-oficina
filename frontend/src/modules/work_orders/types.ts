@@ -45,16 +45,24 @@ export const WORK_ORDER_STATUS_DEFINITIONS: Record<WorkOrderStatus, StatusDefini
 export interface FuelLevelDefinition {
   level: FuelLevel;
   label: string;
+  detailLabel: string;
   fraction: string;
 }
 
 export const FUEL_LEVEL_OPTIONS: FuelLevelDefinition[] = [
-  { level: 'EMPTY', label: 'Reserva', fraction: '0%' },
-  { level: 'ONE_QUARTER', label: '1/4', fraction: '1/4' },
-  { level: 'HALF', label: '1/2', fraction: '1/2' },
-  { level: 'THREE_QUARTERS', label: '3/4', fraction: '3/4' },
-  { level: 'FULL', label: 'Cheio', fraction: 'Cheio' },
+  { level: 'EMPTY', label: 'Reserva', detailLabel: 'Vazio / Reserva', fraction: '0%' },
+  { level: 'ONE_QUARTER', label: '1/4', detailLabel: '1/4', fraction: '1/4' },
+  { level: 'HALF', label: '1/2', detailLabel: 'Meio tanque (1/2)', fraction: '1/2' },
+  { level: 'THREE_QUARTERS', label: '3/4', detailLabel: '3/4', fraction: '3/4' },
+  { level: 'FULL', label: 'Cheio', detailLabel: 'Cheio', fraction: 'Cheio' },
 ];
+
+export function formatFuelLevel(level?: FuelLevel | string | null): string {
+  if (!level) return 'Não informado';
+  const normalized = String(level).trim().toUpperCase();
+  const match = FUEL_LEVEL_OPTIONS.find((opt) => opt.level === normalized);
+  return match ? match.detailLabel : String(level);
+}
 
 export const QUICK_SERVICE_DESCRIPTIONS = [
   'Conserto / Vulcanização de furo no pneu',

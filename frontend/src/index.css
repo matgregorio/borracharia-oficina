@@ -6,10 +6,11 @@
   /* Emil Kowalski Spring Physics curves */
   --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-spring-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --duration-micro: 180ms;
-  --duration-transition: 280ms;
-  --duration-entrance: 360ms;
+  --duration-micro: 160ms;
+  --duration-transition: 240ms;
+  --duration-entrance: 280ms;
 }
 
 @layer base {
@@ -33,6 +34,19 @@
     min-height: 100dvh;
     overscroll-behavior-y: none;
   }
+
+  button,
+  [role='button'] {
+    touch-action: manipulation;
+  }
+
+  @media (max-width: 639px) {
+    input:not([type='checkbox']):not([type='radio']),
+    select,
+    textarea {
+      font-size: max(16px, 1rem);
+    }
+  }
 }
 
 @layer utilities {
@@ -52,10 +66,10 @@
 
   /* Paddings de rodapé compensados com a barra de navegação + Home Indicator */
   .pb-safe-nav {
-    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
   }
   .pb-safe-action {
-    padding-bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(9.75rem + env(safe-area-inset-bottom, 0px));
   }
 
   /* Glassmorphism Mobile-First ultra-suave */
@@ -65,36 +79,58 @@
     backdrop-filter: blur(16px);
   }
 
+  /* Oculta scrollbar nativa preservando rolagem tátil suave (iOS/Android/Desktop) */
+  .no-scrollbar,
+  .scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar,
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  /* Transição GPU-safe (substitui transition-all evitando reflows de layout) */
+  .transition-tactile {
+    transition-property: transform, opacity, background-color, border-color, color, box-shadow;
+    transition-timing-function: var(--ease-spring-snappy);
+    transition-duration: var(--duration-micro);
+  }
+
   /* Transição com mola natural padrão Emil Kowalski */
   .transition-spring {
+    transition-property: transform, opacity;
     transition-timing-function: var(--ease-spring);
     transition-duration: var(--duration-transition);
   }
-  
+
   .transition-micro {
+    transition-property: transform, opacity;
     transition-timing-function: var(--ease-spring-snappy);
     transition-duration: var(--duration-micro);
   }
 }
 
-/* Keyframes de animação de entrada e shimmer */
+/* Keyframes GPU-composited (transform, opacity, stroke-dashoffset — jamais scale(0)) */
 @keyframes shimmerWave {
   0% {
-    transform: translateX(-100%);
+    transform: translate3d(-100%, 0, 0);
   }
   100% {
-    transform: translateX(100%);
+    transform: translate3d(100%, 0, 0);
   }
 }
 
 @keyframes springSlideUp {
   0% {
     opacity: 0;
-    transform: translateY(28px) scale(0.97);
+    transform: translate3d(0, 24px, 0) scale(0.97);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
@@ -107,6 +143,89 @@
   }
 }
 
+@keyframes pageSectionEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes toastSlideDown {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes toastSlideUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes navIndicatorPop {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.45);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes chartStrokeDraw {
+  0% {
+    stroke-dashoffset: 1000;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes chartAreaFade {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes livePulseRing {
+  0% {
+    opacity: 0.65;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+@keyframes emptyIconFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
 .animate-shimmer {
   position: relative;
   overflow: hidden;
@@ -115,28 +234,63 @@
 .animate-shimmer::after {
   content: '';
   position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  transform: translateX(-100%);
+  inset: 0;
+  transform: translate3d(-100%, 0, 0);
   background-image: linear-gradient(
     90deg,
     rgba(255, 255, 255, 0) 0,
-    rgba(255, 255, 255, 0.45) 50%,
+    rgba(255, 255, 255, 0.55) 50%,
     rgba(255, 255, 255, 0) 100%
   );
-  animation: shimmerWave 1.6s infinite;
+  animation: shimmerWave 1.5s linear infinite;
   will-change: transform;
 }
 
 .animate-spring-up {
-  animation: springSlideUp 340ms var(--ease-spring) forwards;
+  animation: springSlideUp 280ms var(--ease-spring) forwards;
   will-change: transform, opacity;
 }
 
 .animate-spring-fade {
-  animation: springFadeIn 220ms ease-out forwards;
+  animation: springFadeIn 200ms var(--ease-spring-out) forwards;
+}
+
+.animate-page-enter {
+  animation: pageSectionEnter 220ms var(--ease-spring) forwards;
+}
+
+.animate-toast-in {
+  animation: toastSlideDown 240ms var(--ease-spring) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-toast-up {
+  animation: toastSlideUp 240ms var(--ease-spring) forwards;
+  will-change: transform, opacity;
+}
+
+.animate-nav-indicator {
+  animation: navIndicatorPop 200ms var(--ease-spring) forwards;
+  transform-origin: center;
+}
+
+.animate-chart-draw {
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 1000;
+  animation: chartStrokeDraw 650ms var(--ease-spring) forwards;
+}
+
+.animate-chart-area {
+  opacity: 0;
+  animation: chartAreaFade 420ms var(--ease-spring-out) 120ms forwards;
+}
+
+.animate-live-pulse {
+  animation: livePulseRing 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.animate-empty-float {
+  animation: emptyIconFloat 3.6s ease-in-out infinite;
 }
 
 /* Respeito estrito a Acessibilidade: prefers-reduced-motion */
@@ -145,8 +299,22 @@
   ::before,
   ::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .animate-chart-draw {
+    stroke-dashoffset: 0 !important;
+  }
+
+  .animate-chart-area {
+    opacity: 1 !important;
+  }
+
+  .animate-live-pulse,
+  .animate-empty-float {
+    animation: none !important;
   }
 }

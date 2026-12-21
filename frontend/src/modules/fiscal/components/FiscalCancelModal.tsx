@@ -74,7 +74,7 @@ export const FiscalCancelModal: React.FC<FiscalCancelModalProps> = ({
       ariaLabelledBy="fiscal-cancel-modal-title"
       preventBackdropClose={isLoading}
       testId="fiscal-cancel-modal"
-      className="max-h-[90vh] overflow-y-auto space-y-4"
+      className="max-h-[90vh] max-h-[90dvh] supports-[height:100dvh]:max-h-[90dvh] overflow-y-auto space-y-4"
     >
       <div className="space-y-2">
         <h2
@@ -107,7 +107,7 @@ export const FiscalCancelModal: React.FC<FiscalCancelModalProps> = ({
                 setReason(chip.value);
                 setLocalError(null);
               }}
-              className="min-h-[48px] rounded-xl border border-border-strong bg-surface-bg px-3.5 py-2 text-xs-safe font-bold text-ink-primary transition-all active:scale-95 active:bg-brand-light active:border-brand-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation"
+              className="min-h-[48px] rounded-xl border border-border-strong bg-surface-bg px-3.5 py-2 text-xs-safe font-bold text-ink-primary transition-tactile active:scale-95 active:bg-brand-light active:border-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation"
             >
               {chip.label}
             </button>
@@ -141,10 +141,10 @@ export const FiscalCancelModal: React.FC<FiscalCancelModalProps> = ({
             }
           }}
           placeholder="Descreva o motivo com pelo menos 15 caracteres..."
-          className={`w-full rounded-xl border p-3.5 text-base font-medium text-ink-primary placeholder:text-ink-disabled focus:outline-none focus:ring-4 ${
+          className={`w-full rounded-xl border p-3.5 text-[16px] sm:text-sm font-medium text-ink-primary placeholder:text-ink-disabled transition-colors focus:outline-none focus:ring-2 ${
             localError
-              ? 'border-status-danger-border bg-red-50 focus:border-status-danger-border focus:ring-red-200'
-              : 'border-border bg-surface-card focus:border-brand-primary focus:ring-blue-200'
+              ? 'border-status-danger-border bg-red-50 focus:border-status-danger-border focus:ring-red-500/20'
+              : 'border-border bg-surface-card focus:border-brand-primary focus:ring-brand-primary/15'
           }`}
         />
         <p

@@ -1,7 +1,9 @@
 from datetime import date, time, timedelta
 from decimal import Decimal
+import re
 import uuid
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -95,21 +97,36 @@ def _ensure_user(
     *,
     username: str,
     full_name: str,
-    password: str,
+    password: str | None = None,
+    email: str | None = None,
     role: UserRole,
     unit_id=None,
 ) -> User:
-    user = db.query(User).filter(User.username == username).first()
+    normalized_email = email.strip().lower() if email else None
+    user = None
+    if normalized_email:
+        user = (
+            db.query(User)
+            .filter(func.lower(User.email) == normalized_email)
+            .first()
+        )
+    if user is None:
+        user = db.query(User).filter(User.username == username).first()
+
     if user is None:
         user = User(
             username=username,
+            email=normalized_email,
             full_name=full_name,
-            password_hash=hash_password(password),
+            password_hash=hash_password(password) if password else None,
             role=role.value,
             unit_id=unit_id,
             is_active=True,
         )
         db.add(user)
+        db.flush()
+    elif normalized_email and not user.email:
+        user.email = normalized_email
         db.flush()
     return user
 
@@ -689,9 +706,28 @@ def seed_data(db: Session) -> None:
     _ensure_unit_modules(db, borracharia)
     _ensure_unit_modules(db, mecanica)
 
+    for owner_email in settings.initial_owner_emails_list:
+        if owner_email == "mateusgregorio178@gmail.com":
+            owner_username = "mateusgregorio178"
+            owner_full_name = "Mateus Gregório"
+        else:
+            local = re.sub(r"[^a-z0-9_.-]+", "", owner_email.split("@", 1)[0].lower()).strip(".-")
+            owner_username = (local if len(local) >= 3 else f"owner_{local or 'admin'}")[:50]
+            owner_full_name = owner_username.replace(".", " ").replace("_", " ").title()
+        _ensure_user(
+            db,
+            username=owner_username,
+            email=owner_email,
+            full_name=owner_full_name,
+            password=None,
+            role=UserRole.OWNER,
+            unit_id=None,
+        )
+
     dono1 = _ensure_user(
         db,
         username="dono1",
+        email="dono1@oficina.local",
         full_name="Carlos Dono (Fictício)",
         password=default_password,
         role=UserRole.OWNER,
@@ -700,6 +736,7 @@ def seed_data(db: Session) -> None:
     _ensure_user(
         db,
         username="dono2",
+        email="dono2@oficina.local",
         full_name="Marcos Dono (Fictício)",
         password=default_password,
         role=UserRole.OWNER,
@@ -708,6 +745,7 @@ def seed_data(db: Session) -> None:
     _ensure_user(
         db,
         username="func_borracharia",
+        email="borracharia@oficina.local",
         full_name="João Borracheiro (Fictício)",
         password=default_password,
         role=UserRole.EMPLOYEE,
@@ -716,6 +754,7 @@ def seed_data(db: Session) -> None:
     _ensure_user(
         db,
         username="func_motos",
+        email="motos@oficina.local",
         full_name="Pedro Mecânico (Fictício)",
         password=default_password,
         role=UserRole.EMPLOYEE,

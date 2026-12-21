@@ -13,6 +13,24 @@ import { useAuth } from '../auth/AuthContext';
 import { AppShell, ForbiddenScreen } from '../layout/AppShell';
 import { useUnit } from '../units/UnitContext';
 
+function deriveUsernameFromEmail(rawEmail: string): string {
+  const local = rawEmail
+    .trim()
+    .toLowerCase()
+    .split('@')[0]
+    .replace(/[^a-z0-9_.-]+/g, '')
+    .replace(/^[.-]+|[.-]+$/g, '');
+  return local.slice(0, 50);
+}
+
+function isValidEmailFormat(email: string): boolean {
+  if (!email || email.includes(' ')) return false;
+  const parts = email.split('@');
+  if (parts.length !== 2) return false;
+  const [local, domain] = parts;
+  return Boolean(local && domain && domain.includes('.') && !domain.startsWith('.') && !domain.endsWith('.'));
+}
+
 export const UserFormPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const isEditing = Boolean(id);
@@ -21,7 +39,9 @@ export const UserFormPage: React.FC = () => {
   const navigate = useNavigate();
 
   const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
+  const [usernameEditedManually, setUsernameEditedManually] = useState(false);
   const [role, setRole] = useState<UserRole>('EMPLOYEE');
   const [selectedUnitSlug, setSelectedUnitSlug] = useState<'borracharia' | 'mecanica_motos' | null>(
     null
@@ -42,6 +62,7 @@ export const UserFormPage: React.FC = () => {
         const fetched = await apiClient.getUser(id);
         if (!mounted) return;
         setFullName(fetched.full_name);
+        setEmail(fetched.email || '');
         setUsername(fetched.username);
         setRole(fetched.role);
         setIsActive(fetched.is_active);
@@ -71,6 +92,17 @@ export const UserFormPage: React.FC = () => {
     return <ForbiddenScreen reason="owner_only" />;
   }
 
+  const handleEmailChange = (nextRaw: string) => {
+    const cleaned = nextRaw.toLowerCase().replace(/\s+/g, '');
+    setEmail(cleaned);
+    if (!isEditing && !usernameEditedManually && cleaned.includes('@')) {
+      const derived = deriveUsernameFromEmail(cleaned);
+      if (derived.length >= 3) {
+        setUsername(derived);
+      }
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
@@ -78,6 +110,7 @@ export const UserFormPage: React.FC = () => {
     setErrorBanner(null);
 
     const cleanName = fullName.trim();
+    const cleanEmail = email.trim().toLowerCase();
     const cleanUsername = username.trim().toLowerCase().replace(/\s+/g, '');
 
     if (cleanName.length < 2) {
@@ -85,7 +118,17 @@ export const UserFormPage: React.FC = () => {
       return;
     }
 
-    if (!isEditing && cleanUsername.length < 3) {
+    if (cleanEmail && !isValidEmailFormat(cleanEmail)) {
+      setErrorBanner('Digite um e-mail Google válido (ex.: funcionario@gmail.com).');
+      return;
+    }
+
+    if (!isEditing && !cleanEmail && cleanUsername.length < 3) {
+      setErrorBanner('Informe o e-mail Google autorizado ou um nome de usuário com ao menos 3 caracteres.');
+      return;
+    }
+
+    if (!isEditing && cleanUsername && cleanUsername.length < 3) {
       setErrorBanner('O nome de usuário precisa ter pelo menos 3 caracteres.');
       return;
     }
@@ -97,12 +140,12 @@ export const UserFormPage: React.FC = () => {
       return;
     }
 
-    if (!isEditing && password.length < 6) {
-      setErrorBanner('A senha precisa ter pelo menos 6 letras ou números.');
+    if (!isEditing && !cleanEmail && password.length < 6) {
+      setErrorBanner('Informe um e-mail Google autorizado ou defina uma senha com pelo menos 6 caracteres.');
       return;
     }
 
-    if (isEditing && password.length > 0 && password.length < 6) {
+    if (password.length > 0 && password.length < 6) {
       setErrorBanner('A senha precisa ter pelo menos 6 letras ou números.');
       return;
     }
@@ -123,6 +166,7 @@ export const UserFormPage: React.FC = () => {
     try {
       if (isEditing && id) {
         await apiClient.updateUser(id, {
+          email: cleanEmail || null,
           full_name: cleanName,
           role,
           unit_id: role === 'EMPLOYEE' ? chosenUnit?.id : null,
@@ -132,9 +176,10 @@ export const UserFormPage: React.FC = () => {
         showToast(`✓ Dados de ${cleanName} atualizados!`);
       } else {
         await apiClient.createUser({
-          username: cleanUsername,
+          email: cleanEmail || null,
+          username: cleanUsername || undefined,
           full_name: cleanName,
-          password,
+          password: password ? password : undefined,
           role,
           unit_id: role === 'EMPLOYEE' ? chosenUnit?.id : null,
           is_active: true,
@@ -145,7 +190,11 @@ export const UserFormPage: React.FC = () => {
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 409) {
-          setErrorBanner('Este nome de usuário já está em uso. Escolha outro (ex.: marcos2).');
+          if (err.code === 'EMAIL_ALREADY_EXISTS') {
+            setErrorBanner('Este e-mail Google já está cadastrado para outro usuário.');
+          } else {
+            setErrorBanner('Este nome de usuário já está em uso. Escolha outro (ex.: marcos2).');
+          }
         } else {
           setErrorBanner(err.message);
         }
@@ -156,6 +205,8 @@ export const UserFormPage: React.FC = () => {
       setIsSubmitting(false);
     }
   };
+
+  const hasGoogleEmail = isValidEmailFormat(email.trim().toLowerCase());
 
   return (
     <AppShell
@@ -191,6 +242,25 @@ export const UserFormPage: React.FC = () => {
             />
           )}
 
+          <div className="rounded-xl border border-border bg-surface-card p-4 space-y-3">
+            <TextField
+              type="email"
+              inputMode="email"
+              label="E-mail da conta Google autorizada"
+              placeholder="Ex.: funcionario@gmail.com"
+              value={email}
+              onChange={(e) => handleEmailChange(e.target.value)}
+              data-testid="user-form-email-input"
+              disabled={isSubmitting}
+              autoCapitalize="none"
+              autoCorrect="off"
+              autoComplete="email"
+            />
+            <p className="text-xs text-ink-secondary leading-relaxed">
+              Com o e-mail Google preenchido, esta pessoa entra com 1 toque usando a conta Google e não precisa de senha.
+            </p>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <TextField
               label="Nome completo"
@@ -202,10 +272,13 @@ export const UserFormPage: React.FC = () => {
             />
 
             <TextField
-              label="Usuário para entrar no sistema (sem espaços)"
+              label="Usuário interno (sem espaços)"
               placeholder="Ex.: marcos"
               value={username}
-              onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/\s+/g, ''))}
+              onChange={(e) => {
+                setUsernameEditedManually(true);
+                setUsername(e.target.value.toLowerCase().replace(/\s+/g, ''));
+              }}
               data-testid="user-form-username-input"
               disabled={isEditing || isSubmitting}
               autoCapitalize="none"
@@ -231,7 +304,7 @@ export const UserFormPage: React.FC = () => {
                 aria-pressed={role === 'EMPLOYEE'}
                 data-testid="user-form-role-EMPLOYEE"
                 onClick={() => setRole('EMPLOYEE')}
-                className={`min-h-[64px] rounded-xl border p-3.5 text-left transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                className={`min-h-[64px] rounded-xl border p-3.5 text-left transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                   role === 'EMPLOYEE'
                     ? 'border-brand-primary bg-brand-light text-ink-primary'
                     : 'border-border bg-surface-card text-ink-primary'
@@ -250,7 +323,7 @@ export const UserFormPage: React.FC = () => {
                 aria-pressed={role === 'OWNER'}
                 data-testid="user-form-role-OWNER"
                 onClick={() => setRole('OWNER')}
-                className={`min-h-[64px] rounded-xl border p-3.5 text-left transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                className={`min-h-[64px] rounded-xl border p-3.5 text-left transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                   role === 'OWNER'
                     ? 'border-brand-primary bg-brand-light text-ink-primary'
                     : 'border-border bg-surface-card text-ink-primary'
@@ -283,7 +356,7 @@ export const UserFormPage: React.FC = () => {
                   aria-pressed={selectedUnitSlug === 'borracharia'}
                   data-testid="user-form-unit-borracharia"
                   onClick={() => setSelectedUnitSlug('borracharia')}
-                  className={`min-h-[56px] rounded-xl border p-3 text-center text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                  className={`min-h-[56px] rounded-xl border p-3 text-center text-base font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                     selectedUnitSlug === 'borracharia'
                       ? 'border-unit-borracharia-dark bg-unit-borracharia text-white'
                       : 'border-border bg-surface-card text-ink-primary'
@@ -297,7 +370,7 @@ export const UserFormPage: React.FC = () => {
                   aria-pressed={selectedUnitSlug === 'mecanica_motos'}
                   data-testid="user-form-unit-mecanica_motos"
                   onClick={() => setSelectedUnitSlug('mecanica_motos')}
-                  className={`min-h-[56px] rounded-xl border p-3 text-center text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                  className={`min-h-[56px] rounded-xl border p-3 text-center text-base font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                     selectedUnitSlug === 'mecanica_motos'
                       ? 'border-unit-mecanica-dark bg-unit-mecanica text-white'
                       : 'border-border bg-surface-card text-ink-primary'
@@ -316,10 +389,18 @@ export const UserFormPage: React.FC = () => {
           <PasswordInput
             label={
               isEditing
-                ? 'Nova senha (deixe em branco para não mudar)'
-                : 'Senha de acesso (mínimo 6 caracteres)'
+                ? 'Nova senha local (opcional — deixe em branco para não mudar)'
+                : hasGoogleEmail
+                  ? 'Senha local (opcional — o acesso será pela conta Google)'
+                  : 'Senha de acesso (mínimo 6 caracteres)'
             }
-            placeholder={isEditing ? 'Digite apenas se quiser trocar' : 'Mínimo 6 caracteres'}
+            placeholder={
+              isEditing
+                ? 'Digite apenas se quiser trocar'
+                : hasGoogleEmail
+                  ? 'Opcional quando houver e-mail Google'
+                  : 'Mínimo 6 caracteres'
+            }
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             data-testid="user-form-password-input"

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button } from '../../../design-system';
-import { formatCurrencyBRL } from '../../../utils/format';
+import { formatCurrencyBRL, formatPaymentMethodBR } from '../../../utils/format';
 
 export interface ReceiptItem {
   name: string;
@@ -124,8 +124,8 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({
         </div>
         <div className="flex justify-between gap-2">
           <span>Forma de Pagamento:</span>
-          <span data-testid="receipt-payment-method" className="font-bold uppercase">
-            {paymentMethod}
+          <span data-testid="receipt-payment-method" className="font-bold">
+            {formatPaymentMethodBR(paymentMethod)}
           </span>
         </div>
         {remainingBalance !== undefined && remainingBalance !== null && (

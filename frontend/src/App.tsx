@@ -1,6 +1,6 @@
 import React from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { Button, Card, SkeletonCard } from './design-system';
+import { Button, Card, SkeletonCard, SystemIcon } from './design-system';
 import { AuthProvider, useAuth } from './core/auth/AuthContext';
 import { LoginPage } from './core/auth/LoginPage';
 import { AppShell, ForbiddenScreen } from './core/layout/AppShell';
@@ -284,6 +284,14 @@ const ProtectedLazyRoute: React.FC<{
   );
 };
 
+const ClientsListRoute: React.FC = () => {
+  const location = useLocation();
+  const state = location.state as { globalSearchNonce?: number } | null;
+  const searchKey = state?.globalSearchNonce ?? 'default';
+
+  return <ClientsAndVehiclesListPage key={searchKey} />;
+};
+
 const ModuleRoutePlaceholder: React.FC<{ moduleCode: CanonicalModuleCode }> = ({
   moduleCode,
 }) => {
@@ -303,8 +311,11 @@ const ModuleRoutePlaceholder: React.FC<{ moduleCode: CanonicalModuleCode }> = ({
   return (
     <AppShell title={def.name} backTo="/" showBottomNav={true}>
       <Card className="space-y-4 text-center p-6">
-        <div className="text-3xl" aria-hidden="true">
-          {def.icon}
+        <div
+          className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-surface-muted text-ink-primary"
+          aria-hidden="true"
+        >
+          <SystemIcon name={def.icon} className="h-6 w-6" />
         </div>
         <h2 className="text-xl font-bold text-ink-primary">
           {def.name} — {activeUnit?.name || 'Unidade Ativa'}
@@ -351,7 +362,7 @@ export const AppRoutes: React.FC = () => {
         path="/clientes"
         element={
           <ProtectedLazyRoute showBottomNav={true}>
-            <ClientsAndVehiclesListPage />
+            <ClientsListRoute />
           </ProtectedLazyRoute>
         }
       />
@@ -384,7 +395,7 @@ export const AppRoutes: React.FC = () => {
         path="/veiculos"
         element={
           <ProtectedLazyRoute showBottomNav={true}>
-            <ClientsAndVehiclesListPage />
+            <ClientsListRoute />
           </ProtectedLazyRoute>
         }
       />

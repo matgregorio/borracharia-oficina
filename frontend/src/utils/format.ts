@@ -146,6 +146,39 @@ export function formatUserRole(role: UserRole): string {
   return role === 'OWNER' ? 'Dono' : 'Funcionário';
 }
 
+const PAYMENT_METHOD_BR_LABELS: Record<string, string> = {
+  CASH: 'Dinheiro',
+  DINHEIRO: 'Dinheiro',
+  PIX: 'PIX',
+  DEBIT_CARD: 'Cartão Débito',
+  CARTAO_DEBITO: 'Cartão Débito',
+  DEBIT: 'Cartão Débito',
+  CREDIT_CARD: 'Cartão Crédito',
+  CARTAO_CREDITO: 'Cartão Crédito',
+  CREDIT: 'Cartão Crédito',
+  FIADO: 'Fiado',
+  BANK_TRANSFER: 'Transferência',
+  TRANSFERENCIA: 'Transferência',
+  BOLETO: 'Boleto',
+  CHECK: 'Cheque',
+  CHEQUE: 'Cheque',
+};
+
+/**
+ * Formata código/enum de forma de pagamento (ex.: CASH, DINHEIRO, PIX, DEBIT_CARD, CREDIT_CARD, FIADO)
+ * para rótulo amigável em PT-BR, preservando textos livres não mapeados.
+ */
+export function formatPaymentMethodBR(method?: string | null): string {
+  if (!method || !method.trim()) return 'Não informado';
+  const trimmed = method.trim();
+  const normalizedKey = trimmed
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[\s-]+/g, '_');
+  return PAYMENT_METHOD_BR_LABELS[normalizedKey] ?? trimmed;
+}
+
 export function buildWhatsAppLink(phone: string, message: string): string {
   const digits = phone.replace(/\D/g, '');
   const fullPhone = digits.startsWith('55') ? digits : `55${digits}`;

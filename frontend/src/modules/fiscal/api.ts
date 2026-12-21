@@ -4,6 +4,7 @@ import {
   getAccessToken,
   performTokenRefresh,
 } from '../../api/client';
+import { executeBrowserMockRequest, isClientMockApiEnabled } from '../../api/mockEngine';
 import type {
   FiscalCancelRequest,
   FiscalDocumentDetailResponse,
@@ -44,8 +45,11 @@ async function fetchWithAuthRaw(
   }
 
   let response: Response;
+  const targetUrl = buildFiscalUrl(path);
   try {
-    response = await fetch(buildFiscalUrl(path), { ...init, headers });
+    response = isClientMockApiEnabled()
+      ? executeBrowserMockRequest(targetUrl, { ...init, headers })
+      : await fetch(targetUrl, { ...init, headers });
   } catch {
     throw new ApiError(
       0,

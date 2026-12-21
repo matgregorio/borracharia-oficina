@@ -177,10 +177,12 @@ export const ReceivableDetailPage: React.FC = () => {
                   className="h-3 w-full rounded-full bg-surface-muted overflow-hidden"
                 >
                   <div
-                    className={`h-full transition-all ${
+                    className={`h-full w-full origin-left transition-transform duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] ${
                       isCreditExceeded ? 'bg-status-danger-solid' : 'bg-brand-primary'
                     }`}
-                    style={{ width: `${creditUsedPercent}%` }}
+                    style={{
+                      transform: `scaleX(${Math.min(1, Math.max(0, creditUsedPercent / 100))})`,
+                    }}
                   />
                 </div>
               </div>

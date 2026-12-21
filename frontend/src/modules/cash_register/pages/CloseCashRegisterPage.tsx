@@ -145,7 +145,7 @@ export const CloseCashRegisterPage: React.FC = () => {
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCountedCash(e.target.value)}
               placeholder="0,00"
               required
-              className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+              className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
             />
           </div>
 
@@ -164,7 +164,7 @@ export const CloseCashRegisterPage: React.FC = () => {
                 value={countedPix}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCountedPix(e.target.value)}
                 placeholder="0,00 (opcional)"
-                className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
               />
             </div>
 
@@ -182,7 +182,7 @@ export const CloseCashRegisterPage: React.FC = () => {
                 value={countedCards}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCountedCards(e.target.value)}
                 placeholder="0,00 (opcional)"
-                className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
               />
             </div>
           </div>
@@ -201,7 +201,7 @@ export const CloseCashRegisterPage: React.FC = () => {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Ex.: Troco restante guardado no cofre..."
-              className="w-full rounded-xl border border-border-strong bg-surface-card p-3 text-xs-safe text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+              className="w-full rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
             />
           </div>
         </Card>

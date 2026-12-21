@@ -116,7 +116,7 @@ export const ModulesSettingsPage: React.FC = () => {
               aria-pressed={isBorracharia}
               data-testid="modules-unit-switch-borracharia"
               onClick={() => void handleSwitchUnit('borracharia')}
-              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold flex items-center justify-center gap-1.5 transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                 isBorracharia
                   ? 'border-unit-borracharia-dark bg-unit-borracharia text-white'
                   : 'border-border bg-surface-card text-ink-primary'
@@ -131,7 +131,7 @@ export const ModulesSettingsPage: React.FC = () => {
               aria-pressed={!isBorracharia}
               data-testid="modules-unit-switch-mecanica_motos"
               onClick={() => void handleSwitchUnit('mecanica_motos')}
-              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold flex items-center justify-center gap-1.5 transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                 !isBorracharia
                   ? 'border-unit-mecanica-dark bg-unit-mecanica text-white'
                   : 'border-border bg-surface-card text-ink-primary'

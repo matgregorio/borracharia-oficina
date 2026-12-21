@@ -74,7 +74,7 @@ export const ScheduleCard: React.FC<ScheduleCardProps> = ({
   return (
     <div
       data-testid="schedule-card"
-      className="rounded-2xl border border-border-strong bg-surface-card p-4 shadow-sm space-y-3 transition-all hover:border-brand-primary"
+      className="rounded-2xl border border-border-strong bg-surface-card p-4 shadow-sm space-y-3 transition-tactile hover:border-brand-primary"
     >
       {/* Horário e Badge de Status */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">

@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import {
   FALLBACK_SEED_PASSWORD,
@@ -5,6 +7,8 @@ import {
   SEED_PASSWORD,
   SEED_USERS,
 } from '../helpers/api-and-auth';
+
+const IOS_VISUAL_SCREENSHOT_DIR = path.resolve(__dirname, '../test-results/ios-visual');
 
 test.describe('Fase 11 — Motion Design, Safe Areas iOS e Interatividade 3D/Dataviz', () => {
   test.use({
@@ -42,10 +46,11 @@ test.describe('Fase 11 — Motion Design, Safe Areas iOS e Interatividade 3D/Dat
     await expect(primaryAction).toBeVisible();
 
     const buttonClass = await primaryAction.getAttribute('class');
-    // Deve possuir recoil de escala ativa e timing spring
+    // Deve possuir recoil de escala ativa e timing spring GPU-safe
     expect(buttonClass).toContain('active:scale-[0.96]');
     expect(buttonClass).toContain('will-change-transform');
     expect(buttonClass).toContain('touch-manipulation');
+    expect(buttonClass).not.toContain('transition-all');
   });
 
   test('3. BottomSheetModal com drag handle e animação spring ao abrir modal', async ({ page }) => {
@@ -58,6 +63,7 @@ test.describe('Fase 11 — Motion Design, Safe Areas iOS e Interatividade 3D/Dat
     // Modal drawer estilo iOS BottomSheet
     const bottomSheet = page.getByTestId('bottom-sheet-modal');
     await expect(bottomSheet).toBeVisible();
+    await expect(page.getByTestId('bottom-sheet-drag-handle')).toBeVisible();
 
     // Confirma que os botões do modal estão visíveis e com safe areas
     const confirmBtn = page.getByTestId('logout-confirm-button');
@@ -252,5 +258,498 @@ test.describe('Fase 11 — Motion Design, Safe Areas iOS e Interatividade 3D/Dat
     }
 
     await expect(page.getByTestId('app-header')).toBeVisible();
+  });
+
+  test('9. iPhone 390x844: Header sem truncamento, zero transition-all, filtros /orcamentos limpos e /caixa sem enums crus', async ({
+    page,
+  }) => {
+    await loginViaUI(page, SEED_USERS.owner1, SEED_PASSWORD);
+
+    // 9a. Saudação na Home não deve truncar nem estourar o header em 390px
+    const greeting = page.getByTestId('header-user-greeting');
+    await expect(greeting).toBeVisible();
+    const greetingOverflow = await greeting.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+    expect(greetingOverflow, 'Saudação no header truncou em 390px').toBe(false);
+
+    // 9b. Controles primários não devem computar transition-property: all
+    for (const testId of [
+      'home-primary-action-button',
+      'unit-switch-borracharia',
+      'nav-tab-home',
+    ] as const) {
+      const prop = await page
+        .getByTestId(testId)
+        .evaluate((el) => window.getComputedStyle(el).transitionProperty);
+      expect(prop, `Controle ${testId} ainda usa transition-property: all`).not.toBe('all');
+    }
+
+    // 9c. Título em /configuracoes totalmente visível sem truncamento ("Configurações do Sistema")
+    await page.goto('/configuracoes');
+    const settingsTitle = page.getByTestId('header-page-title');
+    await expect(settingsTitle).toContainText('Configurações do Sistema');
+    const titleOverflow = await settingsTitle.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+    expect(titleOverflow, 'Título de Configurações truncou em 390px').toBe(false);
+
+    // 9d. Filtros em /orcamentos sem scrollbar horizontal e sem corte do chip "Convertidos"
+    await page.goto('/orcamentos');
+    const quotesFilterBar = page.getByTestId('quotes-filter-bar');
+    await expect(quotesFilterBar).toBeVisible();
+    const filterOverflow = await quotesFilterBar.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+    expect(filterOverflow, 'Barra de filtros em /orcamentos tem overflow horizontal em 390px').toBe(false);
+    await expect(page.getByTestId('quotes-filter-CONVERTED')).toBeVisible();
+
+    // 9e. /caixa sem enums crus em inglês (SERVICE_PAYMENT, EXPENSE, CASH, RECEIVABLE_PAYMENT)
+    await page.goto('/caixa');
+    const cashList = page.getByTestId('cash-movements-list');
+    if (await cashList.isVisible()) {
+      const text = (await cashList.innerText()) || '';
+      expect(text).not.toMatch(/\b(SERVICE_PAYMENT|RECEIVABLE_PAYMENT|EXPENSE|CASH)\b/);
+    }
+  });
+
+  test('10. Gesto swipe-down no BottomSheetModal e captura de screenshots visuais iOS (390x844)', async ({
+    page,
+  }) => {
+    fs.mkdirSync(IOS_VISUAL_SCREENSHOT_DIR, { recursive: true });
+
+    // Screenshot 1: Login iOS
+    await page.goto('/login');
+    await page.evaluate(() => {
+      window.localStorage.clear();
+      window.sessionStorage.clear();
+    });
+    await page.goto('/login');
+    await expect(page.getByTestId('login-quick-access-panel')).toBeVisible();
+    await page.screenshot({
+      path: path.join(IOS_VISUAL_SCREENSHOT_DIR, '01-login-ios.png'),
+      fullPage: false,
+    });
+
+    // Autentica e captura Home (KPIs + Chart)
+    await loginViaUI(page, SEED_USERS.owner1, SEED_PASSWORD);
+    await expect(page.getByTestId('home-interactive-dashboard')).toBeVisible();
+    await page.screenshot({
+      path: path.join(IOS_VISUAL_SCREENSHOT_DIR, '02-home-kpis-chart-ios.png'),
+      fullPage: false,
+    });
+
+    // Abre BottomSheetModal, captura screenshot e fecha via gesto swipe-down no drag handle
+    await page.getByTestId('header-logout-button').click();
+    const bottomSheet = page.getByTestId('bottom-sheet-modal');
+    await expect(bottomSheet).toBeVisible();
+
+    const dragHandle = page.getByTestId('bottom-sheet-drag-handle');
+    await expect(dragHandle).toBeVisible();
+    await page.screenshot({
+      path: path.join(IOS_VISUAL_SCREENSHOT_DIR, '03-bottom-sheet-open-ios.png'),
+      fullPage: false,
+    });
+
+    const handleBox = await dragHandle.boundingBox();
+    expect(handleBox).not.toBeNull();
+    const startX = handleBox!.x + handleBox!.width / 2;
+    const startY = handleBox!.y + handleBox!.height / 2;
+
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    await page.mouse.move(startX, startY + 140, { steps: 10 });
+    await page.mouse.up();
+    await expect(bottomSheet).not.toBeVisible();
+
+    // Screenshot 4: Caixa PT-BR
+    await page.goto('/caixa');
+    await expect(page.getByTestId('app-header')).toBeVisible();
+    await page.screenshot({
+      path: path.join(IOS_VISUAL_SCREENSHOT_DIR, '04-caixa-ptbr-ios.png'),
+      fullPage: false,
+    });
+
+    // Screenshot 5: Relatórios Dataviz (aguarda draw-in de 650ms concluir para captura limpa)
+    await page.goto('/relatorios');
+    await expect(page.getByTestId('interactive-profit-chart')).toBeVisible();
+    await page.waitForTimeout(750);
+    await page.screenshot({
+      path: path.join(IOS_VISUAL_SCREENSHOT_DIR, '05-relatorios-dataviz-ios.png'),
+      fullPage: false,
+    });
+  });
+
+  test('11. Acessibilidade (roles ARIA) e conformidade com prefers-reduced-motion: reduce', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await loginViaUI(page, SEED_USERS.owner1, SEED_PASSWORD);
+
+    // Verifica que transições colapsam para <= 1ms sob reduced-motion
+    const primaryDuration = await page
+      .getByTestId('home-primary-action-button')
+      .evaluate((el) => window.getComputedStyle(el).transitionDuration);
+    expect(parseFloat(primaryDuration)).toBeLessThanOrEqual(0.01);
+
+    // Verifica papéis ARIA essenciais na árvore semântica
+    await expect(page.getByRole('navigation', { name: 'Navegação principal' })).toBeVisible();
+    await expect(page.getByRole('search')).toBeVisible();
+    await expect(page.getByRole('tablist', { name: 'Visões operacionais do pátio' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: /No Pátio/i })).toHaveAttribute('aria-selected', 'true');
+
+    // Dialog ARIA ao abrir confirmação
+    await page.getByTestId('header-logout-button').click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute('aria-modal', 'true');
+    await page.getByTestId('logout-cancel-button').click();
+    await expect(dialog).not.toBeVisible();
+  });
+
+  test('12. Auditoria Pós-Correção iOS 390x844: Toast inferior sem sobreposição, BottomSheet blur/foco, Checklist PT-BR e selects/textareas >= 16px', async ({
+    page,
+  }) => {
+    await loginViaUI(page, SEED_USERS.owner1, SEED_PASSWORD);
+
+    // 12a. Toast ao trocar de unidade aparece na parte inferior e NÃO sobrepõe o seletor de unidade
+    const borrachariaBtn = page.getByTestId('unit-switch-borracharia');
+    const motosBtn = page.getByTestId('unit-switch-mecanica_motos');
+    await expect(borrachariaBtn).toBeVisible();
+    await expect(motosBtn).toBeVisible();
+
+    const wasBorrachariaActive = (await borrachariaBtn.getAttribute('aria-pressed')) === 'true';
+    await (wasBorrachariaActive ? motosBtn : borrachariaBtn).click();
+
+    const toast = page.getByTestId('toast-notification');
+    await expect(toast).toBeVisible();
+
+    const [toastBox, borrachariaBox, motosBox] = await Promise.all([
+      toast.boundingBox(),
+      borrachariaBtn.boundingBox(),
+      motosBtn.boundingBox(),
+    ]);
+    expect(toastBox).not.toBeNull();
+    expect(borrachariaBox).not.toBeNull();
+    expect(motosBox).not.toBeNull();
+
+    // Verifica que Toast está na metade inferior da viewport (844px) e totalmente abaixo do seletor de unidade
+    expect(toastBox!.y, 'Toast deve aparecer na parte inferior da tela').toBeGreaterThan(422);
+    expect(
+      toastBox!.y,
+      'Toast não deve sobrepor o botão unit-switch-borracharia'
+    ).toBeGreaterThanOrEqual(borrachariaBox!.y + borrachariaBox!.height);
+    expect(
+      toastBox!.y,
+      'Toast não deve sobrepor o botão unit-switch-mecanica_motos'
+    ).toBeGreaterThanOrEqual(motosBox!.y + motosBox!.height);
+
+    // Retorna para Borracharia para validar OS #0001
+    if (wasBorrachariaActive) {
+      await borrachariaBtn.click();
+      await expect(borrachariaBtn).toHaveAttribute('aria-pressed', 'true');
+    }
+
+    // 12b. BottomSheetModal: backdropFilter !== 'none', foco movido para dentro ao abrir e restaurado ao fechar
+    const logoutBtn = page.getByTestId('header-logout-button');
+    await logoutBtn.focus();
+    await expect(logoutBtn).toBeFocused();
+    await logoutBtn.click();
+
+    const bottomSheet = page.getByTestId('bottom-sheet-modal');
+    await expect(bottomSheet).toBeVisible();
+
+    const backdropFilter = await bottomSheet.evaluate((dialogEl) => {
+      const backdropEl = dialogEl.querySelector(
+        '[data-testid="bottom-sheet-backdrop"], :scope > [aria-hidden="true"]'
+      );
+      if (!backdropEl) return 'none';
+      const style = window.getComputedStyle(backdropEl);
+      return (
+        style.backdropFilter ||
+        (style as unknown as { webkitBackdropFilter?: string }).webkitBackdropFilter ||
+        'none'
+      );
+    });
+    expect(backdropFilter, 'BottomSheetModal deve aplicar backdrop-filter blur').not.toBe('none');
+
+    await expect
+      .poll(() =>
+        bottomSheet.evaluate((dialogEl) => dialogEl.contains(document.activeElement))
+      )
+      .toBe(true);
+
+    await page.getByTestId('logout-cancel-button').click();
+    await expect(bottomSheet).not.toBeVisible();
+    await expect(logoutBtn).toBeFocused();
+
+    // 12c. Detalhe de OS (/ordens-servico -> OS #0001): checklist com nível de combustível traduzido em PT-BR
+    await page.goto('/ordens-servico');
+    const os0001Card = page
+      .getByTestId('work-order-card')
+      .filter({ hasText: '#0001' })
+      .first();
+    await expect(os0001Card).toBeVisible();
+    await os0001Card.locator('[role="button"]').first().click();
+
+    await expect(page.getByTestId('work-order-detail-number')).toContainText('#0001');
+    const checklistHeading = page.getByRole('heading', { name: /Checklist de Entrada/i });
+    await expect(checklistHeading).toBeVisible();
+
+    const detailMainText = (await page.locator('main').innerText()) || '';
+    expect(detailMainText).not.toContain('Nível HALF');
+    expect(detailMainText).not.toMatch(/\b(EMPTY|ONE_QUARTER|HALF|THREE_QUARTERS|FULL)\b/);
+    expect(detailMainText).toMatch(
+      /Combustível:\s*(?:Nível\s+)?(1\/2|Meio|Reserva|1\/4|3\/4|Cheio|Vazio)/i
+    );
+
+    // 12d. <select> e <textarea> em /ordens-servico/nova com font-size >= 16px no viewport 390x844 (zero auto-zoom iOS)
+    await page.goto('/ordens-servico/nova');
+    await expect(page.getByTestId('work-order-form-vehicle-select')).toBeVisible();
+    await expect(page.getByTestId('work-order-description-input')).toBeVisible();
+
+    const formFields = await page.evaluate(() => {
+      const elements = Array.from(document.querySelectorAll('select, textarea'));
+      return elements.map((el) => ({
+        tag: el.tagName.toLowerCase(),
+        id: el.id || el.getAttribute('data-testid') || 'unnamed',
+        fontSize: parseFloat(window.getComputedStyle(el).fontSize),
+      }));
+    });
+
+    expect(formFields.length).toBeGreaterThanOrEqual(4);
+    for (const field of formFields) {
+      expect(
+        field.fontSize,
+        `<${field.tag} id="${field.id}"> tem font-size ${field.fontSize}px (< 16px dispara auto-zoom no iOS Safari)`
+      ).toBeGreaterThanOrEqual(16);
+    }
+  });
+
+  test('13. Matriz Completa das 8 Categorias da Auditoria em Todas as Rotas e Formulários (iPhone 390x844)', async ({
+    page,
+  }) => {
+    await loginViaUI(page, SEED_USERS.owner1, SEED_PASSWORD);
+
+    // Rotas principais + sub-rotas de formulário para varredura completa em 390x844
+    const allRoutes = [
+      '/',
+      '/clientes',
+      '/clientes/novo',
+      '/veiculos/novo',
+      '/ordens-servico',
+      '/ordens-servico/nova',
+      '/orcamentos',
+      '/orcamentos/novo',
+      '/estoque',
+      '/estoque/produtos/novo',
+      '/caixa',
+      '/caixa/movimentacoes/nova',
+      '/fiado',
+      '/relatorios',
+      '/agendamentos',
+      '/agendamentos/novo',
+      '/configuracoes',
+      '/configuracoes/modulos',
+      '/configuracoes/usuarios',
+      '/configuracoes/fiscal',
+    ] as const;
+
+    const forbiddenRawEnums = /\b(SERVICE_PAYMENT|RECEIVABLE_PAYMENT|WORK_ORDER_OUT|PURCHASE_ENTRY|MANUAL_ADJUSTMENT|Nível HALF|ONE_QUARTER|THREE_QUARTERS)\b/;
+
+    for (const route of allRoutes) {
+      await page.goto(route);
+      await expect(page.getByTestId('app-header')).toBeVisible();
+      await expect(page.locator('main')).toBeVisible();
+
+      const audit = await page.evaluate(() => {
+        const scrollWidth = document.documentElement.scrollWidth;
+        const innerWidth = window.innerWidth;
+
+        // Categoria 1: Zero transition-all ativo (transitionDuration > 0 com transitionProperty === 'all')
+        const interactiveEls = Array.from(
+          document.querySelectorAll<HTMLElement>('button, a, [role="tab"], [role="button"]')
+        ).filter((el) => el.offsetParent !== null);
+
+        const transitionAllOffenders = interactiveEls
+          .filter((el) => {
+            const st = window.getComputedStyle(el);
+            const dur = parseFloat(st.transitionDuration || '0');
+            return st.transitionProperty === 'all' && Number.isFinite(dur) && dur > 0;
+          })
+          .map((el) => el.getAttribute('data-testid') || el.tagName);
+
+        // Categoria 3: Header sem truncamento (scrollWidth <= clientWidth + 2)
+        const titleEl = document.querySelector<HTMLElement>(
+          '[data-testid="header-page-title"], [data-testid="header-user-greeting"]'
+        );
+        const titleOverflow = titleEl ? titleEl.scrollWidth - titleEl.clientWidth : 0;
+
+        // Categoria 6: Zero inputs/selects/textareas visíveis < 16px no mobile 390px
+        const formControls = Array.from(
+          document.querySelectorAll<HTMLElement>(
+            'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea'
+          )
+        ).filter((el) => el.offsetParent !== null);
+
+        const smallInputs = formControls
+          .map((el) => ({
+            id: el.id || el.getAttribute('data-testid') || el.tagName,
+            fontSize: parseFloat(window.getComputedStyle(el).fontSize),
+          }))
+          .filter((item) => Number.isFinite(item.fontSize) && item.fontSize < 16);
+
+        // Touch action manipulation nos botões visíveis
+        const missingTouchAction = Array.from(
+          document.querySelectorAll<HTMLElement>('button')
+        )
+          .filter((el) => el.offsetParent !== null)
+          .filter((el) => {
+            const ta = window.getComputedStyle(el).touchAction;
+            return ta !== 'manipulation' && ta !== 'none';
+          })
+          .map((el) => el.getAttribute('data-testid') || el.textContent?.trim().slice(0, 20) || 'button');
+
+        const mainText = document.querySelector('main')?.innerText || '';
+
+        return {
+          scrollWidth,
+          innerWidth,
+          transitionAllOffenders,
+          titleOverflow,
+          smallInputs,
+          missingTouchAction,
+          mainText,
+        };
+      });
+
+      expect(
+        audit.scrollWidth,
+        `[Cat.3/5] Overflow horizontal em ${route}: scrollWidth=${audit.scrollWidth} > innerWidth=${audit.innerWidth}`
+      ).toBeLessThanOrEqual(audit.innerWidth + 1);
+
+      expect(
+        audit.transitionAllOffenders,
+        `[Cat.1] transition-all encontrado em ${route}`
+      ).toEqual([]);
+
+      expect(
+        audit.titleOverflow,
+        `[Cat.3] Título truncado no header em ${route}`
+      ).toBeLessThanOrEqual(2);
+
+      expect(
+        audit.smallInputs,
+        `[Cat.6] Inputs < 16px (auto-zoom iOS) em ${route}`
+      ).toEqual([]);
+
+      expect(
+        audit.missingTouchAction,
+        `[Cat.1] Botões sem touch-action: manipulation em ${route}`
+      ).toEqual([]);
+
+      expect(
+        audit.mainText,
+        `[Cat.6] Enum cru em inglês encontrado em ${route}`
+      ).not.toMatch(forbiddenRawEnums);
+    }
+
+    // Categoria 2: Barra de limite de fiado usa GPU scaleX (transform !== 'none')
+    await page.goto('/fiado');
+    const firstClientCard = page.locator('[data-testid^="receivable-client-card-"]').first();
+    if ((await firstClientCard.count()) > 0) {
+      await firstClientCard.click();
+      const progressBar = page.locator('[data-testid="credit-limit-progress-bar"], [role="progressbar"] > div').first();
+      if ((await progressBar.count()) > 0) {
+        const barTransform = await progressBar.evaluate((el) => window.getComputedStyle(el).transform);
+        expect(barTransform).not.toBe('none');
+      }
+    }
+
+    // Categoria 8: InteractiveProfitChart atualiza data-signature ao trocar período na Home
+    await page.goto('/');
+    const chartSvg = page.locator('[data-testid="interactive-profit-chart"] svg').first();
+    await expect(chartSvg).toBeVisible();
+    const sigMonth = await chartSvg.getAttribute('data-signature');
+    await page.getByTestId('home-dashboard-period-TODAY').click();
+    await expect.poll(() => chartSvg.getAttribute('data-signature')).not.toBe(sigMonth);
+
+    // Categoria 4: Centavos do KPI Receita Bruta visíveis sem corte e título corrigido
+    await page.getByTestId('home-dashboard-period-MONTH').click();
+    await expect(page.getByTestId('home-kpi-gross-revenue')).toContainText(/R\$\s*6\.120,00/);
+    await expect(page.getByTestId('interactive-profit-chart')).toContainText(
+      'Evolução Financeira (Receita vs. Resultado Líquido)'
+    );
+  });
+
+  test('14. 5 Melhorias de Navegação (Gaveta, Faixa Unidade, +, Busca Global, Sidebar Desktop, Contexto) e Google Allowlist', async ({
+    page,
+  }) => {
+    // 14a. Tela de Login exibe seção Google Allowlist
+    await page.goto('/login');
+    await page.evaluate(() => {
+      window.localStorage.clear();
+      window.sessionStorage.clear();
+    });
+    await page.goto('/login');
+    await expect(page.getByTestId('google-login-section')).toBeVisible();
+
+    await loginViaUI(page, SEED_USERS.owner1, SEED_PASSWORD);
+
+    // 14b. Faixa de identidade visual da unidade (Azul Borracharia <-> Âmbar Motos)
+    const identityBar = page.getByTestId('unit-identity-bar');
+    await expect(identityBar).toBeVisible();
+    await page.getByTestId('unit-switch-borracharia').click();
+    await expect(identityBar).toHaveClass(/bg-blue-500/);
+
+    await page.getByTestId('unit-switch-mecanica_motos').click();
+    await expect(identityBar).toHaveClass(/bg-amber-500/);
+    await page.getByTestId('unit-switch-borracharia').click();
+    await expect(identityBar).toHaveClass(/bg-blue-500/);
+
+    // 14c. Gaveta Rápida de Módulos (1 toque para Caixa Diário)
+    await page.getByTestId('header-modules-menu-button').click();
+    const modulesDrawer = page.getByTestId('modules-drawer-modal');
+    await expect(modulesDrawer).toBeVisible();
+    await modulesDrawer.getByRole('button', { name: /Caixa/i }).first().click();
+    await expect(page).toHaveURL(/\/caixa$/);
+
+    // 14d. Botão Global + (Ação Rápida)
+    await page.getByTestId('header-quick-action-button').click();
+    const quickActionModal = page.getByTestId('quick-action-modal');
+    await expect(quickActionModal).toBeVisible();
+    await quickActionModal.getByRole('button', { name: /Nova Ordem de Serviço/i }).click();
+    await expect(page).toHaveURL(/\/ordens-servico\/nova$/);
+
+    // 14e. Busca Global no Header
+    await page.getByTestId('header-global-search-button').click();
+    const searchModal = page.getByTestId('global-search-modal');
+    await expect(searchModal).toBeVisible();
+    await searchModal.locator('input[type="search"]').fill('ABC1D23');
+    await searchModal.getByRole('button', { name: /Buscar/i }).click();
+    await expect(page).toHaveURL(/\/clientes\?q=ABC1D23/);
+
+    // 14f. Preservação de contexto ao trocar unidade a partir de sub-rota de detalhe de OS
+    await page.goto('/ordens-servico');
+    const osCard = page.getByTestId('work-order-card').first();
+    await expect(osCard).toBeVisible();
+    await osCard.locator('[role="button"]').first().click();
+    await expect(page).toHaveURL(/\/ordens-servico\/.+/);
+    await page.getByTestId('unit-switch-mecanica_motos').click();
+    await expect(page).toHaveURL(/\/ordens-servico$/);
+
+    // 14g. Cadastro de conta Google autorizada em Ajustes > Equipe e Acessos (sem senha)
+    await page.goto('/configuracoes/usuarios/novo');
+    const emailInput = page.getByTestId('user-form-email-input');
+    await expect(emailInput).toBeVisible();
+    const emailFontSize = await emailInput.evaluate((el) =>
+      parseFloat(window.getComputedStyle(el).fontSize)
+    );
+    expect(emailFontSize).toBeGreaterThanOrEqual(16);
+
+    // 14h. Sidebar Desktop visível em 1280x800 e BottomNav oculta
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    await expect(page.getByTestId('desktop-sidebar')).toBeVisible();
+    await expect(page.getByTestId('bottom-nav')).toBeHidden();
+    const desktopMetrics = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(desktopMetrics.scrollWidth).toBeLessThanOrEqual(desktopMetrics.innerWidth + 1);
   });
 });

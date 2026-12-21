@@ -53,7 +53,7 @@ export const Button: React.FC<ButtonProps> = ({
       type={type}
       disabled={isDisabled}
       aria-busy={isLoading}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg transition-all duration-150 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] select-none touch-manipulation will-change-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-1 ${heightClass} ${widthClass} ${variantClasses[variant]} ${disabledClasses} ${loadingClasses} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg transition-tactile select-none touch-manipulation will-change-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-1 ${heightClass} ${widthClass} ${variantClasses[variant]} ${disabledClasses} ${loadingClasses} ${className}`}
       {...rest}
     >
       {isLoading ? (

@@ -5,7 +5,11 @@ import { ReceivablePaymentReceiptResponse } from '../../../api/schema';
 import { useUnit } from '../../../core/units/UnitContext';
 import { AppShell } from '../../../core/layout/AppShell';
 import { AlertBanner, SkeletonCard } from '../../../design-system';
-import { formatCurrencyBRL, formatDateTimeBR } from '../../../utils/format';
+import {
+  formatCurrencyBRL,
+  formatDateTimeBR,
+  formatPaymentMethodBR,
+} from '../../../utils/format';
 import { ReceiptActions, ReceiptView } from '../components/ReceiptView';
 
 export const ReceivablePaymentReceiptPage: React.FC = () => {
@@ -46,7 +50,7 @@ export const ReceivablePaymentReceiptPage: React.FC = () => {
       `*COMPROVANTE DE PAGAMENTO DE FIADO*\n` +
         `Oficina: ${receipt.unit_name}\n` +
         `Cliente: ${receipt.client_name}\n` +
-        `Valor Pago: ${formatCurrencyBRL(receipt.amount_paid)} via ${receipt.payment_method}\n` +
+        `Valor Pago: ${formatCurrencyBRL(receipt.amount_paid)} via ${formatPaymentMethodBR(receipt.payment_method)}\n` +
         `Saldo Devedor Restante: ${formatCurrencyBRL(receipt.remaining_balance)}\n` +
         `Data: ${formatDateTimeBR(receipt.paid_at)}\n\n` +
         `Agradecemos seu pagamento!`
@@ -85,7 +89,7 @@ export const ReceivablePaymentReceiptPage: React.FC = () => {
             clientName={receipt.client_name}
             dateStr={formatDateTimeBR(receipt.paid_at)}
             totalAmount={receipt.amount_paid}
-            paymentMethod={receipt.payment_method}
+            paymentMethod={formatPaymentMethodBR(receipt.payment_method)}
             remainingBalance={receipt.remaining_balance}
             notes="Quitação / Amortização de Fiado registrada no sistema."
           />

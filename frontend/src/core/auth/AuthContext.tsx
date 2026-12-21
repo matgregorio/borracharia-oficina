@@ -21,6 +21,7 @@ interface AuthContextValue {
   sessionExpiredBanner: string | null;
   clearSessionExpiredBanner: () => void;
   login: (credentials: LoginRequest) => Promise<UserProfile>;
+  loginWithGoogle: (credential: string) => Promise<UserProfile>;
   logout: () => Promise<void>;
 }
 
@@ -123,6 +124,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return tokenData.user;
   }, []);
 
+  const loginWithGoogle = useCallback(async (credential: string): Promise<UserProfile> => {
+    const tokenData = await apiClient.loginWithGoogle({ credential });
+    saveTokens(tokenData);
+    setSessionExpiredBanner(null);
+    setUser(tokenData.user);
+    return tokenData.user;
+  }, []);
+
   const logout = useCallback(async () => {
     const refresh = getRefreshToken();
     try {
@@ -149,6 +158,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       sessionExpiredBanner,
       clearSessionExpiredBanner,
       login,
+      loginWithGoogle,
       logout,
     }),
     [
@@ -160,6 +170,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       sessionExpiredBanner,
       clearSessionExpiredBanner,
       login,
+      loginWithGoogle,
       logout,
     ]
   );

@@ -97,7 +97,7 @@ export const InventoryListPage: React.FC = () => {
         {/* Campo de Busca em Destaque */}
         <SearchInput
           label="Buscar peça, pneu ou medida"
-          placeholder="Ex.: 175/70, Pirelli, câmara 18, óleo 10w30"
+          placeholder="Ex.: 175/70, Pirelli ou óleo"
           value={searchQuery}
           onChange={setSearchQuery}
           onClear={() => setSearchQuery('')}
@@ -106,15 +106,15 @@ export const InventoryListPage: React.FC = () => {
         />
 
         {/* Chips de Filtros Rápidos (gap-3) */}
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
           <button
             type="button"
             data-testid="inventory-filter-all"
             onClick={() => setActiveFilter('ALL')}
-            className={`min-h-[48px] rounded-xl border px-2 py-2 text-xs-safe font-bold transition-colors ${
+            className={`min-h-[46px] rounded-xl border px-2 py-2 text-xs-safe font-bold transition-tactile active:scale-[0.96] touch-manipulation ${
               activeFilter === 'ALL'
-                ? 'border-brand-primary bg-brand-primary text-white'
-                : 'border-border-strong bg-surface-card text-ink-primary'
+                ? 'border-brand-primary bg-brand-primary text-white shadow-xs'
+                : 'border-border-strong bg-surface-card text-ink-primary hover:bg-surface-muted/60'
             }`}
           >
             Todos ({totalProducts}) {activeFilter === 'ALL' ? '✓' : ''}
@@ -124,10 +124,10 @@ export const InventoryListPage: React.FC = () => {
             type="button"
             data-testid="inventory-filter-tires"
             onClick={() => setActiveFilter('TIRES')}
-            className={`min-h-[48px] rounded-xl border px-2 py-2 text-xs-safe font-bold transition-colors ${
+            className={`min-h-[46px] rounded-xl border px-2 py-2 text-xs-safe font-bold transition-tactile active:scale-[0.96] touch-manipulation ${
               activeFilter === 'TIRES'
-                ? 'border-brand-primary bg-brand-primary text-white'
-                : 'border-border-strong bg-surface-card text-ink-primary'
+                ? 'border-brand-primary bg-brand-primary text-white shadow-xs'
+                : 'border-border-strong bg-surface-card text-ink-primary hover:bg-surface-muted/60'
             }`}
           >
             Pneus ({tiresCount}) {activeFilter === 'TIRES' ? '✓' : ''}
@@ -137,12 +137,12 @@ export const InventoryListPage: React.FC = () => {
             type="button"
             data-testid="inventory-filter-low-stock"
             onClick={() => setActiveFilter('LOW_STOCK')}
-            className={`min-h-[48px] rounded-xl border px-2 py-2 text-xs-safe font-bold transition-colors ${
+            className={`min-h-[46px] rounded-xl border px-2 py-2 text-xs-safe font-bold transition-tactile active:scale-[0.96] touch-manipulation ${
               activeFilter === 'LOW_STOCK'
-                ? 'border-amber-600 bg-amber-600 text-white'
+                ? 'border-amber-600 bg-amber-600 text-white shadow-xs'
                 : criticalCount > 0
                 ? 'border-amber-400 bg-amber-50 text-amber-900 font-bold'
-                : 'border-border-strong bg-surface-card text-ink-primary'
+                : 'border-border-strong bg-surface-card text-ink-primary hover:bg-surface-muted/60'
             }`}
           >
             Baixo ({criticalCount}) {activeFilter === 'LOW_STOCK' ? '✓' : ''}
@@ -240,7 +240,7 @@ export const InventoryListPage: React.FC = () => {
           ) : products.length === 0 ? (
             <div data-testid="inventory-empty-state">
               <EmptyState
-                icon=""
+                icon="inventory"
                 title={
                   searchQuery.trim()
                     ? `Nenhum produto encontrado para "${searchQuery.trim()}"`

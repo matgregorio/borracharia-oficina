@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
 from fastapi import status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -60,6 +61,13 @@ def authenticate_user(
     ip_address: str | None,
 ) -> TokenResponse:
     settings = get_settings()
+    if settings.auth_google_only:
+        raise AppException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="GOOGLE_AUTH_REQUIRED",
+            message="O login com usuário e senha está desativado. Entre com sua conta Google pré-cadastrada.",
+        )
+
     normalized_username = username.strip().lower()
     user = db.query(User).filter(User.username == normalized_username).first()
 
@@ -77,6 +85,14 @@ def authenticate_user(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             code="ACCOUNT_LOCKED",
             message="Conta temporariamente bloqueada por excesso de tentativas. Tente novamente mais tarde.",
+        )
+
+    if user.password_hash is None:
+        verify_dummy_password(password)
+        raise AppException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            code="GOOGLE_AUTH_REQUIRED",
+            message="Esta conta utiliza acesso exclusivo via Google. Clique em Entrar com Google.",
         )
 
     if not verify_password(password, user.password_hash):
@@ -131,6 +147,120 @@ def authenticate_user(
         entity_type="user",
         entity_id=user.id,
         ip_address=ip_address,
+    )
+    db.commit()
+    return token_response
+
+
+def authenticate_google_user(
+    db: Session,
+    *,
+    credential: str,
+    user_agent: str | None,
+    ip_address: str | None,
+) -> TokenResponse:
+    settings = get_settings()
+    google_client_id = settings.google_client_id.strip()
+    if not google_client_id:
+        raise AppException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            code="GOOGLE_AUTH_NOT_CONFIGURED",
+            message="Autenticação Google não configurada no servidor.",
+        )
+
+    try:
+        from google.auth.transport import requests as google_requests
+        from google.oauth2 import id_token
+    except ImportError as exc:
+        raise AppException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            code="GOOGLE_AUTH_NOT_CONFIGURED",
+            message="Biblioteca google-auth não instalada no servidor.",
+        ) from exc
+
+    try:
+        idinfo = id_token.verify_oauth2_token(
+            credential,
+            google_requests.Request(),
+            google_client_id,
+        )
+    except Exception as exc:
+        raise AppException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            code="INVALID_GOOGLE_TOKEN",
+            message="Token do Google inválido ou expirado. Tente entrar novamente.",
+        ) from exc
+
+    email = idinfo.get("email")
+    email_verified = idinfo.get("email_verified")
+    google_sub = idinfo.get("sub")
+    avatar_url = idinfo.get("picture")
+
+    if (
+        email_verified is not True
+        or not isinstance(email, str)
+        or not email.strip()
+        or not isinstance(google_sub, str)
+        or not google_sub.strip()
+    ):
+        raise AppException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            code="GOOGLE_EMAIL_NOT_VERIFIED",
+            message="A conta Google precisa ter um e-mail verificado.",
+        )
+
+    normalized_email = email.strip().lower()
+    user = (
+        db.query(User)
+        .filter(func.lower(User.email) == normalized_email)
+        .first()
+    )
+
+    if user is None:
+        raise AppException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="EMAIL_NOT_AUTHORIZED",
+            message="Esta conta Google não está pré-cadastrada. Peça ao dono para autorizar seu e-mail em Ajustes > Equipe e Acessos.",
+        )
+
+    if not user.is_active:
+        raise AppException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="INACTIVE_USER",
+            message="Usuário inativo. Procure um administrador.",
+        )
+
+    if user.google_sub is not None and user.google_sub != google_sub:
+        raise AppException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="GOOGLE_ACCOUNT_MISMATCH",
+            message="Esta conta Google não corresponde à conta vinculada a este cadastro.",
+        )
+
+    if user.google_sub is None:
+        user.google_sub = google_sub
+
+    if isinstance(avatar_url, str) and avatar_url.strip():
+        user.avatar_url = avatar_url.strip()[:500]
+
+    user.failed_login_attempts = 0
+    user.locked_until = None
+
+    token_response = _issue_tokens(
+        db,
+        user=user,
+        user_agent=user_agent,
+        ip_address=ip_address,
+    )
+    log_audit(
+        db,
+        user_id=user.id,
+        unit_id=user.unit_id,
+        action="GOOGLE_LOGIN_SUCCESS",
+        entity_type="user",
+        entity_id=user.id,
+        ip_address=ip_address,
+        details={"email": normalized_email},
     )
     db.commit()
     return token_response

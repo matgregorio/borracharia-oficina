@@ -92,24 +92,27 @@ export const QuotesListPage: React.FC = () => {
         {/* Campo de Busca de Orçamentos */}
         <SearchInput
           label="Buscar por cliente, placa ou número"
-          placeholder="Ex.: ORC-0012, Roberto, ABC-1D23"
+          placeholder="Ex.: ORC-0012 ou ABC-1D23"
           value={searchQuery}
           onChange={setSearchQuery}
           onClear={() => setSearchQuery('')}
           data-testid="quotes-search-input"
         />
 
-        {/* Filtros de Status */}
-        <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+        {/* Filtros de Status (grid fluido 2x2 no mobile para zero corte e zero scrollbar) */}
+        <div
+          data-testid="quotes-filter-bar"
+          className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2"
+        >
           <button
             type="button"
             aria-pressed={activeFilter === 'ALL'}
             data-testid="quotes-filter-ALL"
             onClick={() => setActiveFilter('ALL')}
-            className={`min-h-[48px] shrink-0 rounded-xl border px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[44px] rounded-xl border px-3 py-2 text-xs-safe font-semibold transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               activeFilter === 'ALL'
-                ? 'border-brand-primary bg-brand-primary text-white'
-                : 'border-border-strong bg-surface-card text-ink-primary'
+                ? 'border-brand-primary bg-brand-primary text-white shadow-xs'
+                : 'border-border-strong bg-surface-card text-ink-primary hover:bg-surface-muted/60'
             }`}
           >
             Todos ({quotes.length}) {activeFilter === 'ALL' ? '✓' : ''}
@@ -120,10 +123,10 @@ export const QuotesListPage: React.FC = () => {
             aria-pressed={activeFilter === 'OPEN'}
             data-testid="quotes-filter-OPEN"
             onClick={() => setActiveFilter('OPEN')}
-            className={`min-h-[48px] shrink-0 rounded-xl border px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[44px] rounded-xl border px-3 py-2 text-xs-safe font-semibold transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               activeFilter === 'OPEN'
-                ? 'border-status-warning-border bg-status-warning-solid text-white font-bold'
-                : 'border-border-strong bg-surface-card text-ink-primary'
+                ? 'border-status-warning-border bg-status-warning-solid text-white shadow-xs'
+                : 'border-border-strong bg-surface-card text-ink-primary hover:bg-surface-muted/60'
             }`}
           >
             ● Abertos {activeFilter === 'OPEN' ? '✓' : ''}
@@ -134,10 +137,10 @@ export const QuotesListPage: React.FC = () => {
             aria-pressed={activeFilter === 'APPROVED'}
             data-testid="quotes-filter-APPROVED"
             onClick={() => setActiveFilter('APPROVED')}
-            className={`min-h-[48px] shrink-0 rounded-xl border px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[44px] rounded-xl border px-3 py-2 text-xs-safe font-semibold transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               activeFilter === 'APPROVED'
-                ? 'border-status-info-border bg-status-info-solid text-white font-bold'
-                : 'border-border-strong bg-surface-card text-ink-primary'
+                ? 'border-status-info-border bg-status-info-solid text-white shadow-xs'
+                : 'border-border-strong bg-surface-card text-ink-primary hover:bg-surface-muted/60'
             }`}
           >
             ● Aprovados {activeFilter === 'APPROVED' ? '✓' : ''}
@@ -148,10 +151,10 @@ export const QuotesListPage: React.FC = () => {
             aria-pressed={activeFilter === 'CONVERTED'}
             data-testid="quotes-filter-CONVERTED"
             onClick={() => setActiveFilter('CONVERTED')}
-            className={`min-h-[48px] shrink-0 rounded-xl border px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[44px] rounded-xl border px-3 py-2 text-xs-safe font-semibold transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               activeFilter === 'CONVERTED'
-                ? 'border-status-success-border bg-status-success-solid text-white font-bold'
-                : 'border-border-strong bg-surface-card text-ink-primary'
+                ? 'border-status-success-border bg-status-success-solid text-white shadow-xs'
+                : 'border-border-strong bg-surface-card text-ink-primary hover:bg-surface-muted/60'
             }`}
           >
             Convertidos {activeFilter === 'CONVERTED' ? '✓' : ''}
@@ -202,7 +205,7 @@ export const QuotesListPage: React.FC = () => {
           ) : quotes.length === 0 ? (
             <div data-testid="quotes-empty-state">
               <EmptyState
-                icon=""
+                icon="quotes"
                 title="Nenhum orçamento encontrado"
                 description="Crie propostas comerciais rápidas para seus clientes tocando no botão acima."
                 action={
@@ -242,7 +245,7 @@ export const QuotesListPage: React.FC = () => {
                         }
                       }}
                       onClick={() => navigate(`/orcamentos/${q.id}`)}
-                      className="cursor-pointer space-y-2.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 rounded-lg"
+                      className="cursor-pointer space-y-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent rounded-lg"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>

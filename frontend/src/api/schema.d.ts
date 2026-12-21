@@ -8,8 +8,14 @@ export interface paths {
   '/api/v1/health': {
     get: operations['getHealth'];
   };
+  '/api/v1/auth/config': {
+    get: operations['getAuthConfig'];
+  };
   '/api/v1/auth/login': {
     post: operations['login'];
+  };
+  '/api/v1/auth/google': {
+    post: operations['googleLogin'];
   };
   '/api/v1/auth/refresh': {
     post: operations['refreshToken'];
@@ -232,6 +238,13 @@ export interface components {
       username: string;
       password: string;
     };
+    GoogleLoginRequest: {
+      credential: string;
+    };
+    AuthConfigResponse: {
+      google_client_id?: string | null;
+      google_only: boolean;
+    };
     RefreshRequest: {
       refresh_token: string;
     };
@@ -241,6 +254,8 @@ export interface components {
     UserProfile: {
       id: string;
       username: string;
+      email?: string | null;
+      avatar_url?: string | null;
       full_name: string;
       role: components['schemas']['UserRole'];
       unit_id?: string | null;
@@ -277,6 +292,8 @@ export interface components {
     UserResponse: {
       id: string;
       username: string;
+      email?: string | null;
+      avatar_url?: string | null;
       full_name: string;
       role: components['schemas']['UserRole'];
       unit_id?: string | null;
@@ -284,14 +301,16 @@ export interface components {
       created_at: string;
     };
     UserCreateRequest: {
-      username: string;
+      username?: string | null;
+      email?: string | null;
       full_name: string;
-      password: string;
+      password?: string | null;
       role: components['schemas']['UserRole'];
       unit_id?: string | null;
       is_active?: boolean;
     };
     UserUpdateRequest: {
+      email?: string | null;
       full_name?: string;
       password?: string;
       role?: components['schemas']['UserRole'];
@@ -1222,6 +1241,20 @@ export interface operations {
       429: { content: { 'application/json': components['schemas']['ErrorResponse'] } };
     };
   };
+  getAuthConfig: {
+    responses: {
+      200: { content: { 'application/json': components['schemas']['AuthConfigResponse'] } };
+    };
+  };
+  googleLogin: {
+    requestBody: { content: { 'application/json': components['schemas']['GoogleLoginRequest'] } };
+    responses: {
+      200: { content: { 'application/json': components['schemas']['TokenResponse'] } };
+      401: { content: { 'application/json': components['schemas']['ErrorResponse'] } };
+      403: { content: { 'application/json': components['schemas']['ErrorResponse'] } };
+      503: { content: { 'application/json': components['schemas']['ErrorResponse'] } };
+    };
+  };
   refreshToken: {
     requestBody: { content: { 'application/json': components['schemas']['RefreshRequest'] } };
     responses: {
@@ -2101,6 +2134,8 @@ export type FieldError = components['schemas']['FieldError'];
 export type ErrorResponse = components['schemas']['ErrorResponse'];
 export type HealthResponse = components['schemas']['HealthResponse'];
 export type LoginRequest = components['schemas']['LoginRequest'];
+export type GoogleLoginRequest = components['schemas']['GoogleLoginRequest'];
+export type AuthConfigResponse = components['schemas']['AuthConfigResponse'];
 export type RefreshRequest = components['schemas']['RefreshRequest'];
 export type LogoutRequest = components['schemas']['LogoutRequest'];
 export type UserProfile = components['schemas']['UserProfile'];

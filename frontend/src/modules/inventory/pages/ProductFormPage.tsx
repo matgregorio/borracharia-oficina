@@ -314,7 +314,7 @@ export const ProductFormPage: React.FC = () => {
                     aria-pressed={isSelected}
                     data-testid={`product-category-option-${catKey}`}
                     onClick={() => handleSelectCategory(catKey)}
-                    className={`flex min-h-[56px] items-center gap-2.5 rounded-xl border p-3 text-left font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                    className={`flex min-h-[56px] items-center gap-2.5 rounded-xl border p-3 text-left font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                       isSelected
                         ? 'border-brand-primary bg-brand-light text-brand-primary'
                         : 'border-border-strong bg-surface-card text-ink-primary'
@@ -358,7 +358,7 @@ export const ProductFormPage: React.FC = () => {
                     aria-pressed={tireCondition === 'NEW'}
                     data-testid="tire-condition-option-NEW"
                     onClick={() => setTireCondition('NEW')}
-                    className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                    className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                       tireCondition === 'NEW'
                         ? 'border-emerald-600 bg-emerald-600 text-white'
                         : 'border-border-strong bg-surface-card text-ink-primary'
@@ -372,7 +372,7 @@ export const ProductFormPage: React.FC = () => {
                     aria-pressed={tireCondition === 'USED'}
                     data-testid="tire-condition-option-USED"
                     onClick={() => setTireCondition('USED')}
-                    className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                    className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                       tireCondition === 'USED'
                         ? 'border-status-warning-border bg-status-warning-solid text-white'
                         : 'border-border-strong bg-surface-card text-ink-primary'
@@ -409,7 +409,7 @@ export const ProductFormPage: React.FC = () => {
                           aria-pressed={isSelected}
                           data-testid={`tire-measure-chip-${slug}`}
                           onClick={() => handleMeasureChange(measure)}
-                          className={`min-h-[48px] rounded-xl border px-3.5 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                          className={`min-h-[48px] rounded-xl border px-3.5 py-1.5 text-xs-safe font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                             isSelected
                               ? 'border-brand-primary bg-brand-light text-brand-primary'
                               : 'border-border-strong bg-surface-card text-ink-primary'
@@ -563,7 +563,7 @@ export const ProductFormPage: React.FC = () => {
                 data-testid="product-form-supplier-select"
                 value={supplierId}
                 onChange={(e) => setSupplierId(e.target.value)}
-                className="min-h-[56px] w-full rounded-xl border border-border bg-surface-card px-4 py-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                className="min-h-[56px] w-full rounded-xl border border-border bg-surface-card px-4 py-3 text-[16px] sm:text-sm font-medium text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
               >
                 <option value="">Nenhum fornecedor vinculado</option>
                 {suppliers.map((s) => (
@@ -621,7 +621,7 @@ export const ProductFormPage: React.FC = () => {
                     aria-pressed={cfop === '5102'}
                     data-testid="product-form-cfop-chip-5102"
                     onClick={() => setCfop('5102')}
-                    className={`min-h-[48px] rounded-xl border px-3 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                    className={`min-h-[48px] rounded-xl border px-3 py-2 text-xs-safe font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                       cfop === '5102'
                         ? 'border-brand-primary bg-brand-light text-brand-primary'
                         : 'border-border-strong bg-surface-card text-ink-primary'
@@ -635,7 +635,7 @@ export const ProductFormPage: React.FC = () => {
                     aria-pressed={cfop === '5405'}
                     data-testid="product-form-cfop-chip-5405"
                     onClick={() => setCfop('5405')}
-                    className={`min-h-[48px] rounded-xl border px-3 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                    className={`min-h-[48px] rounded-xl border px-3 py-2 text-xs-safe font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                       cfop === '5405'
                         ? 'border-brand-primary bg-brand-light text-brand-primary'
                         : 'border-border-strong bg-surface-card text-ink-primary'

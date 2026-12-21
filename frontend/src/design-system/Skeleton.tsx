@@ -16,7 +16,7 @@ export const Skeleton: React.FC<SkeletonProps> = ({
   return (
     <div
       aria-hidden="true"
-      className={`bg-slate-200 animate-shimmer ${width} ${height} ${rounded} ${className}`}
+      className={`bg-slate-200/80 animate-shimmer ${width} ${height} ${rounded} ${className}`}
     />
   );
 };
@@ -42,7 +42,7 @@ export const SkeletonCard: React.FC<{ className?: string }> = ({ className = '' 
   return (
     <div
       aria-hidden="true"
-      className={`rounded-lg border border-border bg-surface-card p-4 space-y-3 ${className}`}
+      className={`rounded-lg border border-border bg-surface-card p-4 space-y-3 shadow-[0_1px_2px_rgba(9,9,11,0.03)] ${className}`}
     >
       <div className="flex items-center justify-between">
         <Skeleton width="w-1/3" height="h-5" />

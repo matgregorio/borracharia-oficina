@@ -284,7 +284,7 @@ export const FiscalDocumentsPage: React.FC = () => {
                 aria-pressed={active}
                 data-testid={`fiscal-filter-status-${st.key}`}
                 onClick={() => setStatusFilter(st.key)}
-                className={`min-h-[48px] rounded-xl border px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                className={`min-h-[48px] rounded-xl border px-3.5 py-2 text-xs-safe font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                   active
                     ? 'border-brand-primary bg-brand-light text-brand-primary'
                     : 'border-border-strong bg-surface-card text-ink-primary'
@@ -314,7 +314,7 @@ export const FiscalDocumentsPage: React.FC = () => {
                 aria-pressed={active}
                 data-testid={`fiscal-filter-type-${tp.key}`}
                 onClick={() => setTypeFilter(tp.key)}
-                className={`min-h-[48px] rounded-xl border px-3.5 py-2 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                className={`min-h-[48px] rounded-xl border px-3.5 py-2 text-xs-safe font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                   active
                     ? 'border-brand-primary bg-brand-light text-brand-primary'
                     : 'border-border-strong bg-surface-card text-ink-primary'

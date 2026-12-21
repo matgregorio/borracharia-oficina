@@ -185,7 +185,7 @@ export const AdjustmentFormPage: React.FC = () => {
             value={productId}
             onChange={(e) => setProductId(e.target.value)}
             disabled={isLoading || isSubmitting}
-            className="min-h-[56px] w-full rounded-xl border border-border bg-surface-card px-4 py-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+            className="min-h-[56px] w-full rounded-xl border border-border bg-surface-card px-4 py-3 text-[16px] sm:text-sm font-medium text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
           >
             <option value="">Selecione um produto...</option>
             {products.map((p) => (
@@ -212,7 +212,7 @@ export const AdjustmentFormPage: React.FC = () => {
                 aria-pressed={mode === 'SUBTRACTION'}
                 data-testid="adjustment-mode-subtraction"
                 onClick={() => setMode('SUBTRACTION')}
-                className={`min-h-[56px] rounded-xl border p-3 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                className={`min-h-[56px] rounded-xl border p-3 text-base font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                   mode === 'SUBTRACTION'
                     ? 'border-status-danger-border bg-status-danger-solid text-white'
                     : 'border-border-strong bg-surface-card text-ink-primary'
@@ -226,7 +226,7 @@ export const AdjustmentFormPage: React.FC = () => {
                 aria-pressed={mode === 'ADDITION'}
                 data-testid="adjustment-mode-addition"
                 onClick={() => setMode('ADDITION')}
-                className={`min-h-[56px] rounded-xl border p-3 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                className={`min-h-[56px] rounded-xl border p-3 text-base font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                   mode === 'ADDITION'
                     ? 'border-emerald-600 bg-emerald-600 text-white'
                     : 'border-border-strong bg-surface-card text-ink-primary'
@@ -244,7 +244,7 @@ export const AdjustmentFormPage: React.FC = () => {
                 setMode('EXACT_COUNT');
                 setInputValue(String(currentStock));
               }}
-              className={`w-full min-h-[48px] rounded-xl border p-2.5 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+              className={`w-full min-h-[48px] rounded-xl border p-2.5 text-base font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                 mode === 'EXACT_COUNT'
                   ? 'border-brand-primary bg-brand-primary text-white'
                   : 'border-border-strong bg-surface-card text-ink-primary'
@@ -324,7 +324,7 @@ export const AdjustmentFormPage: React.FC = () => {
                     aria-pressed={isSelected}
                     data-testid={`adjustment-reason-chip-${s.slug}`}
                     onClick={() => setReason(s.label)}
-                    className={`min-h-[48px] rounded-xl border px-3 py-1.5 text-xs-safe font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                    className={`min-h-[48px] rounded-xl border px-3 py-1.5 text-xs-safe font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                       isSelected
                         ? 'border-brand-primary bg-brand-light text-brand-primary'
                         : 'border-border-strong bg-surface-card text-ink-primary'

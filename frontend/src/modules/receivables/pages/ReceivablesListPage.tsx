@@ -188,7 +188,7 @@ export const ReceivablesListPage: React.FC = () => {
             value={search}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearch(e.target.value)}
             placeholder="Buscar devedor por nome..."
-            className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+            className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
           />
         </div>
 
@@ -199,7 +199,7 @@ export const ReceivablesListPage: React.FC = () => {
             aria-pressed={activeTab === 'ALL'}
             data-testid="receivables-filter-ALL"
             onClick={() => setActiveTab('ALL')}
-            className={`min-h-[48px] rounded-xl border px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[48px] rounded-xl border px-2 py-1 text-xs font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               activeTab === 'ALL'
                 ? 'border-brand-primary bg-brand-light text-brand-primary'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -213,7 +213,7 @@ export const ReceivablesListPage: React.FC = () => {
             aria-pressed={activeTab === 'OVERDUE'}
             data-testid="receivables-filter-OVERDUE"
             onClick={() => setActiveTab('OVERDUE')}
-            className={`min-h-[48px] rounded-xl border px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[48px] rounded-xl border px-2 py-1 text-xs font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               activeTab === 'OVERDUE'
                 ? 'border-status-danger-border bg-status-danger-bg text-status-danger-text'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -227,7 +227,7 @@ export const ReceivablesListPage: React.FC = () => {
             aria-pressed={activeTab === 'UPCOMING'}
             data-testid="receivables-filter-UPCOMING"
             onClick={() => setActiveTab('UPCOMING')}
-            className={`min-h-[48px] rounded-xl border px-2 py-1 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+            className={`min-h-[48px] rounded-xl border px-2 py-1 text-xs font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               activeTab === 'UPCOMING'
                 ? 'border-amber-600 bg-amber-50 text-amber-800'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -260,12 +260,12 @@ export const ReceivablesListPage: React.FC = () => {
               <div
                 key={group.clientId}
                 data-testid={`receivable-client-card-${group.clientId}`}
-                className="rounded-2xl border border-border-strong bg-surface-card p-4 shadow-sm hover:border-brand-primary transition-all space-y-3"
+                className="rounded-2xl border border-border-strong bg-surface-card p-4 shadow-sm hover:border-brand-primary transition-tactile space-y-3"
               >
                 <button
                   type="button"
                   onClick={() => navigate(`/fiado/${group.clientId}`)}
-                  className="w-full text-left rounded-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 active:opacity-80 transition-opacity"
+                  className="w-full text-left rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent active:opacity-80 transition-opacity"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -303,7 +303,7 @@ export const ReceivablesListPage: React.FC = () => {
                     type="button"
                     data-testid={`receivable-whatsapp-shortcut-${group.clientId}`}
                     onClick={(e) => handleWhatsApp(e, group)}
-                    className="min-h-[48px] rounded-xl bg-whatsapp px-3 py-2 text-xs font-bold text-white hover:bg-whatsapp-pressed active:scale-95 transition-all flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                    className="min-h-[48px] rounded-xl bg-whatsapp px-3 py-2 text-xs font-bold text-white hover:bg-whatsapp-pressed active:scale-95 transition-tactile flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
                   >
                     <span aria-hidden="true"></span>
                     <span>Cobrar WhatsApp</span>

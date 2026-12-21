@@ -14,6 +14,27 @@ import { useAuth } from '../auth/AuthContext';
 import { AppShell, ForbiddenScreen } from '../layout/AppShell';
 import { useUnit } from '../units/UnitContext';
 
+const GoogleBadgeIcon: React.FC = () => (
+  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0">
+    <path
+      fill="#4285F4"
+      d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.54-5.17 3.54-8.87Z"
+    />
+    <path
+      fill="#34A853"
+      d="M12 24c3.24 0 5.95-1.07 7.93-2.9l-3.88-3c-1.07.72-2.45 1.15-4.05 1.15-3.11 0-5.75-2.1-6.69-4.93H1.3v3.09A12 12 0 0 0 12 24Z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M5.31 14.32A7.19 7.19 0 0 1 4.94 12c0-.81.14-1.59.37-2.32V6.59H1.3A12 12 0 0 0 0 12c0 1.94.46 3.77 1.3 5.41l4.01-3.09Z"
+    />
+    <path
+      fill="#EA4335"
+      d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.3 6.59l4.01 3.09c.94-2.83 3.58-4.93 6.69-4.93Z"
+    />
+  </svg>
+);
+
 export const UsersListPage: React.FC = () => {
   const { user, showToast } = useAuth();
   const { units } = useUnit();
@@ -110,7 +131,7 @@ export const UsersListPage: React.FC = () => {
     >
       <div className="space-y-4">
         <p className="text-base text-ink-secondary">
-          Gerencie quem pode entrar no sistema em cada unidade.
+          Apenas os e-mails Google cadastrados e ativos abaixo podem acessar o sistema.
         </p>
 
         {errorMessage && (
@@ -133,7 +154,7 @@ export const UsersListPage: React.FC = () => {
           <EmptyState
             icon=""
             title="Nenhum usuário cadastrado"
-            description="Cadastre funcionários ou donos para gerenciar quem pode entrar no sistema em cada unidade."
+            description="Cadastre os e-mails Google dos funcionários ou donos autorizados a entrar no sistema."
             action={
               <Button
                 variant="primary"
@@ -155,20 +176,35 @@ export const UsersListPage: React.FC = () => {
                 data-testid={`user-card-${u.username}`}
                 className="space-y-3"
               >
-                <div data-testid="user-card" className="space-y-2">
+                <div data-testid="user-card" className="space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h3 className="text-lg font-bold text-ink-primary">{u.full_name}</h3>
-                      <p className="text-base text-ink-secondary">Login: {u.username}</p>
+                    <div className="min-w-0">
+                      <h3 className="text-lg font-bold text-ink-primary truncate">{u.full_name}</h3>
+                      <p className="text-sm text-ink-secondary">Login: {u.username}</p>
                     </div>
                     <span
-                      className={`inline-flex items-center rounded-lg border px-2.5 py-1 text-xs-safe font-bold ${
+                      className={`shrink-0 inline-flex items-center rounded-lg border px-2.5 py-1 text-xs-safe font-bold ${
                         u.is_active
                           ? 'border-status-success-border bg-status-success-bg text-status-success-text'
                           : 'border-border-strong bg-surface-muted text-ink-secondary'
                       }`}
                     >
                       {u.is_active ? '● Ativo' : '○ Desativado'}
+                    </span>
+                  </div>
+
+                  {/* E-mail Google autorizado */}
+                  <div
+                    data-testid={`user-email-${u.username}`}
+                    className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs-safe ${
+                      u.email
+                        ? 'border-border bg-surface-bg text-ink-primary'
+                        : 'border-dashed border-border-strong bg-surface-muted/50 text-ink-secondary'
+                    }`}
+                  >
+                    <GoogleBadgeIcon />
+                    <span className="font-mono text-xs font-semibold truncate">
+                      {u.email ? u.email : 'Sem e-mail Google vinculado'}
                     </span>
                   </div>
 

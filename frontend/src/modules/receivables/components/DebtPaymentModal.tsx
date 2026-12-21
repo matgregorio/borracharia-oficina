@@ -151,7 +151,7 @@ export const DebtPaymentModal: React.FC<DebtPaymentModalProps> = ({
       ariaLabelledBy="debt-payment-modal-title"
       preventBackdropClose={isSubmitting}
       testId="debt-payment-modal"
-      className="max-w-md max-h-[90vh] overflow-y-auto"
+      className="max-w-md max-h-[90vh] max-h-[90dvh] supports-[height:100dvh]:max-h-[90dvh] overflow-y-auto"
     >
       {completedPayment ? (
         <div className="space-y-4 text-center py-2">
@@ -202,7 +202,7 @@ export const DebtPaymentModal: React.FC<DebtPaymentModalProps> = ({
               aria-label="Fechar modal de pagamento"
               disabled={isSubmitting}
               onClick={onClose}
-              className="min-h-[48px] min-w-[48px] -mr-2 flex items-center justify-center rounded-xl text-ink-secondary hover:bg-surface-bg hover:text-ink-primary text-xl font-bold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 active:scale-95 transition-all disabled:opacity-50"
+              className="min-h-[48px] min-w-[48px] -mr-2 flex items-center justify-center rounded-xl text-ink-secondary hover:bg-surface-bg hover:text-ink-primary text-xl font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent active:scale-95 transition-tactile disabled:opacity-50"
             >
               ✕
             </button>
@@ -236,7 +236,7 @@ export const DebtPaymentModal: React.FC<DebtPaymentModalProps> = ({
               aria-pressed={paymentType === 'FULL'}
               data-testid="debt-pay-full-chip"
               onClick={handleSelectFull}
-              className={`min-h-[48px] rounded-xl border px-3 py-2 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+              className={`min-h-[48px] rounded-xl border px-3 py-2 text-xs font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                 paymentType === 'FULL'
                   ? 'border-brand-primary bg-brand-light text-brand-primary'
                   : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -250,7 +250,7 @@ export const DebtPaymentModal: React.FC<DebtPaymentModalProps> = ({
               aria-pressed={paymentType === 'PARTIAL'}
               data-testid="debt-pay-partial-chip"
               onClick={handleSelectPartial}
-              className={`min-h-[48px] rounded-xl border px-3 py-2 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+              className={`min-h-[48px] rounded-xl border px-3 py-2 text-xs font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                 paymentType === 'PARTIAL'
                   ? 'border-brand-primary bg-brand-light text-brand-primary'
                   : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -276,7 +276,7 @@ export const DebtPaymentModal: React.FC<DebtPaymentModalProps> = ({
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAmount(e.target.value)}
               placeholder="0,00"
               required
-              className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+              className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
             />
             <span className="block text-xs text-ink-secondary mt-1">
               Novo saldo devedor será: <strong>{formatCurrencyBRL(remainingAfterPayment)}</strong>
@@ -296,7 +296,7 @@ export const DebtPaymentModal: React.FC<DebtPaymentModalProps> = ({
                   aria-pressed={paymentMethod === item.id}
                   data-testid={item.testId}
                   onClick={() => setPaymentMethod(item.id)}
-                  className={`min-h-[48px] rounded-xl border px-2 py-2 text-xs font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+                  className={`min-h-[48px] rounded-xl border px-2 py-2 text-xs font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                     paymentMethod === item.id
                       ? 'border-brand-primary bg-brand-light text-brand-primary'
                       : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -315,7 +315,7 @@ export const DebtPaymentModal: React.FC<DebtPaymentModalProps> = ({
               data-testid="debt-payment-sync-cash-checkbox"
               checked={syncWithCash}
               onChange={(e) => setSyncWithCash(e.target.checked)}
-              className="h-5 w-5 shrink-0 rounded border-border-strong text-brand-primary focus:ring-4 focus:ring-blue-200"
+              className="h-5 w-5 shrink-0 rounded border-border-strong text-brand-primary focus:ring-2 focus:ring-brand-primary/15"
             />
             <span>Lançar automaticamente no Caixa do Dia</span>
           </label>
@@ -333,7 +333,7 @@ export const DebtPaymentModal: React.FC<DebtPaymentModalProps> = ({
               value={notes}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNotes(e.target.value)}
               placeholder="Ex.: Pago pelo filho do cliente..."
-              className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-base text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+              className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
             />
           </div>
 

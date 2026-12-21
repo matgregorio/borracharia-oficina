@@ -80,8 +80,14 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload
 
 # ------------------------------------------------------------------------------
 # Estágio 5: Imagem final de Produção (enxuta, sem dependências de teste)
+# Compatível com Docker Compose local e PaaS gratuitos (Render, Koyeb, Railway):
+# - Respeita variável dinâmica PORT (padrão 8000)
+# - Entrypoint executa `alembic upgrade head` (RUN_MIGRATIONS=true) e
+#   `python -m app.seed` (RUN_SEED=true) antes de iniciar o Uvicorn
 # ------------------------------------------------------------------------------
 FROM runtime-base AS prod
+
+ENV PORT=8000
 
 COPY --from=builder-prod --chown=appuser:appuser /opt/venv /opt/venv
 COPY --chown=appuser:appuser backend/ /app/
@@ -91,7 +97,7 @@ USER appuser
 EXPOSE 8000
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \
-    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"]
+    CMD ["python", "-c", "import os, urllib.request; port = os.environ.get('PORT', '8000'); urllib.request.urlopen(f'http://127.0.0.1:{port}/api/v1/health', timeout=3)"]
 
 ENTRYPOINT ["/usr/local/bin/entrypoint-backend.sh"]
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips=127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"]
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips=*"]

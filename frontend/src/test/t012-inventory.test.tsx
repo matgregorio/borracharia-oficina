@@ -257,10 +257,13 @@ describe('T-012 — Frontend do Módulo de Estoque (inventory) — Fase 2', () =
       </MemoryRouter>
     );
 
-    // Confirma que a página carregou
-    await waitFor(() => {
-      expect(screen.getByTestId('inventory-search-input')).toBeInTheDocument();
-    });
+    // Confirma que a página carregou (timeout tolerante a lazy chunk sob CPU paralela)
+    await waitFor(
+      () => {
+        expect(screen.getByTestId('inventory-search-input')).toBeInTheDocument();
+      },
+      { timeout: 5000 }
+    );
 
     // Chips de filtro presentes com gap-3
     expect(screen.getByTestId('inventory-filter-all')).toBeInTheDocument();

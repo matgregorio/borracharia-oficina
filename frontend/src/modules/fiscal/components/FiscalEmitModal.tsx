@@ -343,7 +343,7 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
       ariaLabelledBy="fiscal-emit-modal-title"
       preventBackdropClose={isSubmitting}
       testId="fiscal-emit-modal"
-      className="max-h-[92vh] overflow-y-auto space-y-4"
+      className="max-h-[92vh] max-h-[92dvh] supports-[height:100dvh]:max-h-[92dvh] overflow-y-auto space-y-4"
     >
       <div className="flex items-start justify-between gap-2 border-b border-border pb-3">
         <div>
@@ -359,7 +359,7 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
           onClick={onClose}
           disabled={isSubmitting}
           aria-label="Fechar janela de emissão"
-          className="min-h-[48px] min-w-[48px] shrink-0 rounded-xl text-xl font-bold text-ink-secondary hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+          className="min-h-[48px] min-w-[48px] shrink-0 rounded-xl text-xl font-bold text-ink-secondary hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
         >
           ✕
         </button>
@@ -569,7 +569,7 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
                       disabled={!avail.ok || isSubmitting}
                       data-testid={`fiscal-emit-type-${docType}`}
                       onClick={() => handleSelectType(docType)}
-                      className={`min-h-[64px] w-full rounded-xl border p-3 text-left transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation ${
+                      className={`min-h-[64px] w-full rounded-xl border p-3 text-left transition-tactile focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                         !avail.ok
                           ? 'cursor-not-allowed border-border bg-surface-muted text-ink-disabled'
                           : isSelected
@@ -657,7 +657,7 @@ export const FiscalEmitModal: React.FC<FiscalEmitModalProps> = ({
                         onChange={(e) =>
                           setRecIeIndicator(e.target.value as FiscalIeIndicator)
                         }
-                        className="min-h-[56px] w-full rounded-xl border border-border bg-surface-card px-4 py-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                        className="min-h-[56px] w-full rounded-xl border border-border bg-surface-card px-4 py-3 text-[16px] sm:text-sm font-medium text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
                       >
                         <option value="9">Não contribuinte (Pessoa Física / padrão)</option>
                         <option value="1">Contribuinte ICMS</option>

@@ -18,7 +18,7 @@ export const Card: React.FC<CardProps> = ({
   const isKeyboardInteractive = interactive && Boolean(onClick);
 
   const interactiveClasses = interactive
-    ? 'cursor-pointer hover:border-border-strong hover:shadow-sm active:bg-surface-muted/60 transition-all duration-150 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] active:scale-[0.99] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent'
+    ? 'cursor-pointer hover:border-border-strong hover:shadow-sm active:bg-surface-muted/60 transition-tactile active:scale-[0.99] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent'
     : '';
 
   const handleKeyDown: React.KeyboardEventHandler<HTMLDivElement> = (e) => {
@@ -66,20 +66,22 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   secondaryAction,
   testId,
 }) => {
+  const resolvedIcon = icon && icon.trim().length > 0 ? icon : 'search';
+
   return (
     <div
       data-testid={testId}
-      className="rounded-lg border border-dashed border-border-strong bg-surface-card p-6 text-center space-y-3"
+      className="rounded-lg border border-dashed border-border-strong bg-surface-card p-6 text-center space-y-3 shadow-[0_1px_2px_rgba(9,9,11,0.03)] animate-page-enter"
     >
       <div
-        className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-surface-muted text-ink-secondary"
+        className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-surface-muted text-ink-secondary shadow-[0_1px_2px_rgba(9,9,11,0.04)] animate-empty-float"
         aria-hidden="true"
       >
-        <SystemIcon name={icon} className="h-5 w-5" />
+        <SystemIcon name={resolvedIcon} className="h-5 w-5" />
       </div>
       <div className="space-y-1">
         <h3 className="text-lg font-semibold text-ink-primary tracking-tight">{title}</h3>
-        <p className="text-sm text-ink-secondary max-w-md mx-auto">{description}</p>
+        <p className="text-sm text-ink-secondary max-w-md mx-auto leading-relaxed">{description}</p>
       </div>
       {action && <div className="pt-2">{action}</div>}
       {secondaryAction && <div>{secondaryAction}</div>}

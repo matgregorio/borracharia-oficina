@@ -1,9 +1,12 @@
+import { executeBrowserMockRequest, isClientMockApiEnabled } from './mockEngine';
 import type {
+  AuthConfigResponse,
   ClientCreateRequest,
   ClientDetailResponse,
   ClientResponse,
   ClientUpdateRequest,
   ErrorResponse,
+  GoogleLoginRequest,
   InventoryAlertsResponse,
   LoginRequest,
   PaginatedClientsResponse,
@@ -203,11 +206,15 @@ export async function performTokenRefresh(): Promise<TokenResponse | null> {
 
   refreshPromise = (async () => {
     try {
-      const response = await fetch(buildUrl('/auth/refresh'), {
+      const refreshUrl = buildUrl('/auth/refresh');
+      const refreshInit: RequestInit = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refresh_token: currentRefreshToken }),
-      });
+      };
+      const response = isClientMockApiEnabled()
+        ? executeBrowserMockRequest(refreshUrl, refreshInit)
+        : await fetch(refreshUrl, refreshInit);
 
       if (!response.ok) {
         clearTokens();
@@ -260,12 +267,16 @@ async function performAuthorizedFetch(path: string, options: RequestOptions = {}
   }
 
   let response: Response;
+  const requestUrl = buildUrl(path, query);
+  const requestInit: RequestInit = {
+    ...rest,
+    headers,
+    body: isFormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
+  };
   try {
-    response = await fetch(buildUrl(path, query), {
-      ...rest,
-      headers,
-      body: isFormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
-    });
+    response = isClientMockApiEnabled()
+      ? executeBrowserMockRequest(requestUrl, requestInit)
+      : await fetch(requestUrl, requestInit);
   } catch {
     throw new ApiError(
       0,
@@ -310,8 +321,22 @@ export async function apiRequestBlob(path: string, options: RequestOptions = {})
 
 export const apiClient = {
   // Auth
+  getAuthConfig: () =>
+    apiRequest<AuthConfigResponse>('/auth/config', {
+      skipAuth: true,
+      retryOn401: false,
+    }),
+
   login: (payload: LoginRequest) =>
     apiRequest<TokenResponse>('/auth/login', {
+      method: 'POST',
+      body: payload,
+      skipAuth: true,
+      retryOn401: false,
+    }),
+
+  loginWithGoogle: (payload: GoogleLoginRequest) =>
+    apiRequest<TokenResponse>('/auth/google', {
       method: 'POST',
       body: payload,
       skipAuth: true,
@@ -331,6 +356,7 @@ export const apiClient = {
       method: 'POST',
       body: { refresh_token },
       retryOn401: false,
+      keepalive: true,
     }),
 
   getMe: () => apiRequest<UserProfile>('/auth/me'),

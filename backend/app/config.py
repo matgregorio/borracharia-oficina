@@ -41,6 +41,10 @@ class Settings(BaseSettings):
     fiscal_provider: str = Field(default="fake")
     storage_dir: str = Field(default="/app/storage")
 
+    google_client_id: str = Field(default="")
+    auth_google_only: bool = Field(default=False)
+    initial_owner_emails: str = Field(default="mateusgregorio178@gmail.com")
+
     @model_validator(mode="after")
     def validate_production_secrets(self) -> "Settings":
         if self.app_env.strip().lower() not in {"development", "test"}:
@@ -70,6 +74,14 @@ class Settings(BaseSettings):
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def initial_owner_emails_list(self) -> list[str]:
+        return [
+            email.strip().lower()
+            for email in self.initial_owner_emails.split(",")
+            if email.strip()
+        ]
 
 
 @lru_cache

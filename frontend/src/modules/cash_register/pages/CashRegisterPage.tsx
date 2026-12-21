@@ -4,8 +4,9 @@ import { ApiError, apiClient } from '../../../api/client';
 import { CashRegisterResponse } from '../../../api/schema';
 import { useUnit } from '../../../core/units/UnitContext';
 import { AppShell } from '../../../core/layout/AppShell';
-import { AlertBanner, Button, Card, SkeletonCard } from '../../../design-system';
+import { AlertBanner, Button, Card, SkeletonCard, SystemIcon } from '../../../design-system';
 import { formatCurrencyBRL, formatDateTimeBR } from '../../../utils/format';
+import { formatCashCategory, formatCashPaymentMethod } from '../types';
 
 export const CashRegisterPage: React.FC = () => {
   const { activeUnit } = useUnit();
@@ -64,8 +65,15 @@ export const CashRegisterPage: React.FC = () => {
         ) : !isOpen ? (
           /* Estado Caixa Fechado */
           <Card className="p-6 text-center space-y-4">
-            <span className="text-4xl" aria-hidden="true"></span>
-            <h2 className="text-xl font-bold text-ink-primary">Caixa Fechado nesta Unidade</h2>
+            <div
+              className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-surface-muted text-ink-secondary animate-empty-float"
+              aria-hidden="true"
+            >
+              <SystemIcon name="cash_register" className="h-6 w-6" />
+            </div>
+            <h2 className="text-xl font-bold text-ink-primary tracking-tight">
+              Caixa Fechado nesta Unidade
+            </h2>
             <p className="text-sm text-ink-secondary">
               Abra o caixa do dia informando o dinheiro inicial para troco antes de registrar entradas
               e saídas.
@@ -85,39 +93,45 @@ export const CashRegisterPage: React.FC = () => {
           <>
             {/* Header Financeiro */}
             <Card className="p-4 space-y-3 bg-gradient-to-br from-surface-card to-brand-light/30 border border-brand-primary">
-              <span className="text-xs font-bold uppercase tracking-wider text-ink-secondary">
-                Saldo Atual em Dinheiro no Caixa
-              </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-ink-secondary">
+                  Saldo Atual em Dinheiro no Caixa
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-800">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                  <span>Aberto</span>
+                </span>
+              </div>
               <div
                 data-testid="cash-current-balance"
-                className="text-3xl font-bold text-ink-primary"
+                className="font-mono text-3xl font-bold text-ink-primary tabular-nums tracking-tight"
               >
                 {formatCurrencyBRL(currentCash.current_balance)}
               </div>
 
-              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border">
-                <div className="rounded-xl bg-emerald-50 p-2.5 text-center">
-                  <span className="block text-xs font-bold text-emerald-800">● Entradas</span>
+              <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-border">
+                <div className="rounded-xl border border-emerald-200/70 bg-emerald-50/80 p-2.5 text-center">
+                  <span className="block text-xs font-semibold text-emerald-800">Entradas</span>
                   <span
                     data-testid="cash-total-inflows"
-                    className="text-sm font-bold text-emerald-900"
+                    className="font-mono text-sm font-bold text-emerald-900 tabular-nums"
                   >
                     {formatCurrencyBRL(currentCash.total_inflows)}
                   </span>
                 </div>
 
-                <div className="rounded-xl bg-rose-50 p-2.5 text-center">
-                  <span className="block text-xs font-bold text-rose-800">● Saídas</span>
+                <div className="rounded-xl border border-rose-200/70 bg-rose-50/80 p-2.5 text-center">
+                  <span className="block text-xs font-semibold text-rose-800">Saídas</span>
                   <span
                     data-testid="cash-total-outflows"
-                    className="text-sm font-bold text-rose-900"
+                    className="font-mono text-sm font-bold text-rose-900 tabular-nums"
                   >
                     {formatCurrencyBRL(currentCash.total_outflows)}
                   </span>
                 </div>
               </div>
 
-              <div className="text-xs text-ink-secondary text-right pt-1">
+              <div className="text-xs text-ink-secondary text-right pt-1 font-mono tabular-nums">
                 Fundo Inicial: {formatCurrencyBRL(currentCash.initial_balance)}
               </div>
             </Card>
@@ -146,13 +160,13 @@ export const CashRegisterPage: React.FC = () => {
             {/* Extrato de Movimentações */}
             <Card className="p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold text-ink-primary">Extrato do Dia</h3>
-                <span className="text-xs text-ink-secondary">
+                <h3 className="text-base font-bold text-ink-primary tracking-tight">Extrato do Dia</h3>
+                <span className="font-mono text-xs text-ink-secondary tabular-nums">
                   {currentCash.movements?.length || 0} lançamentos
                 </span>
               </div>
 
-              <div data-testid="cash-movements-list" className="space-y-2">
+              <div data-testid="cash-movements-list" className="space-y-2.5">
                 {!currentCash.movements || currentCash.movements.length === 0 ? (
                   <p className="text-sm text-ink-secondary text-center py-4">
                     Nenhuma movimentação registrada hoje neste caixa.
@@ -160,37 +174,48 @@ export const CashRegisterPage: React.FC = () => {
                 ) : (
                   currentCash.movements.map((m) => {
                     const isInflow = m.type === 'INFLOW';
+                    const categoryMeta = formatCashCategory(m.category, isInflow);
+                    const paymentLabel = formatCashPaymentMethod(m.payment_method);
+
                     return (
                       <div
                         key={m.id}
                         data-testid={`cash-movement-item-${m.id}`}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-border p-3 bg-surface-card"
+                        className="flex items-start justify-between gap-3 rounded-xl border border-border p-3 bg-surface-card shadow-[0_1px_2px_rgba(9,9,11,0.02)]"
                       >
-                        <div className="space-y-0.5 min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
+                        <div className="space-y-1.5 min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <span
-                              className={`text-xs font-bold px-2 py-0.5 rounded-md ${
+                              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
                                 isInflow
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : 'bg-rose-100 text-rose-800'
+                                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                                  : 'border-rose-200 bg-rose-50 text-rose-800'
                               }`}
                             >
                               {isInflow ? 'Entrada' : 'Saída'}
                             </span>
-                            <span className="text-sm font-bold text-ink-primary">
-                              {m.category || (isInflow ? 'Venda/Recebimento' : 'Despesa')}
+                            <span
+                              className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${categoryMeta.badgeClass}`}
+                            >
+                              {categoryMeta.label}
                             </span>
                           </div>
                           {m.description && (
-                            <p className="text-xs text-ink-secondary">{m.description}</p>
+                            <p className="text-xs font-medium text-ink-primary leading-snug">
+                              {m.description}
+                            </p>
                           )}
-                          <div className="text-xs text-ink-secondary">
-                            {formatDateTimeBR(m.created_at)} • {m.payment_method}
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-ink-secondary">
+                            <span className="tabular-nums">{formatDateTimeBR(m.created_at)}</span>
+                            <span aria-hidden="true">•</span>
+                            <span className="inline-flex items-center rounded border border-border bg-surface-muted px-1.5 py-0.5 font-medium text-ink-primary">
+                              {paymentLabel}
+                            </span>
                           </div>
                         </div>
 
                         <div
-                          className={`text-base font-bold shrink-0 ${
+                          className={`font-mono text-sm sm:text-base font-bold shrink-0 tabular-nums ${
                             isInflow ? 'text-emerald-700' : 'text-rose-700'
                           }`}
                         >

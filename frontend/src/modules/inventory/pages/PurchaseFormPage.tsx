@@ -206,7 +206,7 @@ export const PurchaseFormPage: React.FC = () => {
             value={productId}
             onChange={(e) => handleProductChange(e.target.value)}
             disabled={isLoading || isSubmitting}
-            className="min-h-[56px] w-full rounded-xl border border-border bg-surface-card px-4 py-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+            className="min-h-[56px] w-full rounded-xl border border-border bg-surface-card px-4 py-3 text-[16px] sm:text-sm font-medium text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
           >
             <option value="">Selecione um produto cadastrado...</option>
             {products.map((p) => (
@@ -240,7 +240,7 @@ export const PurchaseFormPage: React.FC = () => {
                   type="button"
                   data-testid={`purchase-qty-chip-${q}`}
                   onClick={() => handleQuickQty(q)}
-                  className="min-h-[48px] rounded-xl border border-border-strong bg-surface-card text-base font-bold text-ink-primary transition-all active:bg-brand-light active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 touch-manipulation"
+                  className="min-h-[48px] rounded-xl border border-border-strong bg-surface-card text-base font-bold text-ink-primary transition-tactile active:bg-brand-light active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation"
                 >
                   +{q}
                 </button>
@@ -303,7 +303,7 @@ export const PurchaseFormPage: React.FC = () => {
                 data-testid="purchase-form-supplier-select"
                 value={supplierId}
                 onChange={(e) => setSupplierId(e.target.value)}
-                className="min-h-[56px] w-full rounded-xl border border-border bg-surface-card px-4 py-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                className="min-h-[56px] w-full rounded-xl border border-border bg-surface-card px-4 py-3 text-[16px] sm:text-sm font-medium text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
               >
                 <option value="">Não informado</option>
                 {suppliers.map((s) => (

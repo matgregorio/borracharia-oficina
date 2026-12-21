@@ -8,6 +8,15 @@ class LoginRequest(BaseModel):
     password: str = Field(..., min_length=4, max_length=128)
 
 
+class GoogleLoginRequest(BaseModel):
+    credential: str = Field(..., min_length=20)
+
+
+class AuthConfigResponse(BaseModel):
+    google_client_id: str | None = None
+    google_only: bool = False
+
+
 class RefreshRequest(BaseModel):
     refresh_token: str = Field(..., min_length=16)
 

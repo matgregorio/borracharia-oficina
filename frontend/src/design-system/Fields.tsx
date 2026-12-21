@@ -258,7 +258,7 @@ export const MoneyInput: React.FC<MoneyInputProps> = ({
                 type="button"
                 data-testid={chip.testId}
                 onClick={() => onChange(chip.value)}
-                className="min-h-[40px] rounded-md border border-border-strong bg-surface-card px-3 py-1.5 font-mono text-xs font-semibold text-ink-primary hover:bg-surface-muted active:bg-surface-muted active:border-brand-primary"
+                className="min-h-[40px] rounded-md border border-border-strong bg-surface-card px-3 py-1.5 font-mono text-xs font-semibold text-ink-primary transition-tactile touch-manipulation hover:bg-surface-muted active:scale-[0.96] active:bg-surface-muted active:border-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
               >
                 {chip.label}
               </button>

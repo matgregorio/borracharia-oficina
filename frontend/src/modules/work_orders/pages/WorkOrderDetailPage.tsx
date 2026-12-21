@@ -30,7 +30,7 @@ import {
   triggerHapticFeedback,
 } from '../../../utils/format';
 import { WhatsAppModal } from '../components/WhatsAppModal';
-import { WORK_ORDER_STATUS_DEFINITIONS } from '../types';
+import { formatFuelLevel, WORK_ORDER_STATUS_DEFINITIONS } from '../types';
 
 export const WorkOrderDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -447,7 +447,7 @@ export const WorkOrderDetailPage: React.FC = () => {
                   Combustível:
                 </span>
                 <span className="font-bold text-ink-primary">
-                  {order.checklist.fuel_level ? `Nível ${order.checklist.fuel_level}` : 'Não informado'}
+                  {formatFuelLevel(order.checklist.fuel_level)}
                 </span>
               </div>
               <div>
@@ -537,7 +537,7 @@ export const WorkOrderDetailPage: React.FC = () => {
                           data-testid={`work-order-item-remove-button-${it.id}`}
                           onClick={() => void handleRemoveItem(it.id)}
                           aria-label={`Remover ${it.name || 'item'}`}
-                          className="min-h-[48px] min-w-[48px] flex items-center justify-center text-status-danger-text font-bold rounded-xl hover:bg-status-danger-bg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                          className="min-h-[48px] min-w-[48px] flex items-center justify-center text-status-danger-text font-bold rounded-xl hover:bg-status-danger-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
                           title="Remover item"
                         >
                           ✕
@@ -630,7 +630,7 @@ export const WorkOrderDetailPage: React.FC = () => {
         ariaLabelledBy="add-item-modal-title"
         preventBackdropClose={isSubmittingItem}
         testId="work-order-item-modal"
-        className="max-h-[90vh] overflow-y-auto space-y-4"
+        className="max-h-[90vh] max-h-[90dvh] supports-[height:100dvh]:max-h-[90dvh] overflow-y-auto space-y-4"
       >
         <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
           <h2 id="add-item-modal-title" className="text-xl font-bold text-ink-primary">
@@ -641,7 +641,7 @@ export const WorkOrderDetailPage: React.FC = () => {
             onClick={handleCloseAddItemModal}
             disabled={isSubmittingItem}
             aria-label="Fechar modal"
-            className="min-h-[48px] min-w-[48px] -mr-2 flex items-center justify-center rounded-xl text-ink-secondary text-2xl font-bold hover:text-ink-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 disabled:opacity-50"
+            className="min-h-[48px] min-w-[48px] -mr-2 flex items-center justify-center rounded-xl text-ink-secondary text-2xl font-bold hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent disabled:opacity-50"
           >
             ✕
           </button>
@@ -675,7 +675,7 @@ export const WorkOrderDetailPage: React.FC = () => {
                 setItemUnitPrice('');
                 setItemModalError(null);
               }}
-              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                 itemType === 'SERVICE'
                   ? 'border-brand-primary bg-brand-primary text-white'
                   : 'border-border-strong bg-surface-card text-ink-primary'
@@ -695,7 +695,7 @@ export const WorkOrderDetailPage: React.FC = () => {
                 setItemUnitPrice('');
                 setItemModalError(null);
               }}
-              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                 itemType === 'PRODUCT'
                   ? 'border-brand-primary bg-brand-primary text-white'
                   : 'border-border-strong bg-surface-card text-ink-primary'
@@ -718,7 +718,7 @@ export const WorkOrderDetailPage: React.FC = () => {
                 data-testid="work-order-item-product-select"
                 value={productId}
                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleProductSelect(e.target.value)}
-                className="min-h-[56px] w-full rounded-xl border border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                className="min-h-[56px] w-full rounded-xl border border-border-strong bg-surface-card px-3 py-2 text-[16px] sm:text-sm font-medium text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
               >
                 <option value="">Selecione uma peça ou pneu...</option>
                 {inventoryProducts.map((p) => (

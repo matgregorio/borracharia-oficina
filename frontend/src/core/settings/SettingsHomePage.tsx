@@ -24,7 +24,7 @@ export const SettingsHomePage: React.FC = () => {
             type="button"
             data-testid="settings-link-modules"
             onClick={() => navigate('/configuracoes/modulos')}
-            className="flex min-h-[72px] w-full items-center justify-between rounded-lg border border-border bg-surface-card p-4 text-left shadow-[0_1px_2px_rgba(9,9,11,0.03)] hover:border-border-strong hover:bg-surface-muted/40 transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation"
+            className="flex min-h-[72px] w-full items-center justify-between rounded-lg border border-border bg-surface-card p-4 text-left shadow-[0_1px_2px_rgba(9,9,11,0.03)] hover:border-border-strong hover:bg-surface-muted/40 transition-tactile active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation"
           >
             <div className="flex items-center gap-3.5">
               <span
@@ -49,7 +49,7 @@ export const SettingsHomePage: React.FC = () => {
             type="button"
             data-testid="settings-link-users"
             onClick={() => navigate('/configuracoes/usuarios')}
-            className="flex min-h-[72px] w-full items-center justify-between rounded-lg border border-border bg-surface-card p-4 text-left shadow-[0_1px_2px_rgba(9,9,11,0.03)] hover:border-border-strong hover:bg-surface-muted/40 transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation"
+            className="flex min-h-[72px] w-full items-center justify-between rounded-lg border border-border bg-surface-card p-4 text-left shadow-[0_1px_2px_rgba(9,9,11,0.03)] hover:border-border-strong hover:bg-surface-muted/40 transition-tactile active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation"
           >
             <div className="flex items-center gap-3.5">
               <span
@@ -74,7 +74,7 @@ export const SettingsHomePage: React.FC = () => {
             type="button"
             data-testid="settings-link-fiscal"
             onClick={() => navigate('/configuracoes/fiscal')}
-            className="flex min-h-[72px] w-full items-center justify-between rounded-lg border border-border bg-surface-card p-4 text-left shadow-[0_1px_2px_rgba(9,9,11,0.03)] hover:border-border-strong hover:bg-surface-muted/40 transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation"
+            className="flex min-h-[72px] w-full items-center justify-between rounded-lg border border-border bg-surface-card p-4 text-left shadow-[0_1px_2px_rgba(9,9,11,0.03)] hover:border-border-strong hover:bg-surface-muted/40 transition-tactile active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation"
           >
             <div className="flex items-center gap-3.5">
               <span

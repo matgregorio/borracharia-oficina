@@ -1,0 +1,51 @@
+# ==============================================================================
+# Render Blueprint — Backend FastAPI (100% Gratuito)
+# Documentação: docs/GUIA_HOSPEDAGEM_E_GOOGLE_AUTH.md
+#
+# Como usar:
+# 1. No painel do Render, clique em "New +" -> "Blueprint".
+# 2. Selecione este repositório GitHub.
+# 3. Preencha as 3 variáveis marcadas com `sync: false`:
+#    - DATABASE_URL (PostgreSQL do Neon ou Supabase com prefixo postgresql+psycopg://)
+#    - GOOGLE_CLIENT_ID (OAuth 2.0 Web Client do Google Cloud Console)
+#    - CORS_ORIGINS (URL do frontend na Vercel, ex.: https://seu-app.vercel.app)
+# ==============================================================================
+
+services:
+  - type: web
+    name: borracharia-api
+    runtime: docker
+    dockerfilePath: ./infra/backend.Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: TZ
+        value: America/Sao_Paulo
+      - key: AUTH_GOOGLE_ONLY
+        value: "true"
+      - key: RUN_MIGRATIONS
+        value: "true"
+      - key: RUN_SEED
+        value: "true"
+      - key: INITIAL_OWNER_EMAILS
+        value: mateusgregorio178@gmail.com
+      - key: ALLOW_LAN_CORS
+        value: "false"
+      - key: FISCAL_PROVIDER
+        value: fake
+      - key: STORAGE_DIR
+        value: /app/storage
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: FISCAL_ENCRYPTION_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false

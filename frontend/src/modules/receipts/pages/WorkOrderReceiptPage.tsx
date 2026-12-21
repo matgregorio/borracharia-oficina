@@ -5,7 +5,11 @@ import { WorkOrderReceiptResponse } from '../../../api/schema';
 import { useUnit } from '../../../core/units/UnitContext';
 import { AppShell } from '../../../core/layout/AppShell';
 import { AlertBanner, SkeletonCard } from '../../../design-system';
-import { formatCurrencyBRL, formatDateTimeBR } from '../../../utils/format';
+import {
+  formatCurrencyBRL,
+  formatDateTimeBR,
+  formatPaymentMethodBR,
+} from '../../../utils/format';
 import { ReceiptActions, ReceiptView } from '../components/ReceiptView';
 
 export const WorkOrderReceiptPage: React.FC = () => {
@@ -49,7 +53,7 @@ export const WorkOrderReceiptPage: React.FC = () => {
         `Oficina: ${receipt.unit_name}\n` +
         `Cliente: ${receipt.client_name}\n` +
         `Veículo: ${receipt.vehicle_model || ''} (${receipt.vehicle_plate})\n` +
-        `Total Pago: ${formatCurrencyBRL(receipt.total_amount)} via ${receipt.payment_method}\n` +
+        `Total Pago: ${formatCurrencyBRL(receipt.total_amount)} via ${formatPaymentMethodBR(receipt.payment_method)}\n` +
         `Data: ${formatDateTimeBR(receipt.completed_at)}\n\n` +
         `Agradecemos a preferência!`
     );
@@ -97,7 +101,7 @@ export const WorkOrderReceiptPage: React.FC = () => {
             dateStr={formatDateTimeBR(receipt.completed_at)}
             items={receipt.items}
             totalAmount={receipt.total_amount}
-            paymentMethod={receipt.payment_method}
+            paymentMethod={formatPaymentMethodBR(receipt.payment_method)}
           />
         ) : null}
       </div>

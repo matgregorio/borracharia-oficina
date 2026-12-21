@@ -256,7 +256,7 @@ export const QuoteFormPage: React.FC = () => {
                 data-testid="quote-form-vehicle-select"
                 value={vehicleId}
                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleVehicleChange(e.target.value)}
-                className="min-h-[56px] w-full rounded-xl border border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                className="min-h-[56px] w-full rounded-xl border border-border-strong bg-surface-card px-3 py-2 text-[16px] sm:text-sm font-medium text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
               >
                 <option value="">Selecione o veículo pela placa...</option>
                 {clientVehicles.map((v) => (
@@ -279,7 +279,7 @@ export const QuoteFormPage: React.FC = () => {
                 data-testid="quote-form-client-select"
                 value={clientId}
                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setClientId(e.target.value)}
-                className="min-h-[56px] w-full rounded-xl border border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                className="min-h-[56px] w-full rounded-xl border border-border-strong bg-surface-card px-3 py-2 text-[16px] sm:text-sm font-medium text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
               >
                 <option value="">Selecione o cliente...</option>
                 {clients.map((c) => (
@@ -305,7 +305,7 @@ export const QuoteFormPage: React.FC = () => {
               value={description}
               onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setDescription(e.target.value)}
               rows={2}
-              className="w-full rounded-xl border border-border-strong bg-surface-card p-3 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+              className="w-full rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm font-medium text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
             />
           </div>
         </Card>
@@ -326,7 +326,7 @@ export const QuoteFormPage: React.FC = () => {
                 setCurrName('');
                 setCurrPrice('');
               }}
-              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                 currType === 'SERVICE'
                   ? 'border-brand-primary bg-brand-primary text-white'
                   : 'border-border-strong bg-surface-card text-ink-primary'
@@ -343,7 +343,7 @@ export const QuoteFormPage: React.FC = () => {
                 setCurrName('');
                 setCurrPrice('');
               }}
-              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 ${
+              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                 currType === 'PRODUCT'
                   ? 'border-brand-primary bg-brand-primary text-white'
                   : 'border-border-strong bg-surface-card text-ink-primary'
@@ -365,7 +365,7 @@ export const QuoteFormPage: React.FC = () => {
                 id="quote-item-product-select"
                 value={currProdId}
                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleProductSelect(e.target.value)}
-                className="min-h-[56px] w-full rounded-xl border border-border-strong bg-surface-card px-3 py-2 text-lg font-medium text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-4 focus:ring-blue-200"
+                className="min-h-[56px] w-full rounded-xl border border-border-strong bg-surface-card px-3 py-2 text-[16px] sm:text-sm font-medium text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
               >
                 <option value="">Selecione um produto...</option>
                 {inventoryProducts.map((p) => (
@@ -431,7 +431,7 @@ export const QuoteFormPage: React.FC = () => {
                     type="button"
                     onClick={() => handleRemoveItem(it.id)}
                     aria-label={`Remover ${it.name || 'item'}`}
-                    className="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-xl text-status-danger-text font-bold hover:bg-status-danger-bg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+                    className="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-xl text-status-danger-text font-bold hover:bg-status-danger-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
                   >
                     ✕
                   </button>

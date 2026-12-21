@@ -1,14 +1,18 @@
 from fastapi import APIRouter, Depends, Request, Response, status
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.core.auth.dependencies import get_current_user
 from app.core.auth.schemas import (
+    AuthConfigResponse,
+    GoogleLoginRequest,
     LoginRequest,
     LogoutRequest,
     RefreshRequest,
     TokenResponse,
 )
 from app.core.auth.service import (
+    authenticate_google_user,
     authenticate_user,
     revoke_refresh_token,
     rotate_refresh_token,
@@ -27,6 +31,15 @@ def _client_ip(request: Request) -> str | None:
     return request.client.host if request.client else None
 
 
+@router.get("/config", response_model=AuthConfigResponse)
+def get_auth_config() -> AuthConfigResponse:
+    settings = get_settings()
+    return AuthConfigResponse(
+        google_client_id=settings.google_client_id.strip() or None,
+        google_only=settings.auth_google_only,
+    )
+
+
 @router.post("/login", response_model=TokenResponse)
 def login(
     payload: LoginRequest,
@@ -37,6 +50,20 @@ def login(
         db,
         username=payload.username,
         password=payload.password,
+        user_agent=request.headers.get("user-agent"),
+        ip_address=_client_ip(request),
+    )
+
+
+@router.post("/google", response_model=TokenResponse)
+def google_login(
+    payload: GoogleLoginRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> TokenResponse:
+    return authenticate_google_user(
+        db,
+        credential=payload.credential,
         user_agent=request.headers.get("user-agent"),
         ip_address=_client_ip(request),
     )

@@ -115,6 +115,12 @@ const config: Config = {
       minWidth: {
         touch: '3rem',        // 48px
       },
+      boxShadow: {
+        xs: '0 1px 2px 0 rgba(9, 9, 11, 0.05)',
+      },
+      backdropBlur: {
+        xs: '2px',
+      },
     },
   },
   plugins: [],

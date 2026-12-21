@@ -1,7 +1,9 @@
+import re
 import uuid
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Request, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.audit.service import log_audit
@@ -19,6 +21,20 @@ from app.core.users.schemas import (
 from app.database import get_db
 
 router = APIRouter(prefix="/api/v1/users", tags=["Users"])
+
+
+def _generate_unique_username_from_email(db: Session, email: str) -> str:
+    local_part = email.split("@", 1)[0].lower()
+    cleaned = re.sub(r"[^a-z0-9_.-]+", "", local_part).strip(".-")
+    if len(cleaned) < 3:
+        cleaned = f"user_{cleaned}" if cleaned else "usuario"
+    base = cleaned[:50]
+    candidate = base
+    suffix = 1
+    while db.query(User).filter(User.username == candidate).first() is not None:
+        suffix += 1
+        candidate = f"{base[:45]}{suffix}"
+    return candidate
 
 
 def _validate_role_unit(db: Session, role: UserRole, unit_id: uuid.UUID | None) -> None:
@@ -63,7 +79,26 @@ def create_user(
     actor: User = Depends(require_owner),
     db: Session = Depends(get_db),
 ) -> UserResponse:
-    existing = db.query(User).filter(User.username == payload.username).first()
+    if payload.email is not None:
+        existing_email = (
+            db.query(User)
+            .filter(func.lower(User.email) == payload.email.lower())
+            .first()
+        )
+        if existing_email is not None:
+            raise AppException(
+                status_code=status.HTTP_409_CONFLICT,
+                code="EMAIL_ALREADY_EXISTS",
+                message="Este e-mail Google já está cadastrado para outro usuário.",
+            )
+
+    target_username = (
+        payload.username
+        if payload.username
+        else _generate_unique_username_from_email(db, payload.email or "usuario@local")
+    )
+
+    existing = db.query(User).filter(User.username == target_username).first()
     if existing is not None:
         raise AppException(
             status_code=status.HTTP_409_CONFLICT,
@@ -74,9 +109,10 @@ def create_user(
     _validate_role_unit(db, payload.role, payload.unit_id)
 
     user = User(
-        username=payload.username,
+        username=target_username,
+        email=payload.email,
         full_name=payload.full_name,
-        password_hash=hash_password(payload.password),
+        password_hash=hash_password(payload.password) if payload.password else None,
         role=payload.role.value,
         unit_id=payload.unit_id,
         is_active=payload.is_active,
@@ -92,7 +128,7 @@ def create_user(
         entity_type="user",
         entity_id=user.id,
         ip_address=request.client.host if request.client else None,
-        details={"username": user.username, "role": user.role},
+        details={"username": user.username, "email": user.email, "role": user.role},
     )
     db.commit()
     db.refresh(user)
@@ -135,6 +171,27 @@ def update_user(
     target_role = UserRole(data.get("role", user.role))
     target_unit_id = data["unit_id"] if "unit_id" in data else user.unit_id
     _validate_role_unit(db, target_role, target_unit_id)
+
+    if "email" in data:
+        new_email = data["email"]
+        if new_email is not None:
+            existing_email = (
+                db.query(User)
+                .filter(
+                    func.lower(User.email) == new_email.lower(),
+                    User.id != user.id,
+                )
+                .first()
+            )
+            if existing_email is not None:
+                raise AppException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    code="EMAIL_ALREADY_EXISTS",
+                    message="Este e-mail Google já está cadastrado para outro usuário.",
+                )
+        if user.email != new_email:
+            user.email = new_email
+            user.google_sub = None
 
     if "full_name" in data:
         user.full_name = data["full_name"]

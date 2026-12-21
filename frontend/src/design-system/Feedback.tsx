@@ -41,7 +41,7 @@ export const AlertBanner: React.FC<AlertBannerProps> = ({
     <div
       role="alert"
       data-testid={testId}
-      className={`flex items-start justify-between gap-3 rounded-lg border px-3.5 py-3 text-sm font-medium ${current.box}`}
+      className={`flex items-start justify-between gap-3 rounded-lg border px-3.5 py-3 text-sm font-medium animate-page-enter ${current.box}`}
     >
       <div className="flex items-start gap-2.5">
         <span aria-hidden="true" className="mt-0.5 shrink-0">
@@ -54,7 +54,7 @@ export const AlertBanner: React.FC<AlertBannerProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Fechar aviso"
-          className="min-h-[36px] min-w-[36px] -m-1.5 flex items-center justify-center rounded-md hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+          className="min-h-[36px] min-w-[36px] -m-1.5 flex items-center justify-center rounded-md transition-tactile active:scale-[0.94] touch-manipulation hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
         >
           <SystemIcon name="close" className="h-4 w-4" />
         </button>
@@ -106,8 +106,9 @@ export const OfflineBanner: React.FC = () => {
     return (
       <div
         role="status"
+        aria-live="polite"
         data-testid="offline-indicator-banner"
-        className="w-full bg-status-warning-bg text-status-warning-text border-b border-status-warning-border px-4 py-2 text-center text-xs font-semibold flex items-center justify-center gap-1.5"
+        className="w-full bg-status-warning-bg text-status-warning-text border-b border-status-warning-border px-4 py-2 text-center text-xs font-semibold flex items-center justify-center gap-1.5 animate-spring-fade"
       >
         <SystemIcon name="alert-triangle" className="h-3.5 w-3.5 shrink-0" />
         <span>Modo offline ativo. O sistema continuará exibindo os dados sincronizados.</span>
@@ -119,6 +120,7 @@ export const OfflineBanner: React.FC = () => {
     return (
       <div
         role="status"
+        aria-live="polite"
         data-testid="online-restored-toast"
         className="w-full bg-status-success-solid px-4 py-2 text-center text-xs font-semibold text-white flex items-center justify-center gap-1.5 animate-spring-fade"
       >
@@ -136,6 +138,11 @@ export interface ToastProps {
   onDismiss: () => void;
 }
 
+/**
+ * Toast flutuante estilo Sonner (Emil Kowalski):
+ * - Posição fixa com safe-area para zero Layout Shift (CLS = 0).
+ * - Entrada GPU-only via transform + opacity com curva spring.
+ */
 export const Toast: React.FC<ToastProps> = ({ message, onDismiss }) => {
   useEffect(() => {
     if (!message) return;
@@ -150,22 +157,27 @@ export const Toast: React.FC<ToastProps> = ({ message, onDismiss }) => {
   return (
     <div
       role="status"
+      aria-live="polite"
       data-testid="toast-notification"
-      className="mx-auto max-w-xl md:max-w-3xl lg:max-w-5xl px-4 pt-3"
+      className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] sm:bottom-6 sm:inset-x-auto sm:right-6 z-50 pointer-events-none px-4"
     >
-      <div className="flex items-center justify-between gap-3 rounded-lg border border-zinc-800 bg-surface-dark px-4 py-2.5 text-sm font-medium text-white shadow-lg">
-        <div className="flex items-center gap-2">
-          <SystemIcon name="check-circle" className="h-4 w-4 text-emerald-400 shrink-0" />
-          <span>{message}</span>
+      <div className="mx-auto sm:mx-0 max-w-md sm:min-w-[300px] pointer-events-auto animate-toast-up">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800/90 bg-surface-dark/95 backdrop-blur-md px-4 py-3 text-sm font-medium text-white shadow-[0_10px_28px_rgba(9,9,11,0.22),0_0_0_1px_rgba(255,255,255,0.06)]">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
+              <SystemIcon name="check-circle" className="h-3.5 w-3.5" />
+            </span>
+            <span className="leading-snug">{message}</span>
+          </div>
+          <button
+            type="button"
+            onClick={onDismiss}
+            aria-label="Fechar notificação"
+            className="min-h-[36px] min-w-[36px] -my-1 -mr-1.5 flex shrink-0 items-center justify-center rounded-lg text-zinc-400 transition-tactile active:scale-[0.94] touch-manipulation hover:bg-zinc-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+          >
+            <SystemIcon name="close" className="h-4 w-4" />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onDismiss}
-          aria-label="Fechar notificação"
-          className="min-h-[36px] min-w-[36px] -my-1 -mr-1 flex items-center justify-center rounded-md text-zinc-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
-        >
-          <SystemIcon name="close" className="h-4 w-4" />
-        </button>
       </div>
     </div>
   );

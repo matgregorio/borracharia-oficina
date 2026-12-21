@@ -68,7 +68,7 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
       onClose={onClose}
       ariaLabelledBy="whatsapp-modal-title"
       testId="whatsapp-send-modal"
-      className="max-h-[90vh] overflow-y-auto space-y-4"
+      className="max-h-[90vh] max-h-[90dvh] supports-[height:100dvh]:max-h-[90dvh] overflow-y-auto space-y-4"
     >
       <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
         <h2 id="whatsapp-modal-title" className="text-xl font-bold text-ink-primary">
@@ -78,7 +78,7 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Fechar modal WhatsApp"
-          className="min-h-[48px] min-w-[48px] -mr-2 flex items-center justify-center rounded-xl text-ink-secondary text-2xl font-bold hover:text-ink-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400"
+          className="min-h-[48px] min-w-[48px] -mr-2 flex items-center justify-center rounded-xl text-ink-secondary text-2xl font-bold hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
         >
           ✕
         </button>
@@ -112,7 +112,7 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
           rel="noopener noreferrer"
           onClick={() => triggerHapticFeedback(40)}
           data-testid="whatsapp-open-link-button"
-          className="inline-flex items-center justify-center gap-2.5 rounded-xl transition-transform focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-400 min-h-[56px] px-5 py-3 text-lg w-full bg-whatsapp text-white border border-transparent shadow-md font-bold active:bg-whatsapp-pressed active:scale-[0.96] text-center"
+          className="inline-flex items-center justify-center gap-2.5 rounded-xl transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent min-h-[56px] px-5 py-3 text-lg w-full bg-whatsapp text-white border border-transparent shadow-md font-bold active:bg-whatsapp-pressed active:scale-[0.96] text-center"
         >
           Abrir no WhatsApp do Celular
         </a>
