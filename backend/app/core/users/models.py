@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import enum
 import uuid
 from datetime import datetime, timezone
@@ -15,7 +17,9 @@ class UserRole(str, enum.Enum):
     EMPLOYEE = "EMPLOYEE"
 
     @classmethod
-    def is_owner_or_above(cls, role: str | "UserRole") -> bool:
+    def is_owner_or_above(cls, role: str | UserRole | None) -> bool:
+        if role is None:
+            return False
         value = role.value if isinstance(role, cls) else str(role)
         return value in {cls.SUPER_ADMIN.value, cls.OWNER.value}
 
