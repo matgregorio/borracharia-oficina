@@ -5,7 +5,6 @@ import type { UserRole } from '../../api/schema';
 import {
   AlertBanner,
   Button,
-  PasswordInput,
   SkeletonCard,
   TextField,
 } from '../../design-system';
@@ -47,7 +46,6 @@ export const UserFormPage: React.FC = () => {
   const [selectedUnitSlug, setSelectedUnitSlug] = useState<'borracharia' | 'mecanica_motos' | null>(
     null
   );
-  const [password, setPassword] = useState('');
   const [isActive, setIsActive] = useState(true);
 
   const [isLoadingData, setIsLoadingData] = useState(isEditing);
@@ -122,13 +120,8 @@ export const UserFormPage: React.FC = () => {
       return;
     }
 
-    if (cleanEmail && !isValidEmailFormat(cleanEmail)) {
+    if (!isValidEmailFormat(cleanEmail)) {
       setErrorBanner('Digite um e-mail Google válido (ex.: funcionario@gmail.com).');
-      return;
-    }
-
-    if (!isEditing && !cleanEmail && cleanUsername.length < 3) {
-      setErrorBanner('Informe o e-mail Google autorizado ou um nome de usuário com ao menos 3 caracteres.');
       return;
     }
 
@@ -141,16 +134,6 @@ export const UserFormPage: React.FC = () => {
       setErrorBanner(
         'Escolha em qual unidade este funcionário trabalha (Borracharia ou Mecânica de Motos).'
       );
-      return;
-    }
-
-    if (!isEditing && !cleanEmail && password.length < 6) {
-      setErrorBanner('Informe um e-mail Google autorizado ou defina uma senha com pelo menos 6 caracteres.');
-      return;
-    }
-
-    if (password.length > 0 && password.length < 6) {
-      setErrorBanner('A senha precisa ter pelo menos 6 letras ou números.');
       return;
     }
 
@@ -170,20 +153,18 @@ export const UserFormPage: React.FC = () => {
     try {
       if (isEditing && id) {
         await apiClient.updateUser(id, {
-          email: cleanEmail || null,
+          email: cleanEmail,
           full_name: cleanName,
           role,
           unit_id: role === 'EMPLOYEE' ? chosenUnit?.id : null,
-          password: password ? password : undefined,
           is_active: isActive,
         });
         showToast(`✓ Dados de ${cleanName} atualizados!`);
       } else {
         await apiClient.createUser({
-          email: cleanEmail || null,
+          email: cleanEmail,
           username: cleanUsername || undefined,
           full_name: cleanName,
-          password: password ? password : undefined,
           role,
           unit_id: role === 'EMPLOYEE' ? chosenUnit?.id : null,
           is_active: true,
@@ -209,8 +190,6 @@ export const UserFormPage: React.FC = () => {
       setIsSubmitting(false);
     }
   };
-
-  const hasGoogleEmail = isValidEmailFormat(email.trim().toLowerCase());
 
   return (
     <AppShell
@@ -250,7 +229,7 @@ export const UserFormPage: React.FC = () => {
             <TextField
               type="email"
               inputMode="email"
-              label="E-mail da conta Google autorizada"
+              label="E-mail da conta Google autorizada *"
               placeholder="Ex.: funcionario@gmail.com"
               value={email}
               onChange={(e) => handleEmailChange(e.target.value)}
@@ -259,9 +238,10 @@ export const UserFormPage: React.FC = () => {
               autoCapitalize="none"
               autoCorrect="off"
               autoComplete="email"
+              required
             />
             <p className="text-xs text-ink-secondary leading-relaxed">
-              Com o e-mail Google preenchido, esta pessoa entra com 1 toque usando a conta Google e não precisa de senha.
+              O acesso é feito exclusivamente pela conta Google cadastrada acima — não utiliza senha.
             </p>
           </div>
 
@@ -412,27 +392,6 @@ export const UserFormPage: React.FC = () => {
                 : 'ℹ️ Donos têm acesso automático às duas unidades.'}
             </p>
           )}
-
-          <PasswordInput
-            label={
-              isEditing
-                ? 'Nova senha local (opcional — deixe em branco para não mudar)'
-                : hasGoogleEmail
-                  ? 'Senha local (opcional — o acesso será pela conta Google)'
-                  : 'Senha de acesso (mínimo 6 caracteres)'
-            }
-            placeholder={
-              isEditing
-                ? 'Digite apenas se quiser trocar'
-                : hasGoogleEmail
-                  ? 'Opcional quando houver e-mail Google'
-                  : 'Mínimo 6 caracteres'
-            }
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            data-testid="user-form-password-input"
-            disabled={isSubmitting}
-          />
         </form>
       )}
     </AppShell>

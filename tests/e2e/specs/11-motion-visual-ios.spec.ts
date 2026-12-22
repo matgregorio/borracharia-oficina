@@ -730,10 +730,11 @@ test.describe('Fase 11 — Motion Design, Safe Areas iOS e Interatividade 3D/Dat
     await page.getByTestId('unit-switch-mecanica_motos').click();
     await expect(page).toHaveURL(/\/ordens-servico$/);
 
-    // 14g. Cadastro de conta Google autorizada em Ajustes > Equipe e Acessos (sem senha)
+    // 14g. Cadastro de conta Google autorizada em Ajustes > Equipe e Acessos (exclusivo Google, sem campo de senha)
     await page.goto('/configuracoes/usuarios/novo');
     const emailInput = page.getByTestId('user-form-email-input');
     await expect(emailInput).toBeVisible();
+    await expect(page.getByTestId('user-form-password-input')).toHaveCount(0);
     const emailFontSize = await emailInput.evaluate((el) =>
       parseFloat(window.getComputedStyle(el).fontSize)
     );
