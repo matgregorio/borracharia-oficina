@@ -524,7 +524,7 @@ class AiAssistantService:
                 audio_mime=audio_mime,
                 history=history,
                 api_key=settings.gemini_api_key.strip(),
-                model=settings.gemini_model.strip() or "gemini-2.5-flash",
+                model=settings.gemini_model.strip() or "gemini-3.5-flash-lite",
             )
             if gemini_result is not None:
                 return gemini_result

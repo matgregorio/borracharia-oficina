@@ -46,7 +46,7 @@ class Settings(BaseSettings):
     initial_owner_emails: str = Field(default="mateusgregorio178@gmail.com")
 
     gemini_api_key: str = Field(default="")
-    gemini_model: str = Field(default="gemini-2.5-flash")
+    gemini_model: str = Field(default="gemini-3.5-flash-lite")
 
     @model_validator(mode="after")
     def validate_production_secrets(self) -> "Settings":
