@@ -45,7 +45,7 @@ from app.modules.fiscal.models import (  # noqa: F401
     FiscalDocument,
     FiscalUnitConfig,
 )
-from app.database import Base
+from app.database import Base, _normalize_database_url
 
 config = context.config
 
@@ -53,8 +53,9 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 settings = get_settings()
+normalized_url = _normalize_database_url(settings.database_url)
 if not config.get_main_option("sqlalchemy.url"):
-    config.set_main_option("sqlalchemy.url", settings.database_url)
+    config.set_main_option("sqlalchemy.url", normalized_url)
 
 target_metadata = Base.metadata
 
@@ -74,13 +75,20 @@ def run_migrations_offline() -> None:
 
 def run_migrations_online() -> None:
     section = config.get_section(config.config_ini_section, {})
-    if not section.get("sqlalchemy.url"):
-        section["sqlalchemy.url"] = settings.database_url
+    url = _normalize_database_url(section.get("sqlalchemy.url") or normalized_url)
+    section["sqlalchemy.url"] = url
+
+    connect_args = (
+        {"prepare_threshold": None}
+        if ("pooler.supabase.com" in url and ":6543" in url)
+        else {}
+    )
 
     connectable = engine_from_config(
         section,
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        connect_args=connect_args,
     )
 
     with connectable.connect() as connection:
