@@ -37,7 +37,6 @@ import {
 } from '../registry';
 import { useUnit } from '../units/UnitContext';
 import { AppShell } from './AppShell';
-import { PwaInstallBanner } from './PwaInstallBanner';
 
 type DashboardPeriod = 'TODAY' | 'WEEK' | 'MONTH';
 type OperationalTab = 'patio' | 'completed' | 'schedules' | 'low_stock';
@@ -1041,8 +1040,6 @@ export const HomePage: React.FC = () => {
             Cadastrar Cliente ou Veículo
           </Button>
         </div>
-
-        <PwaInstallBanner />
       </div>
     </AppShell>
   );

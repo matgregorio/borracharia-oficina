@@ -565,12 +565,12 @@ export const NewSchedulePage: React.FC = () => {
             </div>
           )}
 
-          <Card className="space-y-4 p-4">
+          <Card className="space-y-4 p-4 overflow-x-hidden">
             {/* Cliente e Veículo */}
-            <div className="space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-3 min-w-0">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
                 {/* Seleção de Cliente */}
-                <div>
+                <div className="min-w-0">
                   <label
                     htmlFor="schedule-client"
                     className="block text-sm font-bold text-ink-primary mb-1"
@@ -582,7 +582,7 @@ export const NewSchedulePage: React.FC = () => {
                     data-testid="schedule-client-select"
                     value={selectedClientId}
                     onChange={(e) => handleClientChange(e.target.value)}
-                    className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
+                    className="w-full max-w-full min-w-0 min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
                     required
                   >
                     <option value="">Selecione um cliente...</option>
@@ -595,7 +595,7 @@ export const NewSchedulePage: React.FC = () => {
                 </div>
 
                 {/* Seleção de Veículo / Moto */}
-                <div>
+                <div className="min-w-0">
                   <label
                     htmlFor="schedule-vehicle"
                     className="block text-sm font-bold text-ink-primary mb-1"
@@ -608,7 +608,7 @@ export const NewSchedulePage: React.FC = () => {
                     aria-invalid={Boolean(mismatchError)}
                     value={selectedVehicleId}
                     onChange={(e) => handleVehicleChange(e.target.value)}
-                    className={`w-full min-h-[48px] rounded-xl border bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15 ${
+                    className={`w-full max-w-full min-w-0 min-h-[48px] rounded-xl border bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15 ${
                       mismatchError ? 'border-status-danger-border' : 'border-border-strong'
                     }`}
                   >
@@ -674,8 +674,8 @@ export const NewSchedulePage: React.FC = () => {
             </div>
 
             {/* Data e Horário */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0">
+              <div className="min-w-0">
                 <label
                   htmlFor="schedule-date"
                   className="block text-sm font-bold text-ink-primary mb-1"
@@ -688,12 +688,12 @@ export const NewSchedulePage: React.FC = () => {
                   data-testid="schedule-date-input"
                   value={scheduledDate}
                   onChange={(e) => setScheduledDate(e.target.value)}
-                  className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary tabular-nums dark:[color-scheme:dark] transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
+                  className="w-full max-w-full min-w-0 box-border min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary tabular-nums dark:[color-scheme:dark] transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
                   required
                 />
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor="schedule-time"
                   className="block text-sm font-bold text-ink-primary mb-1"
@@ -706,7 +706,7 @@ export const NewSchedulePage: React.FC = () => {
                   data-testid="schedule-time-input"
                   value={scheduledTime}
                   onChange={(e) => setScheduledTime(e.target.value)}
-                  className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary tabular-nums dark:[color-scheme:dark] transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
+                  className="w-full max-w-full min-w-0 box-border min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary tabular-nums dark:[color-scheme:dark] transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
                   required
                 />
               </div>
@@ -821,7 +821,7 @@ export const NewSchedulePage: React.FC = () => {
             </div>
 
             {/* Duração Estimada */}
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="schedule-duration"
                 className="block text-sm font-bold text-ink-primary mb-1"
@@ -833,7 +833,7 @@ export const NewSchedulePage: React.FC = () => {
                 data-testid="schedule-duration-select"
                 value={durationMinutes}
                 onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary tabular-nums transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
+                className="w-full max-w-full min-w-0 min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary tabular-nums transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
               >
                 <option value={30}>30 minutos (serviço rápido, óleo, furo, calibragem)</option>
                 <option value={45}>45 minutos (freios, pastilhas, ajustes)</option>

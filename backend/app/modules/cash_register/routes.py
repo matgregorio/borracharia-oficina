@@ -57,7 +57,11 @@ def get_current_cash_register(
     db: Session = Depends(get_db),
     actor: User = Depends(require_owner),
 ) -> CashRegisterResponse:
-    return cash_register_service.get_current(db=db, unit_id=unit_id)
+    return cash_register_service.get_current(
+        db=db,
+        unit_id=unit_id,
+        actor_user_id=actor.id,
+    )
 
 
 @router.post(

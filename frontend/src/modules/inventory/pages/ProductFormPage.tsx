@@ -55,6 +55,7 @@ export const ProductFormPage: React.FC = () => {
   const isFiscalEnabled = enabledModuleCodes.has('fiscal');
 
   const isBorracharia = activeUnit?.slug === 'borracharia';
+  const isMotoUnit = activeUnit?.slug === 'mecanica_motos';
   const commonMeasures = isBorracharia
     ? COMMON_TIRE_MEASURES_BORRACHARIA
     : COMMON_TIRE_MEASURES_MOTOS;
@@ -65,8 +66,15 @@ export const ProductFormPage: React.FC = () => {
   const [name, setName] = useState('');
   const [sku, setSku] = useState('');
 
-  // Pneu
+  // Pneu (apenas Borracharia trabalha com Pneus)
   const [isTire, setIsTire] = useState(isBorracharia);
+
+  useEffect(() => {
+    if (!isEditing && isMotoUnit && (category === 'TIRE' || isTire)) {
+      setCategory('PART');
+      setIsTire(false);
+    }
+  }, [isEditing, isMotoUnit, category, isTire]);
   const [tireMeasure, setTireMeasure] = useState('');
   const [tireBrand, setTireBrand] = useState('');
   const [tireModel, setTireModel] = useState('');
@@ -482,7 +490,9 @@ export const ProductFormPage: React.FC = () => {
               aria-labelledby="product-category-label"
               className="grid grid-cols-2 gap-3"
             >
-              {(Object.keys(CATEGORY_DEFINITIONS) as ProductCategory[]).map((catKey) => {
+              {(Object.keys(CATEGORY_DEFINITIONS) as ProductCategory[])
+                .filter((catKey) => !isMotoUnit || catKey !== 'TIRE')
+                .map((catKey) => {
                 const item = CATEGORY_DEFINITIONS[catKey];
                 const isSelected = category === catKey;
 
@@ -511,8 +521,8 @@ export const ProductFormPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Bloco Condicional de Pneu */}
-          {isTire && (
+          {/* Bloco Condicional de Pneu (somente Borracharia) */}
+          {isTire && !isMotoUnit && (
             <Card className="p-4 space-y-3 border border-brand-primary/50 dark:border-brand-accent/40 bg-blue-50/50 dark:bg-blue-500/10">
               <h3 className="text-lg font-bold text-brand-primary dark:text-blue-200 flex items-center gap-1.5">
                 <span></span>

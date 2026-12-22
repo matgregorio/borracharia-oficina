@@ -715,13 +715,11 @@ test.describe('Fase 11 — Motion Design, Safe Areas iOS e Interatividade 3D/Dat
     await quickActionModal.getByRole('button', { name: /Nova Ordem de Serviço/i }).click();
     await expect(page).toHaveURL(/\/ordens-servico\/nova$/);
 
-    // 14e. Busca Global no Header
-    await page.getByTestId('header-global-search-button').click();
-    const searchModal = page.getByTestId('global-search-modal');
-    await expect(searchModal).toBeVisible();
-    await searchModal.locator('input[type="search"]').fill('ABC1D23');
-    await searchModal.getByRole('button', { name: /Buscar/i }).click();
-    await expect(page).toHaveURL(/\/clientes\?q=ABC1D23/);
+    // 14e. Header exibe Agenda e remove Lupa e IA da barra superior
+    await expect(page.getByTestId('header-global-search-button')).toHaveCount(0);
+    await expect(page.getByTestId('header-ai-assistant-button')).toHaveCount(0);
+    await page.getByTestId('header-scheduling-button').click();
+    await expect(page).toHaveURL(/\/agendamentos$/);
 
     // 14f. Preservação de contexto ao trocar unidade a partir de sub-rota de detalhe de OS
     await page.goto('/ordens-servico');
@@ -758,10 +756,12 @@ test.describe('Fase 11 — Motion Design, Safe Areas iOS e Interatividade 3D/Dat
   }) => {
     await loginViaUI(page, SEED_USERS.owner1, SEED_PASSWORD);
 
-    // 15a. Sem overflow em 320px com novo ícone IA no header
+    // 15a. Sem overflow em 320px com botão de Agenda no header
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto('/');
-    await expect(page.getByTestId('header-ai-assistant-button')).toBeVisible();
+    await expect(page.getByTestId('header-scheduling-button')).toBeVisible();
+    await expect(page.getByTestId('header-ai-assistant-button')).toHaveCount(0);
+    await expect(page.getByTestId('header-global-search-button')).toHaveCount(0);
     const compactOverflow = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
       innerWidth: window.innerWidth,
@@ -822,7 +822,7 @@ test.describe('Fase 11 — Motion Design, Safe Areas iOS e Interatividade 3D/Dat
 
     // 15c. Assistente IA a partir da Agenda (/agendamentos) -> interpreta -> prévia -> confirma cadastro direto
     await page.goto('/agendamentos');
-    await page.getByTestId('header-ai-assistant-button').click();
+    await page.getByTestId('floating-ai-assistant-button').click();
     const aiModal = page.getByTestId('ai-assistant-modal');
     await expect(aiModal).toBeVisible();
 
@@ -1167,5 +1167,80 @@ test.describe('Fase 11 — Motion Design, Safe Areas iOS e Interatividade 3D/Dat
     await expect(aiModal).toBeHidden();
     await expect(page.getByTestId('work-order-description-input')).toHaveValue(/pneus dianteiros/i);
     await expect(page.getByTestId('work-order-form-vehicle-select')).not.toHaveValue('');
+  });
+
+  test('18. Pacote de Entrega Produção (Sem Banner PWA na Home, Agenda no Header, Sem Pneus em Motos, Previsão Compras IA, Histórico Preços, Popup 07h, Relatórios Reais, Fiado Avulso e Caixa Sempre Aberto)', async ({
+    page,
+  }) => {
+    await loginViaUI(page, SEED_USERS.owner1, SEED_PASSWORD);
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    // 18a. Sem banner de Instalar Aplicativo (PWA) na Home nos dois perfis (Borracharia e Motos)
+    await page.goto('/');
+    await expect(page.getByTestId('pwa-install-banner')).toHaveCount(0);
+    await expect(page.locator('main')).not.toContainText(/Instalar Aplicativo \(PWA\)/i);
+    await page.getByTestId('unit-switch-mecanica_motos').click();
+    await expect(page.getByTestId('pwa-install-banner')).toHaveCount(0);
+    await expect(page.locator('main')).not.toContainText(/Instalar Aplicativo \(PWA\)/i);
+
+    // 18b. TopHeader tem botão Agenda e NÃO tem Lupa nem IA
+    await expect(page.getByTestId('header-scheduling-button')).toBeVisible();
+    await expect(page.getByTestId('header-global-search-button')).toHaveCount(0);
+    await expect(page.getByTestId('header-ai-assistant-button')).toHaveCount(0);
+
+    // 18c. Perfil Motos: Estoque NÃO exibe filtro nem categoria "Pneus"
+    await page.goto('/estoque');
+    await expect(page.getByTestId('inventory-filter-tires')).toHaveCount(0);
+    await page.goto('/estoque/produtos/novo');
+    await expect(page.getByTestId('product-form-category-tire')).toHaveCount(0);
+
+    // 18d. Perfil Borracharia: Estoque exibe Pneus + Estimar Próxima Lista de Compras (IA) + Histórico de Preços no Produto
+    await page.getByTestId('unit-switch-borracharia').click();
+    await page.goto('/estoque');
+    await expect(page.getByTestId('inventory-filter-tires')).toBeVisible();
+
+    await page.getByTestId('inventory-ai-forecast-button').click();
+    const forecastModal = page.getByTestId('ai-purchase-forecast-modal');
+    await expect(forecastModal).toBeVisible({ timeout: 8000 });
+    await expect(forecastModal).toContainText(/Próxima Lista de Compras|Sugestão|Reposição/i);
+    await page.keyboard.press('Escape');
+
+    // Abre primeiro produto e verifica card de Histórico de Preços (Custo e Venda)
+    const firstProduct = page.locator('[data-testid^="inventory-product-card-"]').first();
+    if ((await firstProduct.count()) > 0) {
+      await firstProduct.click();
+      await expect(page.getByTestId('product-price-history-card')).toBeVisible();
+    }
+
+    // 18e. Tela Diária das 07:00 com Serviços Agendados do Dia (forçada via query ?daily_agenda=1)
+    await page.goto('/?daily_agenda=1');
+    const dailyPopup = page.getByTestId('daily-agenda-popup-modal');
+    await expect(dailyPopup).toBeVisible({ timeout: 5000 });
+    await expect(dailyPopup).toContainText(/Agenda do Dia|Resumo diário das 07:00/i);
+    await page.getByTestId('daily-agenda-dismiss-button').click();
+    await expect(dailyPopup).toBeHidden();
+
+    // 18f. Relatórios sem lista fictícia estática hardcoded
+    await page.goto('/relatorios');
+    await expect(page.locator('main')).not.toContainText('Conserto de Pneu (Remendo)');
+    await expect(page.locator('main')).not.toContainText('Válvula Bico TR414');
+
+    // 18g. Fiado: cadastro direto com cliente opcional (Avulso)
+    await page.goto('/fiado');
+    await page.getByTestId('receivable-new-button').click();
+    await expect(page.getByTestId('new-receivable-modal')).toBeVisible();
+    await page.getByTestId('receivable-customer-name-input').fill('Cliente Avulso E2E');
+    await page.getByTestId('receivable-amount-input').fill('12500');
+    await page.getByTestId('receivable-description-input').fill('Remendo de emergência');
+    await page.getByTestId('receivable-submit-button').click();
+    await expect(page.getByTestId('new-receivable-modal')).toBeHidden();
+    await expect(page.getByTestId('receivables-clients-list')).toContainText('Cliente Avulso E2E');
+
+    // 18h. Caixa Sempre Aberto (sem botão de abrir ou fechar caixa)
+    await page.goto('/caixa');
+    await expect(page.getByTestId('cash-always-open-badge')).toBeVisible();
+    await expect(page.getByTestId('cash-new-inflow-button')).toBeVisible();
+    await expect(page.getByTestId('cash-open-button')).toHaveCount(0);
+    await expect(page.getByTestId('cash-close-button')).toHaveCount(0);
   });
 });

@@ -22,6 +22,7 @@ from app.modules.inventory.schemas import (
     ProductCreateRequest,
     ProductEmployeeResponse,
     ProductOwnerResponse,
+    ProductPriceHistoryResponse,
     ProductUpdateRequest,
     PurchaseEntryRequest,
     StockAdjustmentRequest,
@@ -37,6 +38,7 @@ from app.modules.inventory.service import (
     get_alerts,
     get_product,
     list_movements,
+    list_price_history,
     list_products,
     list_suppliers,
     register_adjustment,
@@ -125,6 +127,23 @@ def get_inventory_product(
         unit_id=unit.id,
         product_id=product_id,
         is_owner=is_owner,
+    )
+
+
+@router.get(
+    "/products/{product_id}/price-history",
+    response_model=list[ProductPriceHistoryResponse],
+)
+def get_inventory_product_price_history(
+    product_id: uuid.UUID,
+    unit: Unit = Depends(require_module_enabled("inventory")),
+    _: User = Depends(require_owner),
+    db: Session = Depends(get_db),
+) -> list[ProductPriceHistoryResponse]:
+    return list_price_history(
+        db=db,
+        unit_id=unit.id,
+        product_id=product_id,
     )
 
 
@@ -254,6 +273,23 @@ def post_inventory_supplier(
         payload=payload,
         actor=actor,
         ip_address=_client_ip(request),
+    )
+
+
+@router.get(
+    "/products/{product_id}/price-history",
+    response_model=list[ProductPriceHistoryResponse],
+)
+def get_inventory_product_price_history(
+    product_id: uuid.UUID,
+    unit: Unit = Depends(require_module_enabled("inventory")),
+    _: User = Depends(require_owner),
+    db: Session = Depends(get_db),
+) -> list[ProductPriceHistoryResponse]:
+    return list_price_history(
+        db=db,
+        unit_id=unit.id,
+        product_id=product_id,
     )
 
 

@@ -344,6 +344,28 @@ describe('T-022 — Frontend dos Módulos de Caixa, Fiado, Recibos e Relatórios
           { status: 201 }
         );
       }
+      if (url.includes('/receivables') && method === 'POST') {
+        const parsed = typeof init?.body === 'string' ? JSON.parse(init.body) : {};
+        const createdRec: ReceivableResponse = {
+          id: 'rec-avulso-1',
+          unit_id: mockUnits[0].id,
+          client_id: parsed.client_id ?? null,
+          client_name: parsed.customer_name || 'Cliente Avulso',
+          client_phone: parsed.customer_phone || null,
+          original_amount: Number(parsed.amount || 0),
+          current_balance: Number(parsed.amount || 0),
+          status: 'PENDING',
+          due_date: parsed.due_date || offsetDateIso(7),
+          description: parsed.description || 'Fiado avulso',
+          created_at: new Date().toISOString(),
+        };
+        return new Response(JSON.stringify(createdRec), { status: 201 });
+      }
+      if (url.includes('/clients?')) {
+        return new Response(JSON.stringify({ items: [mockClient1], total: 1, page: 1, page_size: 100 }), {
+          status: 200,
+        });
+      }
       if (url.includes('/receivables')) {
         let items = options?.receivables || mockReceivables;
         if (url.includes('client_id=')) {
@@ -396,9 +418,9 @@ describe('T-022 — Frontend dos Módulos de Caixa, Fiado, Recibos e Relatórios
   };
 
   /* -------------------------------------------------------------------------
-   * 1. CAIXA DIÁRIO (cash_register)
+   * 1. CAIXA DIÁRIO (cash_register — SEMPRE ABERTO)
    * ----------------------------------------------------------------------- */
-  it('exibe tela de caixa fechado quando não há caixa aberto e permite abrir com chips táteis de troco', async () => {
+  it('opera em modo sempre aberto mesmo sem caixa prévio e não exibe botões de abrir/fechar caixa', async () => {
     setupBaseFetch({ cashRegister: null });
 
     render(
@@ -407,17 +429,18 @@ describe('T-022 — Frontend dos Módulos de Caixa, Fiado, Recibos e Relatórios
       </MemoryRouter>
     );
 
-    // Deve exibir botão de abrir caixa
     await waitFor(() => {
-      expect(screen.getByTestId('cash-open-button')).toBeInTheDocument();
+      expect(screen.getByTestId('cash-always-open-badge')).toBeInTheDocument();
+      expect(screen.getByTestId('cash-new-inflow-button')).toBeInTheDocument();
     });
 
-    // Regra de ouro da navegação: BottomNav visível, sem barra concorrente
+    expect(screen.queryByTestId('cash-open-button')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('cash-close-button')).not.toBeInTheDocument();
     expect(screen.getByTestId('bottom-nav')).toBeInTheDocument();
   });
 
-  it('permite registrar fundo de troco inicial na tela /caixa/abrir com chips de valor rápido', async () => {
-    const fetchMock = setupBaseFetch({ cashRegister: null });
+  it('redireciona aviso amigável de caixa contínuo nas rotas legadas /caixa/abrir e /caixa/fechar', async () => {
+    setupBaseFetch({ cashRegister: mockCashRegisterOpen });
 
     render(
       <MemoryRouter initialEntries={['/caixa/abrir']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
@@ -426,31 +449,12 @@ describe('T-022 — Frontend dos Módulos de Caixa, Fiado, Recibos e Relatórios
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId('cash-initial-balance-input')).toBeInTheDocument();
+      expect(screen.getByTestId('cash-continuous-back-button')).toBeInTheDocument();
     });
-
-    // Sub-tela oculta BottomNav e exibe barra de ação inferior
     expect(screen.queryByTestId('bottom-nav')).not.toBeInTheDocument();
-    expect(screen.getByTestId('cash-open-submit-button')).toBeInTheDocument();
-
-    // Chips de troco rápido
-    expect(screen.getByTestId('cash-quick-balance-50')).toBeInTheDocument();
-    expect(screen.getByTestId('cash-quick-balance-100')).toBeInTheDocument();
-    expect(screen.getByTestId('cash-quick-balance-200')).toBeInTheDocument();
-    expect(screen.getByTestId('cash-quick-balance-300')).toBeInTheDocument();
-
-    await userEvent.click(screen.getByTestId('cash-quick-balance-50'));
-    await userEvent.click(screen.getByTestId('cash-open-submit-button'));
-
-    await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        expect.stringContaining('/cash-registers/open'),
-        expect.objectContaining({ method: 'POST' })
-      );
-    });
   });
 
-  it('exibe painel completo de caixa aberto com saldo atual, entradas, saídas, botões de ação e extrato', async () => {
+  it('exibe painel completo de caixa sempre aberto com saldo atual, entradas, saídas, botões de ação e extrato', async () => {
     setupBaseFetch({ cashRegister: mockCashRegisterOpen });
 
     render(
@@ -468,7 +472,7 @@ describe('T-022 — Frontend dos Módulos de Caixa, Fiado, Recibos e Relatórios
 
     expect(screen.getByTestId('cash-new-inflow-button')).toBeInTheDocument();
     expect(screen.getByTestId('cash-new-outflow-button')).toBeInTheDocument();
-    expect(screen.getByTestId('cash-close-button')).toBeInTheDocument();
+    expect(screen.queryByTestId('cash-close-button')).not.toBeInTheDocument();
 
     // Extrato com movimentações
     expect(screen.getByTestId('cash-movements-list')).toBeInTheDocument();
@@ -502,7 +506,7 @@ describe('T-022 — Frontend dos Módulos de Caixa, Fiado, Recibos e Relatórios
     });
   });
 
-  it('realiza conferência cega no fechamento de caixa e exibe modal com badge de diferença', async () => {
+  it('exibe aviso de fechamento desativado na rota legada /caixa/fechar', async () => {
     setupBaseFetch({ cashRegister: mockCashRegisterOpen });
 
     render(
@@ -512,20 +516,7 @@ describe('T-022 — Frontend dos Módulos de Caixa, Fiado, Recibos e Relatórios
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId('cash-closing-cash-input')).toBeInTheDocument();
-    });
-
-    // Na conferência cega, não exibe saldo esperado antes da contagem
-    expect(screen.queryByTestId('cash-close-summary-modal')).not.toBeInTheDocument();
-
-    await userEvent.type(screen.getByTestId('cash-closing-cash-input'), '480.00');
-    await userEvent.click(screen.getByTestId('cash-close-submit-button'));
-
-    // Modal com balanço e indicador de diferença
-    await waitFor(() => {
-      expect(screen.getByTestId('cash-close-summary-modal')).toBeInTheDocument();
-      expect(screen.getByTestId('cash-close-difference-badge')).toHaveTextContent('Sem diferença');
-      expect(screen.getByTestId('cash-close-confirm-button')).toBeInTheDocument();
+      expect(screen.getByTestId('cash-continuous-back-button')).toBeInTheDocument();
     });
   });
 
@@ -572,6 +563,36 @@ describe('T-022 — Frontend dos Módulos de Caixa, Fiado, Recibos e Relatórios
 
     // Regra da navegação única: BottomNav presente
     expect(screen.getByTestId('bottom-nav')).toBeInTheDocument();
+  });
+
+  it('permite cadastrar novo fiado avulso diretamente em /fiado sem vincular cliente obrigatório', async () => {
+    const fetchMock = setupBaseFetch();
+
+    render(
+      <MemoryRouter initialEntries={['/fiado']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <App />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('receivable-new-button')).toBeInTheDocument();
+    });
+
+    await userEvent.click(screen.getByTestId('receivable-new-button'));
+    await waitFor(() => {
+      expect(screen.getByTestId('new-receivable-modal')).toBeInTheDocument();
+    });
+
+    await userEvent.type(screen.getByTestId('receivable-customer-name-input'), 'João do Pátio');
+    await userEvent.type(screen.getByTestId('receivable-amount-input'), '9500');
+    await userEvent.click(screen.getByTestId('receivable-submit-button'));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining('/receivables'),
+        expect.objectContaining({ method: 'POST' })
+      );
+    });
   });
 
   it('exibe ficha do cliente com barra de limite de crédito estourado e botão de liberação do DONO', async () => {

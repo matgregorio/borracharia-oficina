@@ -8,6 +8,8 @@ import type {
   ErrorResponse,
   GoogleLoginRequest,
   InventoryAlertsResponse,
+  ProductPriceHistoryResponse,
+  AiPurchaseForecastResponse,
   LoginRequest,
   PaginatedClientsResponse,
   PaginatedProductsResponse,
@@ -586,6 +588,11 @@ export const apiClient = {
   getInventoryAlerts: (unitId: string) =>
     apiRequest<InventoryAlertsResponse>(`/units/${unitId}/inventory/alerts`),
 
+  listProductPriceHistory: (unitId: string, productId: string) =>
+    apiRequest<ProductPriceHistoryResponse[]>(
+      `/units/${unitId}/inventory/products/${productId}/price-history`
+    ),
+
   listWorkOrders: (
     unitId: string,
     params?: {
@@ -983,5 +990,10 @@ export const apiClient = {
     apiRequest<AiExecuteResponse>(`/units/${unitId}/ai/execute`, {
       method: 'POST',
       body: { actions },
+    }),
+
+  getAiPurchaseForecast: (unitId: string) =>
+    apiRequest<AiPurchaseForecastResponse>(`/units/${unitId}/ai/purchase-forecast`, {
+      method: 'POST',
     }),
 };

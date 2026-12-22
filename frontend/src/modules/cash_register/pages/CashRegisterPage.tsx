@@ -4,7 +4,7 @@ import { ApiError, apiClient } from '../../../api/client';
 import { CashRegisterResponse } from '../../../api/schema';
 import { useUnit } from '../../../core/units/UnitContext';
 import { AppShell } from '../../../core/layout/AppShell';
-import { AlertBanner, Button, Card, SkeletonCard, SystemIcon } from '../../../design-system';
+import { AlertBanner, Button, Card, SkeletonCard } from '../../../design-system';
 import { formatCurrencyBRL, formatDateTimeBR } from '../../../utils/format';
 import { formatCashCategory, formatCashPaymentMethod } from '../types';
 
@@ -44,7 +44,11 @@ export const CashRegisterPage: React.FC = () => {
     void fetchCurrentRegister();
   }, [fetchCurrentRegister]);
 
-  const isOpen = currentCash && currentCash.status === 'OPEN';
+  const currentBalance = currentCash?.current_balance ?? 0;
+  const totalInflows = currentCash?.total_inflows ?? 0;
+  const totalOutflows = currentCash?.total_outflows ?? 0;
+  const initialBalance = currentCash?.initial_balance ?? 0;
+  const movements = currentCash?.movements ?? [];
 
   return (
     <AppShell title="Caixa Diário" backTo="/" showBottomNav={true}>
@@ -62,34 +66,8 @@ export const CashRegisterPage: React.FC = () => {
             <SkeletonCard />
             <SkeletonCard />
           </div>
-        ) : !isOpen ? (
-          /* Estado Caixa Fechado */
-          <Card className="p-6 text-center space-y-4">
-            <div
-              className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-surface-muted text-ink-secondary animate-empty-float"
-              aria-hidden="true"
-            >
-              <SystemIcon name="cash_register" className="h-6 w-6" />
-            </div>
-            <h2 className="text-xl font-bold text-ink-primary tracking-tight">
-              Caixa Fechado nesta Unidade
-            </h2>
-            <p className="text-sm text-ink-secondary">
-              Abra o caixa do dia informando o dinheiro inicial para troco antes de registrar entradas
-              e saídas.
-            </p>
-            <Button
-              type="button"
-              variant="primary"
-              fullWidth
-              data-testid="cash-open-button"
-              onClick={() => navigate('/caixa/abrir')}
-            >
-              ABRIR CAIXA DO DIA
-            </Button>
-          </Card>
         ) : (
-          /* Estado Caixa Aberto */
+          /* Caixa em Operação Contínua (Sempre Aberto) */
           <>
             {/* Header Financeiro */}
             <Card className="p-4 space-y-3 bg-gradient-to-br from-surface-card to-surface-muted/40 border border-brand-primary/40 dark:border-brand-accent/40">
@@ -97,7 +75,10 @@ export const CashRegisterPage: React.FC = () => {
                 <span className="text-xs font-bold uppercase tracking-wider text-ink-secondary">
                   Saldo Atual em Dinheiro no Caixa
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 dark:border-emerald-500/35 bg-emerald-50 dark:bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-800 dark:text-emerald-200">
+                <span
+                  data-testid="cash-always-open-badge"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 dark:border-emerald-500/35 bg-emerald-50 dark:bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-800 dark:text-emerald-200"
+                >
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
                   <span>Aberto</span>
                 </span>
@@ -106,7 +87,7 @@ export const CashRegisterPage: React.FC = () => {
                 data-testid="cash-current-balance"
                 className="font-mono text-3xl font-bold text-ink-primary tabular-nums tracking-tight"
               >
-                {formatCurrencyBRL(currentCash.current_balance)}
+                {formatCurrencyBRL(currentBalance)}
               </div>
 
               <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-border">
@@ -116,7 +97,7 @@ export const CashRegisterPage: React.FC = () => {
                     data-testid="cash-total-inflows"
                     className="font-mono text-sm font-bold text-emerald-900 dark:text-emerald-100 tabular-nums"
                   >
-                    {formatCurrencyBRL(currentCash.total_inflows)}
+                    {formatCurrencyBRL(totalInflows)}
                   </span>
                 </div>
 
@@ -126,13 +107,13 @@ export const CashRegisterPage: React.FC = () => {
                     data-testid="cash-total-outflows"
                     className="font-mono text-sm font-bold text-rose-900 dark:text-rose-100 tabular-nums"
                   >
-                    {formatCurrencyBRL(currentCash.total_outflows)}
+                    {formatCurrencyBRL(totalOutflows)}
                   </span>
                 </div>
               </div>
 
               <div className="text-xs text-ink-secondary text-right pt-1 font-mono tabular-nums">
-                Fundo Inicial: {formatCurrencyBRL(currentCash.initial_balance)}
+                Fundo Inicial: {formatCurrencyBRL(initialBalance)}
               </div>
             </Card>
 
@@ -160,19 +141,19 @@ export const CashRegisterPage: React.FC = () => {
             {/* Extrato de Movimentações */}
             <Card className="p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold text-ink-primary tracking-tight">Extrato do Dia</h3>
+                <h3 className="text-base font-bold text-ink-primary tracking-tight">Extrato do Caixa</h3>
                 <span className="font-mono text-xs text-ink-secondary tabular-nums">
-                  {currentCash.movements?.length || 0} lançamentos
+                  {movements.length} lançamentos
                 </span>
               </div>
 
               <div data-testid="cash-movements-list" className="space-y-2.5">
-                {!currentCash.movements || currentCash.movements.length === 0 ? (
+                {movements.length === 0 ? (
                   <p className="text-sm text-ink-secondary text-center py-4">
-                    Nenhuma movimentação registrada hoje neste caixa.
+                    Nenhuma movimentação registrada ainda neste caixa.
                   </p>
                 ) : (
-                  currentCash.movements.map((m) => {
+                  movements.map((m) => {
                     const isInflow = m.type === 'INFLOW';
                     const categoryMeta = formatCashCategory(m.category, isInflow);
                     const paymentLabel = formatCashPaymentMethod(m.payment_method);
@@ -227,19 +208,6 @@ export const CashRegisterPage: React.FC = () => {
                 )}
               </div>
             </Card>
-
-            {/* Botão de Fechamento do Caixa */}
-            <div className="pt-2">
-              <Button
-                type="button"
-                variant="danger"
-                fullWidth
-                data-testid="cash-close-button"
-                onClick={() => navigate('/caixa/fechar')}
-              >
-                FECHAR CAIXA DO DIA
-              </Button>
-            </div>
           </>
         )}
       </div>

@@ -33,12 +33,14 @@ class Receivable(Base):
         nullable=False,
         index=True,
     )
-    client_id: Mapped[uuid.UUID] = mapped_column(
+    client_id: Mapped[uuid.UUID | None] = mapped_column(
         postgresql.UUID(as_uuid=True),
         sa.ForeignKey("clients.id", ondelete="RESTRICT"),
-        nullable=False,
+        nullable=True,
         index=True,
     )
+    customer_name: Mapped[str | None] = mapped_column(sa.String(150), nullable=True)
+    customer_phone: Mapped[str | None] = mapped_column(sa.String(30), nullable=True)
     work_order_id: Mapped[uuid.UUID | None] = mapped_column(
         postgresql.UUID(as_uuid=True),
         sa.ForeignKey("work_orders.id", ondelete="SET NULL"),

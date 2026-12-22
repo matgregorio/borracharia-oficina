@@ -275,8 +275,13 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
     >
       {/* Backdrop semi-transparente com blur suave e atenuação proporcional ao swipe */}
       <div
+        data-testid="bottom-sheet-backdrop"
         className="fixed inset-0 bg-zinc-950/60 dark:bg-black/75 backdrop-blur-sm transition-opacity duration-150"
-        style={{ opacity: backdropOpacity }}
+        style={{
+          opacity: backdropOpacity,
+          WebkitBackdropFilter: 'blur(4px)',
+          backdropFilter: 'blur(4px)',
+        }}
         onClick={() => {
           if (!preventBackdropClose) {
             onClose();

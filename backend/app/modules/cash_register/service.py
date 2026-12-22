@@ -121,13 +121,62 @@ class CashRegisterService:
         db.refresh(reg)
         return self.serialize_register(reg)
 
-    def get_current(self, db: Session, unit_id: uuid.UUID) -> CashRegisterResponse:
+    def get_or_create_open_register(
+        self,
+        db: Session,
+        unit_id: uuid.UUID,
+        actor_user_id: uuid.UUID,
+        *,
+        for_update: bool = False,
+        commit_if_created: bool = False,
+    ) -> CashRegister:
+        stmt = sa.select(CashRegister).where(
+            CashRegister.unit_id == unit_id,
+            CashRegister.status == CashRegisterStatus.OPEN.value,
+        )
+        if for_update:
+            stmt = stmt.with_for_update()
+        reg = db.execute(stmt).scalar_one_or_none()
+        if reg is not None:
+            return reg
+
+        reg = CashRegister(
+            unit_id=unit_id,
+            status=CashRegisterStatus.OPEN.value,
+            opened_by=actor_user_id,
+            opening_balance=Decimal("0.00"),
+            expected_balance=Decimal("0.00"),
+            total_inflows=Decimal("0.00"),
+            total_outflows=Decimal("0.00"),
+            notes="Caixa contínuo (sempre aberto)",
+        )
+        db.add(reg)
+        db.flush()
+        if commit_if_created:
+            db.commit()
+            db.refresh(reg)
+        return reg
+
+    def get_current(
+        self,
+        db: Session,
+        unit_id: uuid.UUID,
+        actor_user_id: uuid.UUID | None = None,
+    ) -> CashRegisterResponse:
         reg = db.execute(
             sa.select(CashRegister).where(
                 CashRegister.unit_id == unit_id,
                 CashRegister.status == CashRegisterStatus.OPEN.value,
             )
         ).scalar_one_or_none()
+
+        if not reg and actor_user_id is not None:
+            reg = self.get_or_create_open_register(
+                db,
+                unit_id=unit_id,
+                actor_user_id=actor_user_id,
+                commit_if_created=True,
+            )
 
         if not reg:
             raise AppException(
@@ -144,21 +193,12 @@ class CashRegisterService:
         payload: CreateCashMovementRequest,
         actor_user_id: uuid.UUID,
     ) -> CashMovementResponse:
-        reg = db.execute(
-            sa.select(CashRegister)
-            .where(
-                CashRegister.unit_id == unit_id,
-                CashRegister.status == CashRegisterStatus.OPEN.value,
-            )
-            .with_for_update()
-        ).scalar_one_or_none()
-
-        if not reg:
-            raise AppException(
-                status_code=409,
-                code="CASH_REGISTER_NOT_OPEN",
-                message="Nenhum caixa aberto encontrado para registrar movimentação.",
-            )
+        reg = self.get_or_create_open_register(
+            db,
+            unit_id=unit_id,
+            actor_user_id=actor_user_id,
+            for_update=True,
+        )
 
         amount = Decimal(payload.amount)
 
@@ -309,21 +349,12 @@ class CashRegisterService:
         reference_type: str | None = None,
         reference_id: uuid.UUID | None = None,
     ) -> uuid.UUID:
-        reg = db.execute(
-            sa.select(CashRegister)
-            .where(
-                CashRegister.unit_id == unit_id,
-                CashRegister.status == CashRegisterStatus.OPEN.value,
-            )
-            .with_for_update()
-        ).scalar_one_or_none()
-
-        if not reg:
-            raise AppException(
-                status_code=409,
-                code="CASH_REGISTER_NOT_OPEN",
-                message="Nenhum caixa aberto encontrado na unidade para registrar a entrada.",
-            )
+        reg = self.get_or_create_open_register(
+            db,
+            unit_id=unit_id,
+            actor_user_id=user_id,
+            for_update=True,
+        )
 
         reg.total_inflows += amount
         reg.expected_balance += amount
@@ -356,21 +387,12 @@ class CashRegisterService:
         reference_type: str | None = None,
         reference_id: uuid.UUID | None = None,
     ) -> uuid.UUID:
-        reg = db.execute(
-            sa.select(CashRegister)
-            .where(
-                CashRegister.unit_id == unit_id,
-                CashRegister.status == CashRegisterStatus.OPEN.value,
-            )
-            .with_for_update()
-        ).scalar_one_or_none()
-
-        if not reg:
-            raise AppException(
-                status_code=409,
-                code="CASH_REGISTER_NOT_OPEN",
-                message="Nenhum caixa aberto encontrado na unidade para registrar a saída.",
-            )
+        reg = self.get_or_create_open_register(
+            db,
+            unit_id=unit_id,
+            actor_user_id=user_id,
+            for_update=True,
+        )
 
         if reg.expected_balance < amount:
             raise AppException(
@@ -435,16 +457,15 @@ def on_work_order_completed(db: Session, payload: dict) -> None:
     if str(payment_method).upper() == "FIADO":
         return
 
-    if cash_register_service.has_open_register(db, unit_id):
-        cash_register_service.record_inflow(
-            db=db,
-            unit_id=unit_id,
-            amount=amount,
-            payment_method=payment_method,
-            category="SERVICE_PAYMENT",
-            description="Recebimento da Ordem de Serviço",
-            user_id=actor_user_id,
-            reference_type="WORK_ORDER",
-            reference_id=work_order_id,
-        )
+    cash_register_service.record_inflow(
+        db=db,
+        unit_id=unit_id,
+        amount=amount,
+        payment_method=payment_method,
+        category="SERVICE_PAYMENT",
+        description="Recebimento da Ordem de Serviço",
+        user_id=actor_user_id,
+        reference_type="WORK_ORDER",
+        reference_id=work_order_id,
+    )
 

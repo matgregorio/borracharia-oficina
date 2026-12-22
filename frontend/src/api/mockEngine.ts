@@ -1997,6 +1997,39 @@ export class MockApiEngine {
       }
     }
 
+    const prodHistoryMatch = /^\/inventory\/products\/([^/]+)\/price-history$/.exec(sub);
+    if (method === 'GET' && prodHistoryMatch) {
+      const prod = this.state.products.find(
+        (p) => p.unit_id === unitId && p.id === prodHistoryMatch[1]
+      );
+      if (!prod) return this.err(404, 'PRODUCT_NOT_FOUND', 'Produto não encontrado.');
+      const historyList = (this.state as any).productPriceHistory
+        ? ((this.state as any).productPriceHistory as any[]).filter(
+            (h) => h.unit_id === unitId && h.product_id === prod.id
+          )
+        : [];
+      if (historyList.length === 0) {
+        return {
+          status: 200,
+          body: [
+            {
+              id: `ph-init-${prod.id}`,
+              unit_id: unitId,
+              product_id: prod.id,
+              previous_cost_price: null,
+              new_cost_price: toDec(prod.cost_price),
+              previous_sale_price: null,
+              new_sale_price: toDec(prod.sale_price),
+              reason: 'Cadastro inicial',
+              created_by: user.id,
+              created_at: prod.created_at || nowISO(),
+            },
+          ],
+        };
+      }
+      return { status: 200, body: historyList };
+    }
+
     const prodMatch = /^\/inventory\/products\/([^/]+)$/.exec(sub);
     if (prodMatch) {
       const prod = this.state.products.find((p) => p.unit_id === unitId && p.id === prodMatch[1]);
@@ -2429,10 +2462,29 @@ export class MockApiEngine {
 
     // ---------------- CASH REGISTER ----------------
     if (sub === '/cash-registers/current' && method === 'GET') {
-      const openReg = this.state.cashRegisters.find(
+      let openReg = this.state.cashRegisters.find(
         (r) => r.unit_id === unitId && r.status === 'OPEN'
       );
-      if (!openReg) return this.err(404, 'NO_OPEN_REGISTER', 'Nenhum caixa aberto nesta unidade.');
+      if (!openReg) {
+        openReg = {
+          id: this.nextId('99999999'),
+          unit_id: unitId,
+          status: 'OPEN',
+          opened_at: nowISO(),
+          closed_at: null,
+          opening_balance: 0,
+          initial_balance: 0,
+          current_balance: 0,
+          total_inflows: 0,
+          total_outflows: 0,
+          opened_by: user.id,
+          closed_by: null,
+          notes: 'Caixa contínuo (sempre aberto)',
+          movements: [],
+        };
+        this.state.cashRegisters.unshift(openReg);
+        this.saveState();
+      }
       return { status: 200, body: openReg };
     }
 
@@ -2541,13 +2593,16 @@ export class MockApiEngine {
         };
       }
       if (method === 'POST') {
-        const client = this.state.clients.find((c) => c.id === body.client_id);
+        const client = body.client_id
+          ? this.state.clients.find((c) => c.id === body.client_id)
+          : null;
         const amount = Number(body.amount || 0);
         const created = {
           id: this.nextId('aaaaaaaa'),
           unit_id: unitId,
-          client_id: body.client_id,
-          client_name: client?.full_name || 'Cliente',
+          client_id: client ? client.id : null,
+          client_name: client?.full_name || (body.customer_name || '').trim() || 'Cliente Avulso',
+          client_phone: client?.phone || (body.customer_phone || '').trim() || null,
           original_amount: amount,
           current_balance: amount,
           status: 'PENDING',
@@ -2726,6 +2781,29 @@ export class MockApiEngine {
       const net_profit = gross_margin - operating_expenses;
       const net_margin_percent = gross_revenue > 0 ? (net_profit / gross_revenue) * 100 : 0;
 
+      const servicesMap = new Map<string, { count: number; total: number }>();
+      const productsMap = new Map<string, { count: number; total: number }>();
+      const completedWos = this.state.workOrders.filter(
+        (w) => w.unit_id === unitId && w.status === 'COMPLETED'
+      );
+      for (const wo of completedWos) {
+        for (const it of wo.items || []) {
+          const map = it.item_type === 'PRODUCT' ? productsMap : servicesMap;
+          const prev = map.get(it.name) || { count: 0, total: 0 };
+          prev.count += Number(it.quantity || 1);
+          prev.total += Number(it.total_price || 0);
+          map.set(it.name, prev);
+        }
+      }
+      const top_services = Array.from(servicesMap.entries())
+        .sort((a, b) => b[1].total - a[1].total)
+        .slice(0, 5)
+        .map(([name, v]) => ({ name, count: v.count, total: toDec(v.total) }));
+      const top_products = Array.from(productsMap.entries())
+        .sort((a, b) => b[1].total - a[1].total)
+        .slice(0, 5)
+        .map(([name, v]) => ({ name, count: v.count, total: toDec(v.total) }));
+
       return {
         status: 200,
         body: {
@@ -2738,6 +2816,8 @@ export class MockApiEngine {
           operating_expenses,
           net_profit,
           net_margin_percent: Number(net_margin_percent.toFixed(1)),
+          top_services,
+          top_products,
         },
       };
     }
@@ -3129,6 +3209,56 @@ export class MockApiEngine {
           provider: 'local_nlp',
           form_fill: null,
           screen_id: screenId,
+        },
+      };
+    }
+
+    if (method === 'POST' && sub === '/ai/purchase-forecast') {
+      const unitProducts = this.state.products.filter(
+        (p) => p.unit_id === unitId && p.is_active
+      );
+      const isMoto = unit?.slug === 'mecanica_motos';
+      const items = unitProducts
+        .filter((p) => (!isMoto || !p.is_tire) && p.stock_quantity <= p.min_stock_quantity + 2)
+        .map((p) => {
+          const suggested_qty = Math.max(2, p.min_stock_quantity * 2 - p.stock_quantity);
+          const unitCost = Number(p.cost_price || 0);
+          const urgency =
+            p.stock_quantity === 0
+              ? 'HIGH'
+              : p.stock_quantity <= p.min_stock_quantity
+              ? 'MEDIUM'
+              : 'LOW';
+          return {
+            product_id: p.id,
+            product_name: p.name,
+            category: p.category,
+            current_stock: p.stock_quantity,
+            min_stock: p.min_stock_quantity,
+            suggested_qty,
+            estimated_unit_cost: Number(unitCost.toFixed(2)),
+            estimated_total_cost: Number((unitCost * suggested_qty).toFixed(2)),
+            urgency,
+            reason:
+              p.stock_quantity === 0
+                ? 'Estoque zerado — reposição urgente.'
+                : `Estoque atual (${p.stock_quantity}) próximo/abaixo do mínimo (${p.min_stock_quantity}).`,
+          };
+        });
+      const total_estimated_cost = Number(
+        items.reduce((acc, it) => acc + it.estimated_total_cost, 0).toFixed(2)
+      );
+      return {
+        status: 200,
+        body: {
+          summary:
+            items.length > 0
+              ? `Estimados ${items.length} item(ns) para a próxima compra da unidade ${unit?.name || 'Oficina'}.`
+              : `Estoque equilibrado na unidade ${unit?.name || 'Oficina'} — nenhuma compra urgente.`,
+          items,
+          total_estimated_cost,
+          provider: 'local_nlp',
+          generated_at: nowISO(),
         },
       };
     }

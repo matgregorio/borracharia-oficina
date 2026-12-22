@@ -572,6 +572,46 @@ export interface components {
       items: components['schemas']['ProductResponse'][];
     };
 
+    ProductPriceHistoryResponse: {
+      id: string;
+      unit_id: string;
+      product_id: string;
+      previous_cost_price: string | null;
+      new_cost_price: string;
+      previous_sale_price: string | null;
+      new_sale_price: string;
+      reason: string | null;
+      created_by: string;
+      created_at: string;
+    };
+
+    AiPurchaseForecastItem: {
+      product_id?: string | null;
+      product_name: string;
+      category: string;
+      current_stock: number;
+      min_stock: number;
+      suggested_qty: number;
+      estimated_unit_cost: number;
+      estimated_total_cost: number;
+      urgency: 'HIGH' | 'MEDIUM' | 'LOW';
+      reason: string;
+    };
+
+    AiPurchaseForecastResponse: {
+      summary: string;
+      items: components['schemas']['AiPurchaseForecastItem'][];
+      total_estimated_cost: number;
+      provider: 'gemini' | 'local_nlp';
+      generated_at: string;
+    };
+
+    TopReportItem: {
+      name: string;
+      count: number;
+      total: string;
+    };
+
     WorkOrderStatus: 'DRAFT' | 'OPEN' | 'IN_PROGRESS' | 'WAITING_PARTS' | 'COMPLETED' | 'CANCELED';
     WorkOrderItemType: 'SERVICE' | 'PRODUCT';
     QuoteStatus: 'DRAFT' | 'OPEN' | 'APPROVED' | 'REJECTED' | 'CONVERTED';
@@ -825,10 +865,12 @@ export interface components {
 
     ReceivableStatus: 'PENDING' | 'PARTIALLY_PAID' | 'PAID' | 'CANCELLED';
     CreateReceivableRequest: {
-      client_id: string;
+      client_id?: string | null;
+      customer_name?: string | null;
+      customer_phone?: string | null;
       amount: number;
       due_date: string;
-      description?: string | null;
+      description: string;
       work_order_id?: string | null;
     };
     ReceivablePaymentResponse: {
@@ -843,8 +885,9 @@ export interface components {
     ReceivableResponse: {
       id: string;
       unit_id: string;
-      client_id: string;
+      client_id: string | null;
       client_name: string;
+      client_phone?: string | null;
       original_amount: number;
       current_balance: number;
       status: components['schemas']['ReceivableStatus'];
@@ -918,13 +961,15 @@ export interface components {
       operating_expenses: number;
       net_profit: number;
       net_margin_percent: number;
+      top_services?: components['schemas']['TopReportItem'][];
+      top_products?: components['schemas']['TopReportItem'][];
     };
     ReceivablesReportResponse: {
       total_receivable: number;
       overdue_amount: number;
       overdue_count: number;
       clients_summary: {
-        client_id: string;
+        client_id: string | null;
         client_name: string;
         total_debt: number;
         overdue_debt: number;
@@ -2227,6 +2272,10 @@ export type ReceivablePaymentReceiptResponse = components['schemas']['Receivable
 export type CashSummaryReportResponse = components['schemas']['CashSummaryReportResponse'];
 export type DreReportResponse = components['schemas']['DreReportResponse'];
 export type ReceivablesReportResponse = components['schemas']['ReceivablesReportResponse'];
+export type ProductPriceHistoryResponse = components['schemas']['ProductPriceHistoryResponse'];
+export type AiPurchaseForecastItem = components['schemas']['AiPurchaseForecastItem'];
+export type AiPurchaseForecastResponse = components['schemas']['AiPurchaseForecastResponse'];
+export type TopReportItem = components['schemas']['TopReportItem'];
 
 export type ScheduleStatus = components['schemas']['ScheduleStatus'];
 export type ScheduleCreateRequest = components['schemas']['ScheduleCreateRequest'];

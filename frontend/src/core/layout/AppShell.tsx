@@ -5,7 +5,6 @@ import {
   Button,
   ConfirmModal,
   OfflineBanner,
-  SearchInput,
   SystemIcon,
   Toast,
   type IconName,
@@ -21,6 +20,7 @@ import { AiAssistantDrawer } from '../ai/AiAssistantDrawer';
 import { DraggableAiFab } from '../ai/DraggableAiFab';
 import { resolveAiScreenContext } from '../ai/screenContext';
 import { ThemeToggleButton } from '../theme/ThemeToggleButton';
+import { DailyAgendaPopupModal } from '../../modules/scheduling/components/DailyAgendaPopupModal';
 import {
   isModuleVisibleForUser,
   MODULE_CATALOG,
@@ -387,86 +387,11 @@ const QuickActionModal: React.FC<QuickActionModalProps> = ({ isOpen, onClose }) 
   );
 };
 
-interface GlobalSearchModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-}
-
-const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, onClose }) => {
-  const navigate = useNavigate();
-  const [query, setQuery] = useState('');
-
-  useEffect(() => {
-    if (!isOpen) {
-      setQuery('');
-      return;
-    }
-
-    const frame = window.requestAnimationFrame(() => {
-      const inputEl = document.querySelector<HTMLInputElement>(
-        '[data-testid="global-search-input"]'
-      );
-      inputEl?.focus({ preventScroll: true });
-    });
-
-    return () => window.cancelAnimationFrame(frame);
-  }, [isOpen]);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = query.trim();
-    triggerHapticFeedback(20);
-    onClose();
-    const targetUrl = trimmed ? `/clientes?q=${encodeURIComponent(trimmed)}` : '/clientes';
-    navigate(targetUrl, { state: { globalSearchNonce: Date.now() } });
-  };
-
-  return (
-    <BottomSheetModal
-      isOpen={isOpen}
-      onClose={onClose}
-      title="Busca Rápida de Placa ou Cliente"
-      testId="global-search-modal"
-      className="max-h-[90vh] max-h-[90dvh]"
-    >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <SearchInput
-          label="Placa, nome, apelido ou WhatsApp"
-          placeholder="Ex.: ABC1D23 ou João Silva"
-          value={query}
-          onChange={setQuery}
-          inputTestId="global-search-input"
-          clearTestId="global-search-clear"
-          autoFocus
-        />
-
-        <div className="flex flex-col gap-2">
-          <Button
-            type="submit"
-            variant="primary"
-            size="default"
-            fullWidth
-            leftIcon={<SystemIcon name="search" className="h-4 w-4" />}
-            data-testid="global-search-submit"
-          >
-            {query.trim() ? `Buscar "${query.trim()}"` : 'Abrir Clientes e Veículos'}
-          </Button>
-          <Button type="button" variant="secondary" size="default" fullWidth onClick={onClose}>
-            Cancelar
-          </Button>
-        </div>
-      </form>
-    </BottomSheetModal>
-  );
-};
-
 export interface TopHeaderProps {
   title?: string;
   backTo?: string;
   onOpenModules?: () => void;
   onOpenQuickAction?: () => void;
-  onOpenGlobalSearch?: () => void;
-  onOpenAiAssistant?: () => void;
   onSwitchUnit?: (slug: 'borracharia' | 'mecanica_motos') => void | Promise<void>;
 }
 
@@ -475,8 +400,6 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   backTo,
   onOpenModules,
   onOpenQuickAction,
-  onOpenGlobalSearch,
-  onOpenAiAssistant,
   onSwitchUnit,
 }) => {
   const { user, logout } = useAuth();
@@ -488,8 +411,6 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [fallbackModulesOpen, setFallbackModulesOpen] = useState(false);
   const [fallbackQuickActionOpen, setFallbackQuickActionOpen] = useState(false);
-  const [fallbackSearchOpen, setFallbackSearchOpen] = useState(false);
-  const [fallbackAiOpen, setFallbackAiOpen] = useState(false);
 
   const isOwner = isAdminOrOwner(user?.role);
   const activeSlug = activeUnit?.slug || 'borracharia';
@@ -534,24 +455,6 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
       onOpenQuickAction();
     } else {
       setFallbackQuickActionOpen(true);
-    }
-  };
-
-  const handleOpenGlobalSearch = () => {
-    triggerHapticFeedback(15);
-    if (onOpenGlobalSearch) {
-      onOpenGlobalSearch();
-    } else {
-      setFallbackSearchOpen(true);
-    }
-  };
-
-  const handleOpenAiAssistant = () => {
-    triggerHapticFeedback(15);
-    if (onOpenAiAssistant) {
-      onOpenAiAssistant();
-    } else {
-      setFallbackAiOpen(true);
     }
   };
 
@@ -643,31 +546,30 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             </div>
           )}
 
-          {/* Barra de ações rápidas globais: Tema, IA, Busca, +, Menu Módulos e Sair */}
+          {/* Barra de ações rápidas globais: Tema, Agenda, +, Menu Módulos e Sair */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <ThemeToggleButton testId="header-theme-toggle-button" variant="header" />
 
             <button
               type="button"
-              data-testid="header-ai-assistant-button"
-              aria-label="Assistente IA por texto ou áudio"
-              title="Assistente IA por texto ou áudio"
-              onClick={handleOpenAiAssistant}
-              className="min-h-[36px] min-w-[32px] sm:min-w-[36px] inline-flex items-center justify-center gap-1.5 rounded-md border border-violet-400/70 bg-violet-600 px-1.5 sm:px-2.5 text-xs font-semibold text-white hover:bg-violet-500 active:bg-violet-700 active:scale-[0.96] transition-tactile touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+              data-testid="header-scheduling-button"
+              aria-label="Agenda de serviços"
+              title="Agenda de serviços"
+              onClick={() => {
+                triggerHapticFeedback(15);
+                navigate('/agendamentos');
+              }}
+              className={`min-h-[36px] min-w-[32px] sm:min-w-[36px] inline-flex items-center justify-center gap-1.5 rounded-md border px-1.5 sm:px-2.5 text-xs font-semibold transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
+                location.pathname.startsWith('/agendamentos') ||
+                location.pathname.startsWith('/agenda')
+                  ? isBorracharia
+                    ? 'border-blue-400/70 bg-blue-600 text-white'
+                    : 'border-amber-400/70 bg-amber-600 text-white'
+                  : 'border-zinc-800 bg-zinc-900 text-zinc-200 hover:bg-zinc-800 hover:text-white active:bg-zinc-800'
+              }`}
             >
-              <SystemIcon name="sparkles" className="h-4 w-4 shrink-0 text-white" />
-              <span className="hidden sm:inline">IA</span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="header-global-search-button"
-              aria-label="Busca rápida de placa ou cliente"
-              title="Busca rápida de placa ou cliente"
-              onClick={handleOpenGlobalSearch}
-              className="min-h-[36px] min-w-[32px] sm:min-w-[36px] inline-flex items-center justify-center rounded-md border border-zinc-800 bg-zinc-900 px-1.5 sm:px-2 text-zinc-200 hover:bg-zinc-800 hover:text-white active:bg-zinc-800 active:scale-[0.96] transition-tactile touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
-            >
-              <SystemIcon name="search" className="h-4 w-4" />
+              <SystemIcon name="scheduling" className="h-4 w-4 shrink-0" />
+              <span className="hidden md:inline">Agenda</span>
             </button>
 
             <button
@@ -789,18 +691,6 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         <QuickActionModal
           isOpen={fallbackQuickActionOpen}
           onClose={() => setFallbackQuickActionOpen(false)}
-        />
-      )}
-      {!onOpenGlobalSearch && (
-        <GlobalSearchModal
-          isOpen={fallbackSearchOpen}
-          onClose={() => setFallbackSearchOpen(false)}
-        />
-      )}
-      {!onOpenAiAssistant && (
-        <AiAssistantDrawer
-          isOpen={fallbackAiOpen}
-          onClose={() => setFallbackAiOpen(false)}
         />
       )}
     </header>
@@ -1250,7 +1140,6 @@ export const AppShell: React.FC<AppShellProps> = ({
 
   const [modulesDrawerOpen, setModulesDrawerOpen] = useState(false);
   const [quickActionOpen, setQuickActionOpen] = useState(false);
-  const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
   const [aiAutoRecord, setAiAutoRecord] = useState(false);
 
@@ -1292,7 +1181,6 @@ export const AppShell: React.FC<AppShellProps> = ({
       if (activeUnit?.slug === slug) return;
       setModulesDrawerOpen(false);
       setQuickActionOpen(false);
-      setGlobalSearchOpen(false);
       setAiDrawerOpen(false);
       setAiAutoRecord(false);
 
@@ -1345,8 +1233,6 @@ export const AppShell: React.FC<AppShellProps> = ({
         backTo={backTo}
         onOpenModules={() => setModulesDrawerOpen(true)}
         onOpenQuickAction={() => setQuickActionOpen(true)}
-        onOpenGlobalSearch={() => setGlobalSearchOpen(true)}
-        onOpenAiAssistant={openAiChat}
         onSwitchUnit={handleSwitchUnit}
       />
       <Toast message={toastMessage} onDismiss={dismissToast} />
@@ -1378,10 +1264,6 @@ export const AppShell: React.FC<AppShellProps> = ({
         isOpen={quickActionOpen}
         onClose={() => setQuickActionOpen(false)}
       />
-      <GlobalSearchModal
-        isOpen={globalSearchOpen}
-        onClose={() => setGlobalSearchOpen(false)}
-      />
       <DraggableAiFab
         isDrawerOpen={aiDrawerOpen}
         hasBottomNav={showBottomNav}
@@ -1397,6 +1279,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         autoStartRecording={aiAutoRecord}
         onAutoStartHandled={() => setAiAutoRecord(false)}
       />
+      <DailyAgendaPopupModal />
     </div>
   );
 };

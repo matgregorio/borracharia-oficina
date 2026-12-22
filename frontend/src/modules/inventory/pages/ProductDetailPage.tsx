@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { apiClient, ApiError } from '../../../api/client';
 import type {
   ProductOwnerResponse,
+  ProductPriceHistoryResponse,
   ProductResponse,
   StockMovementResponse,
 } from '../../../api/schema';
@@ -31,6 +32,7 @@ export const ProductDetailPage: React.FC = () => {
 
   const [product, setProduct] = useState<ProductResponse | null>(null);
   const [movements, setMovements] = useState<StockMovementResponse[]>([]);
+  const [priceHistory, setPriceHistory] = useState<ProductPriceHistoryResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -39,19 +41,23 @@ export const ProductDetailPage: React.FC = () => {
     setIsLoading(true);
     setErrorMessage(null);
     try {
-      const [prodRes, movRes] = await Promise.all([
+      const [prodRes, movRes, histRes] = await Promise.all([
         apiClient.getInventoryProduct(activeUnit.id, id),
         apiClient.listInventoryMovements(activeUnit.id, {
           product_id: id,
           page: 1,
           page_size: 5,
         }).catch(() => null),
+        isOwner
+          ? apiClient.listProductPriceHistory(activeUnit.id, id).catch(() => [])
+          : Promise.resolve([]),
       ]);
 
       setProduct(prodRes);
       if (movRes) {
         setMovements(movRes.items);
       }
+      setPriceHistory(Array.isArray(histRes) ? histRes : []);
     } catch (err) {
       setErrorMessage(
         err instanceof ApiError
@@ -61,7 +67,7 @@ export const ProductDetailPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [activeUnit, id]);
+  }, [activeUnit, id, isOwner]);
 
   useEffect(() => {
     void loadProduct();
@@ -94,7 +100,8 @@ export const ProductDetailPage: React.FC = () => {
     );
   }
 
-  const isTire = product.is_tire;
+  const isMotoUnit = activeUnit?.slug === 'mecanica_motos';
+  const isTire = product.is_tire && !isMotoUnit;
   const ownerProduct = isOwner ? (product as ProductOwnerResponse) : null;
   const categoryDef = CATEGORY_DEFINITIONS[product.category];
 
@@ -305,6 +312,67 @@ export const ProductDetailPage: React.FC = () => {
                 </span>{' '}
                 sobre o valor de venda.
               </div>
+            </div>
+          )}
+
+          {/* HISTÓRICO DE PREÇOS DE CUSTO E VENDA (OWNER / SUPER_ADMIN) */}
+          {isOwner && (
+            <div
+              data-testid="product-price-history-card"
+              className="rounded-xl border border-border bg-surface-bg p-3.5 space-y-2.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs-safe font-bold uppercase text-ink-secondary">
+                  Histórico de Preços (Custo e Venda)
+                </span>
+                <span className="font-mono text-[11px] font-semibold text-ink-secondary tabular-nums">
+                  {priceHistory.length} registro(s)
+                </span>
+              </div>
+
+              {priceHistory.length === 0 ? (
+                <p className="text-xs text-ink-secondary">
+                  Nenhuma alteração de preço registrada ainda.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {priceHistory.slice(0, 10).map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="rounded-lg border border-border bg-surface-card p-2.5 space-y-1 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-ink-primary">
+                          {entry.reason || 'Atualização de preço'}
+                        </span>
+                        <span className="font-mono text-[11px] text-ink-secondary tabular-nums">
+                          {formatDateBR(entry.created_at)}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 tabular-nums">
+                        <div>
+                          <span className="block text-[11px] text-ink-secondary">Custo</span>
+                          <span className="font-bold text-ink-primary">
+                            {entry.previous_cost_price !== null
+                              ? `${formatCurrencyBRL(entry.previous_cost_price)} → `
+                              : ''}
+                            {formatCurrencyBRL(entry.new_cost_price)}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="block text-[11px] text-ink-secondary">Venda</span>
+                          <span className="font-bold text-emerald-700 dark:text-emerald-300">
+                            {entry.previous_sale_price !== null
+                              ? `${formatCurrencyBRL(entry.previous_sale_price)} → `
+                              : ''}
+                            {formatCurrencyBRL(entry.new_sale_price)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

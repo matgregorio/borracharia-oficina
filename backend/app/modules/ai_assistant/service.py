@@ -28,6 +28,8 @@ from app.modules.ai_assistant.schemas import (
     AiExecuteResponse,
     AiInterpretResponse,
     AiProposedAction,
+    AiPurchaseForecastItem,
+    AiPurchaseForecastResponse,
 )
 from app.modules.cash_register.models import (
     CashMovement,
@@ -35,6 +37,8 @@ from app.modules.cash_register.models import (
     CashRegister,
     CashRegisterStatus,
 )
+from app.modules.cash_register.service import cash_register_service
+from app.modules.inventory.models import Product, StockMovement, StockMovementType
 from app.modules.quotes.models import Quote, QuoteItem, QuoteStatus
 from app.modules.scheduling.models import Schedule, ScheduleStatus
 from app.modules.work_orders.models import (
@@ -599,6 +603,43 @@ class AiAssistantService:
         clean_text = (text or "").strip()
         history = _parse_history(history_json)
         screen_context = _parse_screen_context(screen_context_json)
+
+        # Atalho direto no chat quando o usuário pede estimativa da próxima lista de compras
+        if (
+            clean_text
+            and not audio_bytes
+            and not image_bytes
+            and re.search(
+                r"\b(lista\s+de\s+compras|estimar\s+compras|pr[oó]xim[ao]s?\s+compras|o\s+que\s+comprar|reposi[cç][aã]o\s+de\s+estoque)\b",
+                clean_text.lower(),
+            )
+            and UserRole.is_owner_or_above(current_user.role)
+        ):
+            forecast = self.estimate_purchase_forecast(
+                db=db, unit=unit, current_user=current_user
+            )
+            if forecast.items:
+                lines = [
+                    f"• {it.product_name}: comprar {it.suggested_qty} un (atual: {it.current_stock}, mín: {it.min_stock}) — est. R$ {it.estimated_total_cost:.2f}"
+                    for it in forecast.items[:8]
+                ]
+                msg = (
+                    f"{forecast.summary}\n\n"
+                    + "\n".join(lines)
+                    + f"\n\nTotal estimado: R$ {forecast.total_estimated_cost:.2f} (abra Estoque > Estimar Compras para copiar a lista completa)."
+                )
+            else:
+                msg = forecast.summary
+            return AiInterpretResponse(
+                transcript=clean_text,
+                assistant_message=msg,
+                actions=[],
+                needs_clarification=False,
+                provider=forecast.provider,
+                form_fill=None,
+                screen_id=screen_context.get("screen_id") if screen_context else None,
+            )
+
         ctx = self._load_unit_context(db, unit)
         settings = get_settings()
 
@@ -3259,20 +3300,12 @@ class AiAssistantService:
                 message="Apenas proprietários podem registrar movimentações no caixa.",
             )
 
-        reg = db.execute(
-            sa.select(CashRegister)
-            .where(
-                CashRegister.unit_id == unit.id,
-                CashRegister.status == CashRegisterStatus.OPEN.value,
-            )
-            .with_for_update()
-        ).scalar_one_or_none()
-        if reg is None:
-            raise AppException(
-                status_code=409,
-                code="CASH_REGISTER_NOT_OPEN",
-                message="Nenhum caixa aberto encontrado para esta unidade. Abra o caixa primeiro.",
-            )
+        reg = cash_register_service.get_or_create_open_register(
+            db,
+            unit_id=unit.id,
+            actor_user_id=current_user.id,
+            for_update=True,
+        )
 
         raw_type = str(data.get("type") or "").strip().upper()
         if raw_type not in (
@@ -3330,6 +3363,234 @@ class AiAssistantService:
             title=f"{label} de R$ {amount:.2f}",
             subtitle=f"{category} · {description[:70]}",
             route="/caixa",
+        )
+
+    def estimate_purchase_forecast(
+        self,
+        *,
+        db: Session,
+        unit: Unit,
+        current_user: User,
+    ) -> AiPurchaseForecastResponse:
+        """Estima a próxima lista de compras da unidade com Gemini 3.5 Flash Lite + fallback matemático."""
+        now_local = _now_sao_paulo()
+        since_60d = datetime.now(timezone.utc) - timedelta(days=60)
+        next_14d = now_local.date() + timedelta(days=14)
+
+        products = list(
+            db.execute(
+                sa.select(Product)
+                .where(Product.unit_id == unit.id, Product.is_active.is_(True))
+                .order_by(Product.stock_quantity.asc(), Product.name.asc())
+                .limit(120)
+            )
+            .scalars()
+            .all()
+        )
+
+        # Consumo real nos últimos 60 dias por produto
+        usage_rows = db.execute(
+            sa.select(
+                StockMovement.product_id,
+                sa.func.coalesce(sa.func.sum(sa.func.abs(StockMovement.quantity_delta)), 0),
+            )
+            .where(
+                StockMovement.unit_id == unit.id,
+                StockMovement.movement_type == StockMovementType.WORK_ORDER_OUT.value,
+                StockMovement.created_at >= since_60d,
+            )
+            .group_by(StockMovement.product_id)
+        ).all()
+        usage_60d: dict[str, int] = {str(pid): int(qty or 0) for pid, qty in usage_rows}
+
+        open_orders = list(
+            db.execute(
+                sa.select(WorkOrder.description)
+                .where(
+                    WorkOrder.unit_id == unit.id,
+                    WorkOrder.status.in_(
+                        [
+                            WorkOrderStatus.OPEN.value,
+                            WorkOrderStatus.IN_PROGRESS.value,
+                            WorkOrderStatus.WAITING_PARTS.value,
+                        ]
+                    ),
+                )
+                .limit(20)
+            )
+            .scalars()
+            .all()
+        )
+        upcoming_schedules = list(
+            db.execute(
+                sa.select(Schedule.service_description)
+                .where(
+                    Schedule.unit_id == unit.id,
+                    Schedule.scheduled_date >= now_local.date(),
+                    Schedule.scheduled_date <= next_14d,
+                    Schedule.status.in_(
+                        [ScheduleStatus.SCHEDULED.value, ScheduleStatus.CONFIRMED.value]
+                    ),
+                )
+                .limit(20)
+            )
+            .scalars()
+            .all()
+        )
+
+        if not products and not open_orders and not upcoming_schedules:
+            return AiPurchaseForecastResponse(
+                summary=(
+                    f"Ainda não há produtos no estoque nem movimentações na unidade {unit.name}. "
+                    "Assim que você cadastrar itens e registrar os primeiros atendimentos, a IA estimará sua lista de compras automaticamente."
+                ),
+                items=[],
+                total_estimated_cost=0.0,
+                provider="local_nlp",
+                generated_at=now_local.isoformat(),
+            )
+
+        # Baseline determinístico
+        baseline_items: list[AiPurchaseForecastItem] = []
+        products_brief: list[dict[str, Any]] = []
+        for p in products:
+            pid = str(p.id)
+            used = usage_60d.get(pid, 0)
+            monthly_rate = round(used / 2.0, 1)
+            unit_cost = float(p.cost_price or Decimal("0.00"))
+            products_brief.append(
+                {
+                    "product_id": pid,
+                    "name": p.name,
+                    "category": p.category,
+                    "stock": p.stock_quantity,
+                    "min_stock": p.min_stock_quantity,
+                    "used_last_60d": used,
+                    "cost_price": unit_cost,
+                }
+            )
+            target_stock = max(p.min_stock_quantity * 2, int(round(monthly_rate * 1.5)), p.min_stock_quantity + 2)
+            needs_buy = p.stock_quantity <= p.min_stock_quantity or (used > 0 and p.stock_quantity < monthly_rate)
+            if needs_buy:
+                suggested_qty = max(1, target_stock - p.stock_quantity)
+                urgency: Any = (
+                    "HIGH"
+                    if p.stock_quantity == 0 or (p.min_stock_quantity > 0 and p.stock_quantity <= p.min_stock_quantity // 2)
+                    else ("MEDIUM" if p.stock_quantity <= p.min_stock_quantity else "LOW")
+                )
+                reason = (
+                    "Estoque zerado — reposição imediata recomendada."
+                    if p.stock_quantity == 0
+                    else (
+                        f"Abaixo/no limite do estoque mínimo ({p.stock_quantity}/{p.min_stock_quantity})."
+                        if p.stock_quantity <= p.min_stock_quantity
+                        else f"Giro recente de {used} un em 60 dias."
+                    )
+                )
+                baseline_items.append(
+                    AiPurchaseForecastItem(
+                        product_id=pid,
+                        product_name=p.name,
+                        category=p.category,
+                        current_stock=p.stock_quantity,
+                        min_stock=p.min_stock_quantity,
+                        suggested_qty=suggested_qty,
+                        estimated_unit_cost=round(unit_cost, 2),
+                        estimated_total_cost=round(unit_cost * suggested_qty, 2),
+                        urgency=urgency,
+                        reason=reason,
+                    )
+                )
+
+        # Tenta enriquecer com Gemini 3.5 Flash Lite quando configurado
+        settings = get_settings()
+        if settings.gemini_api_key.strip() and (products_brief or open_orders or upcoming_schedules):
+            model = settings.gemini_model.strip() or "gemini-3.5-flash-lite"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={settings.gemini_api_key.strip()}"
+            prompt = (
+                f"Você é especialista em compras de oficina ({unit.name}, slug={unit.slug}).\n"
+                "Com base no estoque atual, consumo dos últimos 60 dias, OS abertas e agendamentos futuros, "
+                "estime a próxima lista de compras ideal (máximo 12 itens mais prioritários).\n"
+                "IMPORTANTE: se a unidade for 'mecanica_motos', NÃO sugira pneus automotivos.\n"
+                "Retorne EXCLUSIVAMENTE JSON válido:\n"
+                '{"summary":"resumo curto em PT-BR","items":[{"product_id":"uuid ou null","product_name":"nome","category":"PART|TIRE|FLUID|ACCESSORY|OTHER","current_stock":0,"min_stock":0,"suggested_qty":2,"estimated_unit_cost":50.0,"urgency":"HIGH|MEDIUM|LOW","reason":"motivo curto em PT-BR"}]}\n\n'
+                f"ESTOQUE ({len(products_brief)}): {json.dumps(products_brief[:60], ensure_ascii=False)}\n"
+                f"OS ABERTAS: {json.dumps(open_orders, ensure_ascii=False)}\n"
+                f"AGENDAMENTOS 14D: {json.dumps(upcoming_schedules, ensure_ascii=False)}"
+            )
+            try:
+                resp = requests.post(
+                    url,
+                    json={
+                        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                        "generationConfig": {
+                            "responseMimeType": "application/json",
+                            "temperature": 0.15,
+                        },
+                    },
+                    timeout=25,
+                )
+                if resp.status_code == 200:
+                    body = resp.json()
+                    parts = (body.get("candidates") or [{}])[0].get("content", {}).get("parts") or []
+                    raw_text = "".join(p.get("text", "") for p in parts if isinstance(p, dict))
+                    parsed = json.loads(_strip_json_fences(raw_text))
+                    raw_items = parsed.get("items") if isinstance(parsed, dict) else None
+                    if isinstance(raw_items, list):
+                        ai_items: list[AiPurchaseForecastItem] = []
+                        for row in raw_items[:15]:
+                            if not isinstance(row, dict):
+                                continue
+                            name = str(row.get("product_name") or "").strip()
+                            if not name:
+                                continue
+                            qty = max(1, int(row.get("suggested_qty") or 1))
+                            unit_cost = max(0.0, float(row.get("estimated_unit_cost") or 0.0))
+                            urg = str(row.get("urgency") or "MEDIUM").upper()
+                            if urg not in {"HIGH", "MEDIUM", "LOW"}:
+                                urg = "MEDIUM"
+                            ai_items.append(
+                                AiPurchaseForecastItem(
+                                    product_id=str(row["product_id"]) if row.get("product_id") else None,
+                                    product_name=name,
+                                    category=str(row.get("category") or "PART").upper(),
+                                    current_stock=max(0, int(row.get("current_stock") or 0)),
+                                    min_stock=max(0, int(row.get("min_stock") or 0)),
+                                    suggested_qty=qty,
+                                    estimated_unit_cost=round(unit_cost, 2),
+                                    estimated_total_cost=round(unit_cost * qty, 2),
+                                    urgency=urg,  # type: ignore[arg-type]
+                                    reason=str(row.get("reason") or "Reposição sugerida pela IA.")[:200],
+                                )
+                            )
+                        total_cost = round(sum(i.estimated_total_cost for i in ai_items), 2)
+                        summary = str(parsed.get("summary") or "").strip() or (
+                            f"A IA estimou {len(ai_items)} item(ns) para a próxima compra da unidade {unit.name}."
+                            if ai_items
+                            else f"Estoque da unidade {unit.name} está equilibrado no momento — nenhuma compra urgente identificada."
+                        )
+                        return AiPurchaseForecastResponse(
+                            summary=summary,
+                            items=ai_items,
+                            total_estimated_cost=total_cost,
+                            provider="gemini",
+                            generated_at=now_local.isoformat(),
+                        )
+            except Exception:
+                logger.exception("Falha ao estimar lista de compras via Gemini; usando cálculo local.")
+
+        total_cost = round(sum(i.estimated_total_cost for i in baseline_items), 2)
+        summary = (
+            f"Identificados {len(baseline_items)} item(ns) recomendados para reposição na unidade {unit.name}."
+            if baseline_items
+            else f"Estoque da unidade {unit.name} está acima do mínimo — nenhuma reposição urgente no momento."
+        )
+        return AiPurchaseForecastResponse(
+            summary=summary,
+            items=baseline_items,
+            total_estimated_cost=total_cost,
+            provider="local_nlp",
+            generated_at=now_local.isoformat(),
         )
 
 

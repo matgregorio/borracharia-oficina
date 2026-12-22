@@ -6,11 +6,17 @@ from pydantic import BaseModel
 
 
 class ClientReceivableSummary(BaseModel):
-    client_id: uuid.UUID
+    client_id: uuid.UUID | None = None
     client_name: str
     total_debt: str
     overdue_debt: str
     oldest_due_date: date
+
+
+class TopReportItem(BaseModel):
+    name: str
+    count: int
+    total: str
 
 
 class CashSummaryReportResponse(BaseModel):
@@ -33,6 +39,8 @@ class DreReportResponse(BaseModel):
     operating_expenses: str
     net_profit: str
     net_margin_percent: str
+    top_services: list[TopReportItem] = []
+    top_products: list[TopReportItem] = []
 
 
 class ReceivablesReportResponse(BaseModel):

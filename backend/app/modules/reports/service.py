@@ -13,6 +13,7 @@ from app.modules.reports.schemas import (
     ClientReceivableSummary,
     DreReportResponse,
     ReceivablesReportResponse,
+    TopReportItem,
 )
 from app.modules.work_orders.models import (
     WorkOrder,
@@ -100,13 +101,53 @@ class ReportService:
 
         gross_revenue = Decimal("0.00")
         parts_cost = Decimal("0.00")
+        services_agg: dict[str, dict] = {}
+        products_agg: dict[str, dict] = {}
 
         for wo in work_orders:
             gross_revenue += wo.total_amount
             for item in wo.items:
+                item_name = (item.name or "Item").strip() or "Item"
+                item_total = item.total_price or (item.unit_price * Decimal(item.quantity))
                 if item.item_type == WorkOrderItemType.PRODUCT.value:
                     item_cost = (item.cost_price or Decimal("0.00")) * Decimal(item.quantity)
                     parts_cost += item_cost
+                    entry = products_agg.setdefault(
+                        item_name, {"count": 0, "total": Decimal("0.00")}
+                    )
+                    entry["count"] += int(item.quantity)
+                    entry["total"] += item_total
+                else:
+                    entry = services_agg.setdefault(
+                        item_name, {"count": 0, "total": Decimal("0.00")}
+                    )
+                    entry["count"] += int(item.quantity)
+                    entry["total"] += item_total
+
+        top_services = [
+            TopReportItem(
+                name=name,
+                count=data["count"],
+                total=format_decimal(data["total"]),
+            )
+            for name, data in sorted(
+                services_agg.items(),
+                key=lambda kv: (kv[1]["total"], kv[1]["count"]),
+                reverse=True,
+            )[:5]
+        ]
+        top_products = [
+            TopReportItem(
+                name=name,
+                count=data["count"],
+                total=format_decimal(data["total"]),
+            )
+            for name, data in sorted(
+                products_agg.items(),
+                key=lambda kv: (kv[1]["total"], kv[1]["count"]),
+                reverse=True,
+            )[:5]
+        ]
 
         gross_margin = gross_revenue - parts_cost
         if gross_revenue > Decimal("0.00"):
@@ -147,6 +188,8 @@ class ReportService:
             operating_expenses=format_decimal(operating_expenses),
             net_profit=format_decimal(net_profit),
             net_margin_percent=format_decimal(net_margin_percent),
+            top_services=top_services,
+            top_products=top_products,
         )
 
     def get_receivables_report(
@@ -158,7 +201,7 @@ class ReportService:
 
         receivables = db.execute(
             sa.select(Receivable)
-            .join(Client, Receivable.client_id == Client.id)
+            .outerjoin(Client, Receivable.client_id == Client.id)
             .where(
                 Receivable.unit_id == unit_id,
                 Receivable.status.in_([ReceivableStatus.PENDING.value, ReceivableStatus.PARTIALLY_PAID.value]),
@@ -169,7 +212,7 @@ class ReportService:
         overdue_amount = Decimal("0.00")
         overdue_count = 0
 
-        clients_dict: dict[uuid.UUID, dict] = {}
+        clients_dict: dict[str, dict] = {}
 
         for r in receivables:
             balance = r.current_balance
@@ -180,22 +223,26 @@ class ReportService:
                 overdue_amount += balance
                 overdue_count += 1
 
-            cid = r.client_id
-            if cid not in clients_dict:
-                clients_dict[cid] = {
-                    "client_id": cid,
-                    "client_name": r.client.full_name if r.client else "Cliente",
+            group_key = str(r.client_id) if r.client_id else f"avulso:{r.customer_name or 'Cliente Avulso'}"
+            if group_key not in clients_dict:
+                clients_dict[group_key] = {
+                    "client_id": r.client_id,
+                    "client_name": (
+                        r.client.full_name
+                        if r.client
+                        else (r.customer_name or "Cliente Avulso")
+                    ),
                     "total_debt": Decimal("0.00"),
                     "overdue_debt": Decimal("0.00"),
                     "oldest_due_date": r.due_date,
                 }
 
-            clients_dict[cid]["total_debt"] += balance
+            clients_dict[group_key]["total_debt"] += balance
             if is_overdue:
-                clients_dict[cid]["overdue_debt"] += balance
+                clients_dict[group_key]["overdue_debt"] += balance
 
-            if r.due_date < clients_dict[cid]["oldest_due_date"]:
-                clients_dict[cid]["oldest_due_date"] = r.due_date
+            if r.due_date < clients_dict[group_key]["oldest_due_date"]:
+                clients_dict[group_key]["oldest_due_date"] = r.due_date
 
         summary_list = [
             ClientReceivableSummary(

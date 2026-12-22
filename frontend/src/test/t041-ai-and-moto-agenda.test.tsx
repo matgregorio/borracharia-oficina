@@ -196,9 +196,13 @@ describe('T-041 — Assistente IA (Texto/Áudio) & Fluxo de Agendamento de Motos
       expect(screen.getByTestId('unit-active-badge')).toHaveTextContent('Mecânica de Motos');
     });
 
-    // 1. Abrir AiAssistantDrawer pelo botão do TopHeader
-    const headerAiBtn = screen.getByTestId('header-ai-assistant-button');
-    await user.click(headerAiBtn);
+    // 1. Header exibe botão Agenda e NÃO exibe ícones legados de IA ou Lupa; FAB flutuante abre AiAssistantDrawer
+    expect(screen.getByTestId('header-scheduling-button')).toBeInTheDocument();
+    expect(screen.queryByTestId('header-ai-assistant-button')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('header-global-search-button')).not.toBeInTheDocument();
+
+    const floatingAiBtn = screen.getByTestId('floating-ai-assistant-button');
+    await user.click(floatingAiBtn);
 
     const modal = await screen.findByTestId('ai-assistant-modal');
     expect(modal).toBeInTheDocument();
@@ -270,10 +274,10 @@ describe('T-041 — Assistente IA (Texto/Áudio) & Fluxo de Agendamento de Motos
     renderAppShellWithRoutes();
 
     await waitFor(() => {
-      expect(screen.getByTestId('header-ai-assistant-button')).toBeInTheDocument();
+      expect(screen.getByTestId('floating-ai-assistant-button')).toBeInTheDocument();
     });
 
-    await user.click(screen.getByTestId('header-ai-assistant-button'));
+    await user.click(screen.getByTestId('floating-ai-assistant-button'));
     await screen.findByTestId('ai-assistant-modal');
 
     await user.click(screen.getByTestId('ai-suggestion-chip-0'));

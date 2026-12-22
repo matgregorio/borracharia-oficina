@@ -109,3 +109,24 @@ class AiExecutedItem(BaseModel):
 class AiExecuteResponse(BaseModel):
     assistant_message: str
     created: list[AiExecutedItem] = Field(default_factory=list)
+
+
+class AiPurchaseForecastItem(BaseModel):
+    product_id: str | None = None
+    product_name: str
+    category: str = "PART"
+    current_stock: int = 0
+    min_stock: int = 0
+    suggested_qty: int = Field(..., ge=1)
+    estimated_unit_cost: float = Field(default=0.0, ge=0.0)
+    estimated_total_cost: float = Field(default=0.0, ge=0.0)
+    urgency: Literal["HIGH", "MEDIUM", "LOW"] = "MEDIUM"
+    reason: str
+
+
+class AiPurchaseForecastResponse(BaseModel):
+    summary: str
+    items: list[AiPurchaseForecastItem] = Field(default_factory=list)
+    total_estimated_cost: float = 0.0
+    provider: Literal["gemini", "local_nlp"]
+    generated_at: str

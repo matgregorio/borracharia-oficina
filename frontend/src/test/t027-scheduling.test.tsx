@@ -502,27 +502,28 @@ describe('T-027 — Frontend do Módulo de Agendamentos e PWA Final — Fase 5',
   /* -------------------------------------------------------------------------
    * 4. PWA E CONECTIVIDADE OFFLINE
    * ----------------------------------------------------------------------- */
-  it('exibe banner de instalação PWA e modal de instruções do Safari iOS', async () => {
+  it('não exibe banner de instalação PWA na Home e mantém instalação com guia Safari iOS dentro de Ajustes', async () => {
     setupBaseFetch();
 
     render(
-      <MemoryRouter initialEntries={['/']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={['/configuracoes']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
       </MemoryRouter>
     );
 
-    // Banner de instalação presente na Home
+    // Banner antigo não aparece na Home; botão de instalação fica dentro de Ajustes
+    expect(screen.queryByTestId('pwa-install-banner')).not.toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getByTestId('pwa-install-banner')).toBeInTheDocument();
-      expect(screen.getByTestId('pwa-install-button')).toBeInTheDocument();
+      expect(screen.getByTestId('settings-install-app-card')).toBeInTheDocument();
+      expect(screen.getByTestId('settings-install-app-button')).toBeInTheDocument();
     });
 
     // Tocar no botão de instalação sem prompt de desktop abre modal de instruções iOS
-    await userEvent.click(screen.getByTestId('pwa-install-button'));
+    await userEvent.click(screen.getByTestId('settings-install-app-button'));
 
     await waitFor(() => {
-      expect(screen.getByTestId('pwa-ios-instructions-modal')).toBeInTheDocument();
-      expect(screen.getByText(/No iPhone \(Safari\)/i)).toBeInTheDocument();
+      expect(screen.getByTestId('ios-install-guide-modal')).toBeInTheDocument();
+      expect(screen.getByText(/iPhone \/ iPad \(Safari\)/i)).toBeInTheDocument();
     });
   });
 });

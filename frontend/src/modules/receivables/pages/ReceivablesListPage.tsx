@@ -1,15 +1,24 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiClient } from '../../../api/client';
-import { ReceivableResponse } from '../../../api/schema';
+import { ClientResponse, ReceivableResponse } from '../../../api/schema';
 import { useUnit } from '../../../core/units/UnitContext';
 import { AppShell } from '../../../core/layout/AppShell';
-import { AlertBanner, Card, EmptyState, SkeletonCard } from '../../../design-system';
+import {
+  AlertBanner,
+  BottomSheetModal,
+  Button,
+  Card,
+  EmptyState,
+  MoneyInput,
+  SkeletonCard,
+} from '../../../design-system';
 import {
   formatCurrencyBRL,
   formatDateBR,
   getLocalISODate,
   parseCurrencyBRLToNumber,
+  triggerHapticFeedback,
 } from '../../../utils/format';
 import { ReceivableFilterTab } from '../types';
 
@@ -19,12 +28,22 @@ type ReceivableWithOptionalPhone = ReceivableResponse & {
 
 interface ClientReceivableGroup {
   clientId: string;
+  isAvulso: boolean;
   clientName: string;
   clientPhone: string | null;
   totalDebt: number;
   oldestDueDate: string;
   isOverdue: boolean;
   receivables: ReceivableResponse[];
+}
+
+function getDefaultDueDateISO(daysAhead = 7): string {
+  const date = new Date();
+  date.setDate(date.getDate() + daysAhead);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
 export const ReceivablesListPage: React.FC = () => {
@@ -38,6 +57,77 @@ export const ReceivablesListPage: React.FC = () => {
 
   const [search, setSearch] = useState<string>('');
   const [activeTab, setActiveTab] = useState<ReceivableFilterTab>('ALL');
+
+  // Modal de Cadastro Direto de Fiado (cliente opcional)
+  const [isNewModalOpen, setIsNewModalOpen] = useState<boolean>(false);
+  const [clients, setClients] = useState<ClientResponse[]>([]);
+  const [selectedClientId, setSelectedClientId] = useState<string>('');
+  const [customerName, setCustomerName] = useState<string>('');
+  const [customerPhone, setCustomerPhone] = useState<string>('');
+  const [amount, setAmount] = useState<string>('');
+  const [dueDate, setDueDate] = useState<string>(() => getDefaultDueDateISO(7));
+  const [description, setDescription] = useState<string>('');
+  const [isSavingNew, setIsSavingNew] = useState<boolean>(false);
+  const [newFormError, setNewFormError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  const openNewModal = useCallback(() => {
+    triggerHapticFeedback(15);
+    setNewFormError(null);
+    setSelectedClientId('');
+    setCustomerName('');
+    setCustomerPhone('');
+    setAmount('');
+    setDueDate(getDefaultDueDateISO(7));
+    setDescription('');
+    setIsNewModalOpen(true);
+
+    void apiClient
+      .listClients({ page: 1, page_size: 100 })
+      .then((res) => setClients(res.items || []))
+      .catch(() => {
+        // Cliente é opcional — falha ao listar clientes não bloqueia o cadastro avulso
+      });
+  }, []);
+
+  const handleCreateReceivable = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeUnit) return;
+
+    const parsedAmount = parseCurrencyBRLToNumber(amount);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+      setNewFormError('Informe um valor válido maior que zero.');
+      return;
+    }
+
+    if (!dueDate) {
+      setNewFormError('Informe a data de vencimento.');
+      return;
+    }
+
+    setIsSavingNew(true);
+    setNewFormError(null);
+    try {
+      await apiClient.createReceivable(activeUnit.id, {
+        client_id: selectedClientId || null,
+        customer_name: !selectedClientId ? customerName.trim() || null : null,
+        customer_phone: !selectedClientId ? customerPhone.trim() || null : null,
+        amount: parsedAmount,
+        due_date: dueDate,
+        description: description.trim() || 'Fiado avulso',
+      });
+      triggerHapticFeedback(25);
+      setIsNewModalOpen(false);
+      setSuccessMessage('Fiado cadastrado com sucesso!');
+      await fetchReceivables();
+    } catch (err: unknown) {
+      setNewFormError(
+        err instanceof Error ? err.message : 'Não foi possível cadastrar o fiado.'
+      );
+    } finally {
+      setIsSavingNew(false);
+    }
+  };
 
   const fetchReceivables = useCallback(async () => {
     if (!activeUnit) return;
@@ -72,12 +162,16 @@ export const ReceivablesListPage: React.FC = () => {
       const recDueDateISO = rec.due_date ? rec.due_date.slice(0, 10) : '';
       const isPast = Boolean(recDueDateISO && recDueDateISO < todayISO);
       const recPhone = (rec as ReceivableWithOptionalPhone).client_phone ?? null;
+      const isAvulso = !rec.client_id;
+      const groupKey = rec.client_id ?? `avulso-${rec.id}`;
+      const displayName = rec.client_name?.trim() || 'Cliente Avulso';
 
-      const existing = map.get(rec.client_id);
+      const existing = map.get(groupKey);
       if (!existing) {
-        map.set(rec.client_id, {
-          clientId: rec.client_id,
-          clientName: rec.client_name,
+        map.set(groupKey, {
+          clientId: groupKey,
+          isAvulso,
+          clientName: displayName,
           clientPhone: recPhone,
           totalDebt: balance,
           oldestDueDate: rec.due_date,
@@ -151,6 +245,25 @@ export const ReceivablesListPage: React.FC = () => {
             onClose={() => setErrorMessage(null)}
           />
         )}
+
+        {successMessage && (
+          <AlertBanner
+            variant="success"
+            message={successMessage}
+            onClose={() => setSuccessMessage(null)}
+          />
+        )}
+
+        {/* Ação Principal: Cadastrar Fiado (cliente opcional) */}
+        <Button
+          type="button"
+          variant="primary"
+          fullWidth
+          data-testid="receivable-new-button"
+          onClick={openNewModal}
+        >
+          + Cadastrar Fiado
+        </Button>
 
         {/* Resumo Financeiro no Topo */}
         <div className="grid grid-cols-2 gap-3">
@@ -269,9 +382,16 @@ export const ReceivablesListPage: React.FC = () => {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <h3 className="text-base font-bold text-ink-primary truncate">
-                        {group.clientName}
-                      </h3>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <h3 className="text-base font-bold text-ink-primary truncate">
+                          {group.clientName}
+                        </h3>
+                        {group.isAvulso && (
+                          <span className="shrink-0 rounded-md border border-border bg-surface-muted px-1.5 py-0.5 text-[10px] font-bold uppercase text-ink-secondary">
+                            Avulso
+                          </span>
+                        )}
+                      </div>
                       <p className="text-xs text-ink-secondary">
                         {group.receivables.length}{' '}
                         {group.receivables.length === 1 ? 'título aberto' : 'títulos abertos'}
@@ -314,6 +434,156 @@ export const ReceivablesListPage: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Modal de Cadastro Direto de Fiado (com cliente opcional) */}
+      <BottomSheetModal
+        isOpen={isNewModalOpen}
+        onClose={() => setIsNewModalOpen(false)}
+        title="Cadastrar Fiado"
+        testId="new-receivable-modal"
+      >
+        <form onSubmit={handleCreateReceivable} className="space-y-4">
+          {newFormError && (
+            <AlertBanner
+              variant="danger"
+              message={newFormError}
+              onClose={() => setNewFormError(null)}
+            />
+          )}
+
+          <div>
+            <label
+              htmlFor="receivable-client-select"
+              className="block text-sm font-semibold text-ink-primary mb-1"
+            >
+              Cliente Cadastrado (opcional)
+            </label>
+            <select
+              id="receivable-client-select"
+              data-testid="receivable-client-select"
+              value={selectedClientId}
+              onChange={(e) => setSelectedClientId(e.target.value)}
+              className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
+            >
+              <option value="">Sem cliente vinculado (Fiado Avulso)</option>
+              {clients.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.full_name}
+                  {c.phone ? ` — ${c.phone}` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {!selectedClientId && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-border bg-surface-muted/50 p-3">
+              <div>
+                <label
+                  htmlFor="receivable-customer-name"
+                  className="block text-xs font-semibold text-ink-secondary mb-1"
+                >
+                  Nome / Apelido (opcional)
+                </label>
+                <input
+                  id="receivable-customer-name"
+                  type="text"
+                  data-testid="receivable-customer-name-input"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder="Ex.: João do Pátio"
+                  className="w-full min-h-[44px] rounded-xl border border-border-strong bg-surface-card px-3 py-2 text-[16px] sm:text-sm text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="receivable-customer-phone"
+                  className="block text-xs font-semibold text-ink-secondary mb-1"
+                >
+                  WhatsApp (opcional)
+                </label>
+                <input
+                  id="receivable-customer-phone"
+                  type="tel"
+                  data-testid="receivable-customer-phone-input"
+                  value={customerPhone}
+                  onChange={(e) => setCustomerPhone(e.target.value)}
+                  placeholder="(11) 99999-0000"
+                  className="w-full min-h-[44px] rounded-xl border border-border-strong bg-surface-card px-3 py-2 text-[16px] sm:text-sm text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
+                />
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <MoneyInput
+              label="Valor do Fiado (R$) *"
+              value={amount}
+              onChange={setAmount}
+              placeholder="0,00"
+              data-testid="receivable-amount-input"
+              required
+            />
+
+            <div>
+              <label
+                htmlFor="receivable-due-date"
+                className="block text-sm font-semibold text-ink-primary mb-1"
+              >
+                Vencimento *
+              </label>
+              <input
+                id="receivable-due-date"
+                type="date"
+                data-testid="receivable-due-date-input"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                required
+                className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="receivable-description"
+              className="block text-sm font-semibold text-ink-primary mb-1"
+            >
+              Descrição / Observação (opcional)
+            </label>
+            <textarea
+              id="receivable-description"
+              rows={2}
+              data-testid="receivable-description-input"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Ex.: Troca de câmara de ar + mão de obra"
+              className="w-full rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
+            />
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2 pt-1">
+            <Button
+              type="button"
+              variant="secondary"
+              fullWidth
+              onClick={() => setIsNewModalOpen(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              fullWidth
+              isLoading={isSavingNew}
+              disabled={isSavingNew}
+              data-testid="receivable-submit-button"
+            >
+              Salvar Fiado
+            </Button>
+          </div>
+        </form>
+      </BottomSheetModal>
     </AppShell>
   );
 };

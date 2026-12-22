@@ -12,19 +12,6 @@ import {
 import { ReportPeriodType } from '../types';
 import { InteractiveProfitChart } from '../components/InteractiveProfitChart';
 
-// Dados de referência para top serviços e peças mais vendidos enquanto o backend não disponibiliza o ranking detalhado
-const TOP_SERVICES_REFERENCE = [
-  { name: 'Conserto de Pneu Traseiro', count: 42, total: 1680.0 },
-  { name: 'Montagem e Balanceamento', count: 28, total: 1120.0 },
-  { name: 'Troca de Câmara de Ar', count: 19, total: 570.0 },
-] as const;
-
-const TOP_PRODUCTS_REFERENCE = [
-  { name: 'Pneu 175/70 R14 Premium', count: 14, total: 4200.0 },
-  { name: 'Câmara de Ar Aro 14', count: 22, total: 880.0 },
-  { name: 'Bico Válvula Sem Câmara', count: 35, total: 525.0 },
-] as const;
-
 export const ReportsPage: React.FC = () => {
   const { activeUnit } = useUnit();
 
@@ -89,6 +76,10 @@ export const ReportsPage: React.FC = () => {
     const expenses =
       parseCurrencyBRLToNumber(dre.parts_cost) +
       parseCurrencyBRLToNumber(dre.operating_expenses);
+
+    if (gross === 0 && expenses === 0 && net === 0) {
+      return [];
+    }
 
     return [
       { label: 'Seg', revenue: Math.round(gross * 0.12), expense: Math.round(expenses * 0.11), profit: Math.round(net * 0.13) },
@@ -216,11 +207,25 @@ export const ReportsPage: React.FC = () => {
           </div>
         ) : dre ? (
           <>
-            {/* Gráfico Interativo com Touch Scrubbing */}
-            <InteractiveProfitChart
-              data={chartData}
-              badge="Estimativa de distribuição"
-            />
+            {/* Gráfico Interativo com Touch Scrubbing (somente quando houver movimentações reais) */}
+            {chartData.length > 0 ? (
+              <InteractiveProfitChart
+                data={chartData}
+                badge="Distribuição no período"
+              />
+            ) : (
+              <Card
+                data-testid="reports-empty-chart"
+                className="p-5 text-center space-y-1.5 border border-dashed border-border-strong animate-page-enter"
+              >
+                <p className="text-sm font-semibold text-ink-primary">
+                  Sem movimentações financeiras neste período
+                </p>
+                <p className="text-xs text-ink-secondary">
+                  Os gráficos de receita e lucro aparecerão automaticamente assim que você concluir as primeiras ordens de serviço ou lançamentos.
+                </p>
+              </Card>
+            )}
 
             {/* Painel DRE */}
             <Card className="p-4 space-y-3 bg-gradient-to-br from-surface-card to-brand-light/20 dark:to-blue-950/20 border border-brand-primary/30 dark:border-blue-500/30 animate-page-enter">
@@ -328,9 +333,9 @@ export const ReportsPage: React.FC = () => {
                     Nenhum cliente devedor no momento.
                   </p>
                 ) : (
-                  receivablesReport.clients_summary.slice(0, 5).map((client) => (
+                  receivablesReport.clients_summary.slice(0, 5).map((client, idx) => (
                     <div
-                      key={client.client_id}
+                      key={client.client_id || `${client.client_name}-${idx}`}
                       className="flex justify-between items-center gap-2 rounded-lg border border-border p-2 text-xs"
                     >
                       <span className="font-bold text-ink-primary truncate max-w-[180px]">
@@ -345,57 +350,71 @@ export const ReportsPage: React.FC = () => {
               </div>
             </Card>
 
-            {/* Ranking de Serviços e Produtos Mais Vendidos */}
+            {/* Ranking Real de Serviços e Produtos Mais Vendidos */}
             <div className="space-y-3">
               <Card className="p-4 space-y-2 animate-page-enter" style={{ animationDelay: '90ms' }}>
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-bold text-ink-primary">
-                    Top 3 Serviços Mais Realizados
+                    Serviços Mais Realizados
                   </h3>
-                  <span className="rounded-md bg-surface-bg border border-border px-2 py-0.5 text-xs font-semibold text-ink-secondary">
-                    Referência
+                  <span className="rounded-md bg-surface-bg border border-border px-2 py-0.5 text-xs font-semibold text-ink-secondary tabular-nums">
+                    {(dre.top_services || []).length}
                   </span>
                 </div>
                 <div data-testid="report-top-services-list" className="space-y-2">
-                  {TOP_SERVICES_REFERENCE.map((svc, i) => (
-                    <div
-                      key={svc.name}
-                      className="flex justify-between items-center gap-2 text-xs py-1 border-b border-border last:border-none"
-                    >
-                      <span className="text-ink-primary">
-                        {i + 1}. {svc.name} ({svc.count}x)
-                      </span>
-                      <span className="font-bold text-ink-primary shrink-0 tabular-nums">
-                        {formatCurrencyBRL(svc.total)}
-                      </span>
-                    </div>
-                  ))}
+                  {!dre.top_services || dre.top_services.length === 0 ? (
+                    <p className="text-xs text-ink-secondary py-2 text-center">
+                      Nenhum serviço concluído neste período.
+                    </p>
+                  ) : (
+                    dre.top_services.map((svc, i) => (
+                      <div
+                        key={svc.name}
+                        className="flex justify-between items-center gap-2 text-xs py-1 border-b border-border last:border-none"
+                      >
+                        <span className="text-ink-primary">
+                          {i + 1}. {svc.name} ({svc.count}x)
+                        </span>
+                        <span className="font-bold text-ink-primary shrink-0 tabular-nums">
+                          {formatCurrencyBRL(svc.total)}
+                        </span>
+                      </div>
+                    ))
+                  )}
                 </div>
               </Card>
 
               <Card className="p-4 space-y-2 animate-page-enter" style={{ animationDelay: '120ms' }}>
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-bold text-ink-primary">
-                    Top 3 Peças e Pneus Mais Vendidos
+                    {activeUnit?.slug === 'mecanica_motos'
+                      ? 'Peças e Insumos Mais Vendidos'
+                      : 'Peças e Pneus Mais Vendidos'}
                   </h3>
-                  <span className="rounded-md bg-surface-bg border border-border px-2 py-0.5 text-xs font-semibold text-ink-secondary">
-                    Referência
+                  <span className="rounded-md bg-surface-bg border border-border px-2 py-0.5 text-xs font-semibold text-ink-secondary tabular-nums">
+                    {(dre.top_products || []).length}
                   </span>
                 </div>
                 <div data-testid="report-top-products-list" className="space-y-2">
-                  {TOP_PRODUCTS_REFERENCE.map((prod, i) => (
-                    <div
-                      key={prod.name}
-                      className="flex justify-between items-center gap-2 text-xs py-1 border-b border-border last:border-none"
-                    >
-                      <span className="text-ink-primary">
-                        {i + 1}. {prod.name} ({prod.count} un)
-                      </span>
-                      <span className="font-bold text-ink-primary shrink-0 tabular-nums">
-                        {formatCurrencyBRL(prod.total)}
-                      </span>
-                    </div>
-                  ))}
+                  {!dre.top_products || dre.top_products.length === 0 ? (
+                    <p className="text-xs text-ink-secondary py-2 text-center">
+                      Nenhuma peça ou produto vendido neste período.
+                    </p>
+                  ) : (
+                    dre.top_products.map((prod, i) => (
+                      <div
+                        key={prod.name}
+                        className="flex justify-between items-center gap-2 text-xs py-1 border-b border-border last:border-none"
+                      >
+                        <span className="text-ink-primary">
+                          {i + 1}. {prod.name} ({prod.count} un)
+                        </span>
+                        <span className="font-bold text-ink-primary shrink-0 tabular-nums">
+                          {formatCurrencyBRL(prod.total)}
+                        </span>
+                      </div>
+                    ))
+                  )}
                 </div>
               </Card>
             </div>

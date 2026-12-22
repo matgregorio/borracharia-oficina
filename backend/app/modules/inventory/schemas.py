@@ -264,3 +264,16 @@ class InventoryAlertsResponse(BaseModel):
     low_stock_count: int
     out_of_stock_count: int
     items: list[ProductOwnerResponse | ProductEmployeeResponse]
+
+
+class ProductPriceHistoryResponse(BaseModel):
+    id: uuid.UUID
+    unit_id: uuid.UUID
+    product_id: uuid.UUID
+    previous_cost_price: str | None = None
+    new_cost_price: str
+    previous_sale_price: str | None = None
+    new_sale_price: str
+    reason: str | None = None
+    created_by: uuid.UUID
+    created_at: datetime

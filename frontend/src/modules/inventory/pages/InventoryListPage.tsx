@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiClient, ApiError } from '../../../api/client';
 import type {
+  AiPurchaseForecastResponse,
   InventoryAlertsResponse,
   ProductCategory,
   ProductOwnerResponse,
@@ -12,11 +13,13 @@ import { AppShell } from '../../../core/layout/AppShell';
 import { useUnit } from '../../../core/units/UnitContext';
 import {
   AlertBanner,
+  BottomSheetModal,
   Button,
   Card,
   EmptyState,
   SearchInput,
   SkeletonCard,
+  SystemIcon,
 } from '../../../design-system';
 import { formatCurrencyBRL, isAdminOrOwner } from '../../../utils/format';
 import {
@@ -27,10 +30,11 @@ import {
 type FilterTab = 'ALL' | 'TIRES' | 'LOW_STOCK';
 
 export const InventoryListPage: React.FC = () => {
-  const { user } = useAuth();
+  const { user, showToast } = useAuth();
   const { activeUnit } = useUnit();
   const navigate = useNavigate();
   const isOwner = isAdminOrOwner(user?.role);
+  const isMotoUnit = activeUnit?.slug === 'mecanica_motos';
 
   const [products, setProducts] = useState<ProductResponse[]>([]);
   const [alerts, setAlerts] = useState<InventoryAlertsResponse | null>(null);
@@ -40,6 +44,62 @@ export const InventoryListPage: React.FC = () => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<FilterTab>('ALL');
+
+  const [forecastOpen, setForecastOpen] = useState(false);
+  const [forecastLoading, setForecastLoading] = useState(false);
+  const [forecastError, setForecastError] = useState<string | null>(null);
+  const [forecastData, setForecastData] = useState<AiPurchaseForecastResponse | null>(null);
+
+  useEffect(() => {
+    if (isMotoUnit && activeFilter === 'TIRES') {
+      setActiveFilter('ALL');
+    }
+  }, [isMotoUnit, activeFilter]);
+
+  const loadPurchaseForecast = useCallback(async () => {
+    if (!activeUnit) return;
+    setForecastLoading(true);
+    setForecastError(null);
+    try {
+      const res = await apiClient.getAiPurchaseForecast(activeUnit.id);
+      setForecastData(res);
+    } catch (err) {
+      setForecastError(
+        err instanceof ApiError
+          ? err.message
+          : 'Não foi possível gerar a estimativa de compras agora.'
+      );
+    } finally {
+      setForecastLoading(false);
+    }
+  }, [activeUnit]);
+
+  const handleOpenForecast = () => {
+    setForecastOpen(true);
+    void loadPurchaseForecast();
+  };
+
+  const handleCopyForecastList = async () => {
+    if (!forecastData || forecastData.items.length === 0) return;
+    const lines = [
+      `Lista de Compras Estimada — ${activeUnit?.name || 'Oficina'}`,
+      '',
+      ...forecastData.items.map(
+        (it, idx) =>
+          `${idx + 1}. ${it.product_name} — ${it.suggested_qty} un (est. ${formatCurrencyBRL(
+            it.estimated_total_cost
+          )})`
+      ),
+      '',
+      `Total estimado: ${formatCurrencyBRL(forecastData.total_estimated_cost)}`,
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      showToast('Lista de compras copiada!');
+    } catch {
+      showToast('Não foi possível copiar automaticamente.');
+    }
+  };
 
   const loadData = useCallback(async () => {
     if (!activeUnit) return;
@@ -90,14 +150,14 @@ export const InventoryListPage: React.FC = () => {
 
   return (
     <AppShell
-      title="Estoque — Peças e Pneus"
+      title={isMotoUnit ? 'Estoque — Peças e Insumos' : 'Estoque — Peças e Pneus'}
       showBottomNav={true}
     >
       <div className="space-y-4">
         {/* Campo de Busca em Destaque */}
         <SearchInput
-          label="Buscar peça, pneu ou medida"
-          placeholder="Ex.: 175/70, Pirelli ou óleo"
+          label={isMotoUnit ? 'Buscar peça, óleo ou código' : 'Buscar peça, pneu ou medida'}
+          placeholder={isMotoUnit ? 'Ex.: kit relação, pastilha, óleo 10W30' : 'Ex.: 175/70, Pirelli ou óleo'}
           value={searchQuery}
           onChange={setSearchQuery}
           onClear={() => setSearchQuery('')}
@@ -106,7 +166,7 @@ export const InventoryListPage: React.FC = () => {
         />
 
         {/* Chips de Filtros Rápidos (gap-3) */}
-        <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
+        <div className={`grid gap-2.5 sm:gap-3 ${isMotoUnit ? 'grid-cols-2' : 'grid-cols-3'}`}>
           <button
             type="button"
             data-testid="inventory-filter-all"
@@ -120,18 +180,20 @@ export const InventoryListPage: React.FC = () => {
             Todos ({totalProducts}) {activeFilter === 'ALL' ? '✓' : ''}
           </button>
 
-          <button
-            type="button"
-            data-testid="inventory-filter-tires"
-            onClick={() => setActiveFilter('TIRES')}
-            className={`min-h-[46px] rounded-xl border px-2 py-2 text-xs-safe font-bold transition-tactile active:scale-[0.96] touch-manipulation ${
-              activeFilter === 'TIRES'
-                ? 'border-brand-primary dark:border-brand-accent bg-brand-primary dark:bg-brand-accent text-white shadow-xs'
-                : 'border-border-strong bg-surface-card text-ink-primary hover:bg-surface-muted/60'
-            }`}
-          >
-            Pneus ({tiresCount}) {activeFilter === 'TIRES' ? '✓' : ''}
-          </button>
+          {!isMotoUnit && (
+            <button
+              type="button"
+              data-testid="inventory-filter-tires"
+              onClick={() => setActiveFilter('TIRES')}
+              className={`min-h-[46px] rounded-xl border px-2 py-2 text-xs-safe font-bold transition-tactile active:scale-[0.96] touch-manipulation ${
+                activeFilter === 'TIRES'
+                  ? 'border-brand-primary dark:border-brand-accent bg-brand-primary dark:bg-brand-accent text-white shadow-xs'
+                  : 'border-border-strong bg-surface-card text-ink-primary hover:bg-surface-muted/60'
+              }`}
+            >
+              Pneus ({tiresCount}) {activeFilter === 'TIRES' ? '✓' : ''}
+            </button>
+          )}
 
           <button
             type="button"
@@ -167,7 +229,7 @@ export const InventoryListPage: React.FC = () => {
           />
         )}
 
-        {/* Ações Administrativas de Estoque (Somente OWNER) */}
+        {/* Ações Administrativas de Estoque (Somente OWNER/SUPER_ADMIN) */}
         {isOwner && (
           <div className="space-y-3 pt-1">
             <Button
@@ -176,8 +238,18 @@ export const InventoryListPage: React.FC = () => {
               data-testid="inventory-product-new-button"
               onClick={() => navigate('/estoque/produtos/novo')}
             >
-              + CADASTRAR PRODUTO / PNEU
+              {isMotoUnit ? '+ CADASTRAR PEÇA / PRODUTO' : '+ CADASTRAR PRODUTO / PNEU'}
             </Button>
+
+            <button
+              type="button"
+              data-testid="inventory-ai-forecast-button"
+              onClick={handleOpenForecast}
+              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-violet-300 dark:border-violet-500/40 bg-violet-50 dark:bg-violet-500/15 px-4 py-2.5 text-sm font-bold text-violet-900 dark:text-violet-200 hover:bg-violet-100 dark:hover:bg-violet-500/25 active:scale-[0.98] transition-tactile touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+            >
+              <SystemIcon name="sparkles" className="h-4 w-4 shrink-0 text-violet-600 dark:text-violet-300" />
+              <span>Estimar Próxima Lista de Compras (IA)</span>
+            </button>
 
             <div className="grid grid-cols-2 gap-3">
               <Button
@@ -401,6 +473,107 @@ export const InventoryListPage: React.FC = () => {
           )}
         </section>
       </div>
+
+      <BottomSheetModal
+        isOpen={forecastOpen}
+        onClose={() => setForecastOpen(false)}
+        title="Próxima Lista de Compras (IA)"
+        testId="ai-purchase-forecast-modal"
+        className="max-h-[90vh] max-h-[90dvh]"
+      >
+        <div className="space-y-4">
+          {forecastLoading ? (
+            <div className="space-y-2.5" aria-busy="true">
+              <SkeletonCard />
+              <SkeletonCard />
+            </div>
+          ) : forecastError ? (
+            <AlertBanner variant="danger" message={forecastError} />
+          ) : forecastData ? (
+            <>
+              <div className="rounded-xl border border-violet-200 dark:border-violet-500/35 bg-violet-50/80 dark:bg-violet-500/15 p-3.5 text-xs text-violet-950 dark:text-violet-100 leading-relaxed">
+                {forecastData.summary}
+              </div>
+
+              {forecastData.items.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-border-strong bg-surface-muted/40 p-5 text-center text-xs text-ink-secondary">
+                  Nenhum item urgente de reposição identificado no momento.
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-[45dvh] overflow-y-auto pr-0.5">
+                  {forecastData.items.map((item, idx) => {
+                    const urgBadge =
+                      item.urgency === 'HIGH'
+                        ? 'border-status-danger-border bg-status-danger-bg text-status-danger-text'
+                        : item.urgency === 'MEDIUM'
+                        ? 'border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/15 text-amber-900 dark:text-amber-200'
+                        : 'border-blue-200 dark:border-blue-500/35 bg-blue-50 dark:bg-blue-500/15 text-blue-800 dark:text-blue-200';
+                    const urgLabel =
+                      item.urgency === 'HIGH'
+                        ? 'Urgente'
+                        : item.urgency === 'MEDIUM'
+                        ? 'Média'
+                        : 'Preventiva';
+                    return (
+                      <div
+                        key={`${item.product_id || item.product_name}-${idx}`}
+                        className="rounded-xl border border-border bg-surface-card p-3 space-y-1.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="text-sm font-bold text-ink-primary leading-tight">
+                            {item.product_name}
+                          </span>
+                          <span className={`shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-bold ${urgBadge}`}>
+                            {urgLabel}
+                          </span>
+                        </div>
+                        <p className="text-xs text-ink-secondary">{item.reason}</p>
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs tabular-nums">
+                          <span className="text-ink-secondary">
+                            Atual: <strong className="text-ink-primary">{item.current_stock}</strong> · Mín:{' '}
+                            <strong className="text-ink-primary">{item.min_stock}</strong>
+                          </span>
+                          <span className="font-bold text-ink-primary">
+                            Comprar {item.suggested_qty} un · {formatCurrencyBRL(item.estimated_total_cost)}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="flex items-center justify-between rounded-xl border border-border bg-surface-muted/70 px-3.5 py-2.5 text-sm">
+                <span className="font-semibold text-ink-secondary">Total Estimado:</span>
+                <span className="font-bold text-ink-primary tabular-nums">
+                  {formatCurrencyBRL(forecastData.total_estimated_cost)}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {forecastData.items.length > 0 && (
+                  <Button
+                    variant="primary"
+                    size="default"
+                    fullWidth
+                    onClick={() => void handleCopyForecastList()}
+                  >
+                    Copiar Lista
+                  </Button>
+                )}
+                <Button
+                  variant="secondary"
+                  size="default"
+                  fullWidth
+                  onClick={() => void loadPurchaseForecast()}
+                >
+                  Atualizar Estimativa
+                </Button>
+              </div>
+            </>
+          ) : null}
+        </div>
+      </BottomSheetModal>
     </AppShell>
   );
 };

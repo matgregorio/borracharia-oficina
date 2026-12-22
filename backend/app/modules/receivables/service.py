@@ -47,13 +47,19 @@ class ReceivableService:
 
     def serialize_receivable(self, r: Receivable) -> ReceivableResponse:
         payments_dto = [self.serialize_payment(p) for p in r.payments]
-        client_name = r.client.full_name if r.client else "Cliente não identificado"
+        client_name = (
+            r.client.full_name
+            if r.client
+            else (r.customer_name or "Cliente Avulso")
+        )
+        client_phone = r.client.phone if r.client else r.customer_phone
 
         return ReceivableResponse(
             id=r.id,
             unit_id=r.unit_id,
             client_id=r.client_id,
             client_name=client_name,
+            client_phone=client_phone,
             original_amount=format_decimal(r.original_amount),
             current_balance=format_decimal(r.current_balance),
             status=ReceivableStatus(r.status),
@@ -76,7 +82,7 @@ class ReceivableService:
     ) -> tuple[list[ReceivableResponse], int, Decimal]:
         query = (
             sa.select(Receivable)
-            .join(Client, Receivable.client_id == Client.id)
+            .outerjoin(Client, Receivable.client_id == Client.id)
             .where(Receivable.unit_id == unit_id)
         )
 
@@ -92,6 +98,7 @@ class ReceivableService:
             query = query.where(
                 sa.or_(
                     Client.full_name.ilike(like_pattern, escape="\\"),
+                    Receivable.customer_name.ilike(like_pattern, escape="\\"),
                     Receivable.description.ilike(like_pattern, escape="\\"),
                 )
             )
@@ -147,54 +154,70 @@ class ReceivableService:
         actor_user_id: uuid.UUID,
         is_owner: bool,
     ) -> ReceivableResponse:
-        client = db.execute(
-            sa.select(Client)
-            .where(Client.id == payload.client_id)
-            .with_for_update()
-        ).scalar_one_or_none()
+        client = None
+        if payload.client_id is not None:
+            client = db.execute(
+                sa.select(Client)
+                .where(Client.id == payload.client_id)
+                .with_for_update()
+            ).scalar_one_or_none()
 
-        if not client:
-            raise AppException(
-                status_code=404,
-                code="CLIENT_NOT_FOUND",
-                message="Cliente não encontrado.",
-            )
+            if not client:
+                raise AppException(
+                    status_code=404,
+                    code="CLIENT_NOT_FOUND",
+                    message="Cliente não encontrado.",
+                )
 
         amount = Decimal(payload.amount)
-
-        # Checagem de limite de crédito
-        current_debt = self.get_client_debt(db, client.id)
-        new_total_debt = current_debt + amount
-
         approved_by = payload.approved_by
-        if is_owner:
+
+        if client is not None:
+            # Checagem de limite de crédito apenas quando há cliente vinculado
+            current_debt = self.get_client_debt(db, client.id)
+            new_total_debt = current_debt + amount
+
+            if is_owner:
+                approved_by = actor_user_id
+            elif client.credit_limit is not None:
+                if new_total_debt > client.credit_limit:
+                    if not approved_by:
+                        raise AppException(
+                            status_code=409,
+                            code="CREDIT_LIMIT_EXCEEDED",
+                            message=(
+                                f"Limite de crédito do cliente (R$ {client.credit_limit:.2f}) excedido. "
+                                f"Dívida total ficaria em R$ {new_total_debt:.2f}."
+                            ),
+                        )
+                    approver = db.execute(
+                        sa.select(User).where(User.id == approved_by)
+                    ).scalar_one_or_none()
+                    if not approver or not UserRole.is_owner_or_above(approver.role) or not approver.is_active:
+                        raise AppException(
+                            status_code=403,
+                            code="FORBIDDEN",
+                            message="Apenas um Dono (OWNER) pode aprovar liberação acima do limite de crédito.",
+                        )
+        elif is_owner:
             approved_by = actor_user_id
-        elif client.credit_limit is not None:
-            if new_total_debt > client.credit_limit:
-                # Exige aprovação de um OWNER
-                if not approved_by:
-                    raise AppException(
-                        status_code=409,
-                        code="CREDIT_LIMIT_EXCEEDED",
-                        message=(
-                            f"Limite de crédito do cliente (R$ {client.credit_limit:.2f}) excedido. "
-                            f"Dívida total ficaria em R$ {new_total_debt:.2f}."
-                        ),
-                    )
-                # Valida se quem aprovou é de fato OWNER ou SUPER_ADMIN ativo
-                approver = db.execute(
-                    sa.select(User).where(User.id == approved_by)
-                ).scalar_one_or_none()
-                if not approver or not UserRole.is_owner_or_above(approver.role) or not approver.is_active:
-                    raise AppException(
-                        status_code=403,
-                        code="FORBIDDEN",
-                        message="Apenas um Dono (OWNER) pode aprovar liberação acima do limite de crédito.",
-                    )
+
+        customer_name = (
+            None
+            if client is not None
+            else ((payload.customer_name or "").strip() or "Cliente Avulso")
+        )
+        customer_phone = (
+            None
+            if client is not None
+            else ((payload.customer_phone or "").strip() or None)
+        )
 
         receivable = Receivable(
             unit_id=unit_id,
             client_id=payload.client_id,
+            customer_name=customer_name,
+            customer_phone=customer_phone,
             work_order_id=payload.work_order_id,
             status=ReceivableStatus.PENDING.value,
             original_amount=amount,
@@ -214,7 +237,8 @@ class ReceivableService:
             entity_type="receivables",
             entity_id=str(receivable.id),
             details={
-                "client_id": str(payload.client_id),
+                "client_id": str(payload.client_id) if payload.client_id else None,
+                "customer_name": customer_name,
                 "amount": str(amount),
                 "due_date": str(payload.due_date),
                 "approved_by": str(approved_by) if approved_by else None,
@@ -264,7 +288,11 @@ class ReceivableService:
             )
 
         # Registra entrada automática no caixa aberto da unidade
-        client_name = receivable.client.full_name if receivable.client else "Cliente"
+        client_name = (
+            receivable.client.full_name
+            if receivable.client
+            else (receivable.customer_name or "Cliente Avulso")
+        )
         cash_movement_id = cash_register_service.record_inflow(
             db=db,
             unit_id=unit_id,

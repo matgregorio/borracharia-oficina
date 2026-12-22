@@ -33,14 +33,21 @@ export const ReceivableDetailPage: React.FC = () => {
     setIsLoading(true);
     setErrorMessage(null);
     try {
-      // Carrega cliente e lista de fiados deste cliente
-      const [clientData, receivablesData] = await Promise.all([
-        apiClient.getClient(clientId).catch(() => null),
-        apiClient.listReceivables(activeUnit.id, { client_id: clientId }),
-      ]);
+      if (clientId.startsWith('avulso-')) {
+        const recId = clientId.slice('avulso-'.length);
+        const recData = await apiClient.getReceivable(activeUnit.id, recId);
+        setClient(null);
+        setReceivables(recData ? [recData] : []);
+      } else {
+        // Carrega cliente e lista de fiados deste cliente
+        const [clientData, receivablesData] = await Promise.all([
+          apiClient.getClient(clientId).catch(() => null),
+          apiClient.listReceivables(activeUnit.id, { client_id: clientId }),
+        ]);
 
-      setClient(clientData);
-      setReceivables(receivablesData.items || []);
+        setClient(clientData);
+        setReceivables(receivablesData.items || []);
+      }
     } catch (err: unknown) {
       setErrorMessage(
         err instanceof Error ? err.message : 'Falha ao carregar conta do cliente.'
@@ -65,7 +72,7 @@ export const ReceivableDetailPage: React.FC = () => {
     client?.credit_limit !== undefined && client?.credit_limit !== null
       ? parseCurrencyBRLToNumber(client.credit_limit)
       : 0;
-  const isCreditExceeded = totalDebt > creditLimit;
+  const isCreditExceeded = Boolean(client) && totalDebt > creditLimit;
   const creditUsedPercent =
     creditLimit > 0
       ? Math.min(100, Math.round((totalDebt / creditLimit) * 100))
@@ -73,12 +80,15 @@ export const ReceivableDetailPage: React.FC = () => {
       ? 100
       : 0;
 
+  const displayName = client?.full_name || activeReceivable?.client_name || 'Cliente Avulso';
+  const contactPhone = client?.phone || activeReceivable?.client_phone || null;
+
   const handleWhatsAppCharge = () => {
-    if (!client?.phone) return;
-    const cleanPhone = client.phone.replace(/\D/g, '');
+    if (!contactPhone) return;
+    const cleanPhone = contactPhone.replace(/\D/g, '');
     const fullPhone = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
     const message = encodeURIComponent(
-      `Olá, ${client.full_name}! Tudo bem? Passando para lembrar sobre seu saldo pendente de ${formatCurrencyBRL(
+      `Olá, ${displayName}! Tudo bem? Passando para lembrar sobre seu saldo pendente de ${formatCurrencyBRL(
         totalDebt
       )} na ${activeUnit?.name || 'oficina'}. Qualquer dúvida estamos à disposição!`
     );
@@ -101,7 +111,7 @@ export const ReceivableDetailPage: React.FC = () => {
               type="button"
               variant="secondary"
               data-testid="client-debt-whatsapp-button"
-              disabled={!client?.phone}
+              disabled={!contactPhone}
               onClick={handleWhatsAppCharge}
               className="flex-1"
             >
@@ -141,10 +151,10 @@ export const ReceivableDetailPage: React.FC = () => {
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <h2 className="text-xl font-bold text-ink-primary truncate">
-                    {client?.full_name || activeReceivable?.client_name || 'Cliente'}
+                    {displayName}
                   </h2>
                   <p className="text-xs text-ink-secondary">
-                    {client?.phone || 'Telefone não cadastrado'}
+                    {contactPhone || 'Telefone não cadastrado'}
                   </p>
                 </div>
                 <div className="text-right shrink-0">
@@ -160,33 +170,35 @@ export const ReceivableDetailPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Barra de Limite de Crédito */}
-              <div className="space-y-1.5 pt-2 border-t border-border">
-                <div className="flex justify-between text-xs font-semibold gap-2">
-                  <span className="text-ink-secondary">Limite de Crédito Fiado:</span>
-                  <span className="text-ink-primary font-bold">
-                    {formatCurrencyBRL(totalDebt)} de {formatCurrencyBRL(creditLimit)}
-                  </span>
-                </div>
-                <div
-                  role="progressbar"
-                  aria-valuenow={Math.round(creditUsedPercent)}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label="Uso do limite de fiado"
-                  data-testid="client-credit-limit-bar"
-                  className="h-3 w-full rounded-full bg-surface-muted overflow-hidden"
-                >
+              {/* Barra de Limite de Crédito (somente para clientes cadastrados) */}
+              {client && (
+                <div className="space-y-1.5 pt-2 border-t border-border">
+                  <div className="flex justify-between text-xs font-semibold gap-2">
+                    <span className="text-ink-secondary">Limite de Crédito Fiado:</span>
+                    <span className="text-ink-primary font-bold">
+                      {formatCurrencyBRL(totalDebt)} de {formatCurrencyBRL(creditLimit)}
+                    </span>
+                  </div>
                   <div
-                    className={`h-full w-full origin-left transition-transform duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] ${
-                      isCreditExceeded ? 'bg-status-danger-solid' : 'bg-brand-primary'
-                    }`}
-                    style={{
-                      transform: `scaleX(${Math.min(1, Math.max(0, creditUsedPercent / 100))})`,
-                    }}
-                  />
+                    role="progressbar"
+                    aria-valuenow={Math.round(creditUsedPercent)}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label="Uso do limite de fiado"
+                    data-testid="client-credit-limit-bar"
+                    className="h-3 w-full rounded-full bg-surface-muted overflow-hidden"
+                  >
+                    <div
+                      className={`h-full w-full origin-left transition-transform duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] ${
+                        isCreditExceeded ? 'bg-status-danger-solid' : 'bg-brand-primary'
+                      }`}
+                      style={{
+                        transform: `scaleX(${Math.min(1, Math.max(0, creditUsedPercent / 100))})`,
+                      }}
+                    />
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Banner de Limite Estourado */}
               {isCreditExceeded && (

@@ -17,6 +17,7 @@ from app.core.utils import escape_like
 from app.modules.inventory.models import (
     Product,
     ProductCategory,
+    ProductPriceHistory,
     StockMovement,
     StockMovementType,
     Supplier,
@@ -29,6 +30,7 @@ from app.modules.inventory.schemas import (
     ProductCreateRequest,
     ProductEmployeeResponse,
     ProductOwnerResponse,
+    ProductPriceHistoryResponse,
     ProductUpdateRequest,
     PurchaseEntryRequest,
     StockAdjustmentRequest,
@@ -314,6 +316,51 @@ def get_product(
     return serialize_product(product, is_owner=is_owner, supplier_name=supplier_name)
 
 
+def list_price_history(
+    db: Session,
+    unit_id: uuid.UUID,
+    product_id: uuid.UUID,
+) -> list[ProductPriceHistoryResponse]:
+    product = (
+        db.query(Product)
+        .filter(Product.id == product_id, Product.unit_id == unit_id)
+        .first()
+    )
+    if product is None:
+        raise AppException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="PRODUCT_NOT_FOUND",
+            message="Produto não encontrado nesta unidade.",
+        )
+
+    rows = (
+        db.query(ProductPriceHistory)
+        .filter(
+            ProductPriceHistory.unit_id == unit_id,
+            ProductPriceHistory.product_id == product_id,
+        )
+        .order_by(ProductPriceHistory.created_at.desc())
+        .limit(50)
+        .all()
+    )
+
+    return [
+        ProductPriceHistoryResponse(
+            id=row.id,
+            unit_id=row.unit_id,
+            product_id=row.product_id,
+            previous_cost_price=format_decimal(row.previous_cost_price),
+            new_cost_price=format_decimal(row.new_cost_price) or "0.00",
+            previous_sale_price=format_decimal(row.previous_sale_price),
+            new_sale_price=format_decimal(row.new_sale_price) or "0.00",
+            reason=row.reason,
+            created_by=row.created_by,
+            created_at=row.created_at,
+        )
+        for row in rows
+    ]
+
+
 def create_product(
     db: Session,
     unit_id: uuid.UUID,
@@ -379,6 +426,19 @@ def create_product(
     )
     db.add(product)
     db.flush()
+
+    db.add(
+        ProductPriceHistory(
+            unit_id=unit_id,
+            product_id=product.id,
+            previous_cost_price=None,
+            new_cost_price=cost_dec,
+            previous_sale_price=None,
+            new_sale_price=sale_dec,
+            reason="Cadastro inicial",
+            created_by=actor.id,
+        )
+    )
 
     if init_stock > 0:
         movement = StockMovement(
@@ -486,10 +546,25 @@ def update_product(
         product.tire_model = data["tire_model"].strip() if data["tire_model"] else None
     if "tire_condition" in data:
         product.tire_condition = data["tire_condition"].value if data["tire_condition"] else None
+    prev_cost_price = product.cost_price
+    prev_sale_price = product.sale_price
     if "cost_price" in data and data["cost_price"] is not None:
         product.cost_price = Decimal(data["cost_price"])
     if "sale_price" in data and data["sale_price"] is not None:
         product.sale_price = Decimal(data["sale_price"])
+    if product.cost_price != prev_cost_price or product.sale_price != prev_sale_price:
+        db.add(
+            ProductPriceHistory(
+                unit_id=unit_id,
+                product_id=product.id,
+                previous_cost_price=prev_cost_price,
+                new_cost_price=product.cost_price,
+                previous_sale_price=prev_sale_price,
+                new_sale_price=product.sale_price,
+                reason="Alteração manual de preço",
+                created_by=actor.id,
+            )
+        )
     if "min_stock_quantity" in data and data["min_stock_quantity"] is not None:
         product.min_stock_quantity = data["min_stock_quantity"]
     if "location" in data:
@@ -561,9 +636,27 @@ def register_purchase(
     new_qty = prev_qty + payload.quantity
     unit_cost_dec = Decimal(payload.unit_cost)
 
+    prev_cost_price = product.cost_price
     product.stock_quantity = new_qty
     if payload.update_product_cost:
         product.cost_price = unit_cost_dec
+        if unit_cost_dec != prev_cost_price:
+            db.add(
+                ProductPriceHistory(
+                    unit_id=unit_id,
+                    product_id=product.id,
+                    previous_cost_price=prev_cost_price,
+                    new_cost_price=unit_cost_dec,
+                    previous_sale_price=product.sale_price,
+                    new_sale_price=product.sale_price,
+                    reason=(
+                        f"Entrada de compra (NF {payload.invoice_number})"
+                        if payload.invoice_number
+                        else "Entrada de compra"
+                    ),
+                    created_by=actor.id,
+                )
+            )
 
     reason = payload.notes or f"Entrada de compra ({payload.quantity} {product.unit_measure})"
     movement = StockMovement(

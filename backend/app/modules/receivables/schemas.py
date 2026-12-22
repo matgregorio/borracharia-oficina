@@ -8,7 +8,9 @@ from app.modules.receivables.models import ReceivableStatus
 
 
 class CreateReceivableRequest(BaseModel):
-    client_id: uuid.UUID
+    client_id: uuid.UUID | None = None
+    customer_name: str | None = Field(default=None, max_length=150)
+    customer_phone: str | None = Field(default=None, max_length=30)
     amount: Decimal = Field(..., gt=0)
     due_date: date
     description: str = Field(..., max_length=255)
@@ -29,8 +31,9 @@ class ReceivablePaymentResponse(BaseModel):
 class ReceivableResponse(BaseModel):
     id: uuid.UUID
     unit_id: uuid.UUID
-    client_id: uuid.UUID
+    client_id: uuid.UUID | None = None
     client_name: str
+    client_phone: str | None = None
     original_amount: str
     current_balance: str
     status: ReceivableStatus

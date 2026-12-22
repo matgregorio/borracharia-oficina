@@ -3,7 +3,11 @@ import uuid
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile, status
 from sqlalchemy.orm import Session
 
-from app.core.auth.dependencies import get_current_user, require_unit_access
+from app.core.auth.dependencies import (
+    get_current_user,
+    require_owner,
+    require_unit_access,
+)
 from app.core.exceptions import AppException
 from app.core.units.models import Unit
 from app.core.users.models import User
@@ -12,6 +16,7 @@ from app.modules.ai_assistant.schemas import (
     AiExecuteRequest,
     AiExecuteResponse,
     AiInterpretResponse,
+    AiPurchaseForecastResponse,
 )
 from app.modules.ai_assistant.service import ai_assistant_service
 
@@ -141,4 +146,23 @@ def execute_ai_actions(
         current_user=current_user,
         actions=payload.actions,
         ip_address=request.client.host if request.client else None,
+    )
+
+
+@router.post(
+    "/purchase-forecast",
+    response_model=AiPurchaseForecastResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Estima próxima lista de compras usando estoque, saídas recentes, OS e agendamentos via IA",
+)
+def estimate_ai_purchase_forecast(
+    unit_id: uuid.UUID,
+    unit: Unit = Depends(require_unit_access),
+    current_user: User = Depends(require_owner),
+    db: Session = Depends(get_db),
+) -> AiPurchaseForecastResponse:
+    return ai_assistant_service.estimate_purchase_forecast(
+        db=db,
+        unit=unit,
+        current_user=current_user,
     )
