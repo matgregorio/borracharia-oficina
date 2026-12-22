@@ -38,6 +38,7 @@ from app.modules.scheduling.manifest import register_module as register_scheduli
 from app.modules.scheduling.routes import router as scheduling_router
 from app.modules.fiscal.manifest import register_module as register_fiscal_module
 from app.modules.fiscal.routes import router as fiscal_router
+from app.modules.ai_assistant.routes import router as ai_assistant_router
 from app.database import SessionLocal, engine, get_db
 
 logger = logging.getLogger(__name__)
@@ -151,6 +152,7 @@ def create_app() -> FastAPI:
     application.include_router(reports_router)
     application.include_router(scheduling_router)
     application.include_router(fiscal_router)
+    application.include_router(ai_assistant_router)
 
     register_inventory_module(application)
     register_work_orders_module(application)

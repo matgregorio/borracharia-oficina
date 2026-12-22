@@ -12,6 +12,7 @@ import {
 } from '../../design-system';
 import { formatUserRole, triggerHapticFeedback } from '../../utils/format';
 import { useAuth } from '../auth/AuthContext';
+import { AiAssistantDrawer } from '../ai/AiAssistantDrawer';
 import {
   isModuleVisibleForUser,
   MODULE_CATALOG,
@@ -457,6 +458,7 @@ export interface TopHeaderProps {
   onOpenModules?: () => void;
   onOpenQuickAction?: () => void;
   onOpenGlobalSearch?: () => void;
+  onOpenAiAssistant?: () => void;
   onSwitchUnit?: (slug: 'borracharia' | 'mecanica_motos') => void | Promise<void>;
 }
 
@@ -466,6 +468,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   onOpenModules,
   onOpenQuickAction,
   onOpenGlobalSearch,
+  onOpenAiAssistant,
   onSwitchUnit,
 }) => {
   const { user, logout } = useAuth();
@@ -478,6 +481,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   const [fallbackModulesOpen, setFallbackModulesOpen] = useState(false);
   const [fallbackQuickActionOpen, setFallbackQuickActionOpen] = useState(false);
   const [fallbackSearchOpen, setFallbackSearchOpen] = useState(false);
+  const [fallbackAiOpen, setFallbackAiOpen] = useState(false);
 
   const isOwner = user?.role === 'OWNER';
   const activeSlug = activeUnit?.slug || 'borracharia';
@@ -531,6 +535,15 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
       onOpenGlobalSearch();
     } else {
       setFallbackSearchOpen(true);
+    }
+  };
+
+  const handleOpenAiAssistant = () => {
+    triggerHapticFeedback(15);
+    if (onOpenAiAssistant) {
+      onOpenAiAssistant();
+    } else {
+      setFallbackAiOpen(true);
     }
   };
 
@@ -602,7 +615,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           ) : (
             <div
               data-testid="unit-active-badge"
-              className={`inline-flex min-h-[36px] max-w-[calc(100%-156px)] sm:max-w-none items-center gap-1.5 sm:gap-2 rounded-md border px-2.5 sm:px-3 py-1 text-xs font-semibold min-w-0 transition-colors ${
+              className={`inline-flex min-h-[36px] max-w-[calc(100%-192px)] sm:max-w-none items-center gap-1.5 sm:gap-2 rounded-md border px-2.5 sm:px-3 py-1 text-xs font-semibold min-w-0 transition-colors ${
                 isBorracharia
                   ? 'border-blue-500/40 bg-blue-950/60 text-blue-100'
                   : 'border-amber-500/40 bg-amber-950/60 text-amber-100'
@@ -622,8 +635,20 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             </div>
           )}
 
-          {/* Barra de ações rápidas globais: Busca, +, Menu Módulos e Sair */}
+          {/* Barra de ações rápidas globais: IA, Busca, +, Menu Módulos e Sair */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <button
+              type="button"
+              data-testid="header-ai-assistant-button"
+              aria-label="Assistente IA por texto ou áudio"
+              title="Assistente IA por texto ou áudio"
+              onClick={handleOpenAiAssistant}
+              className="min-h-[36px] min-w-[34px] sm:min-w-[36px] inline-flex items-center justify-center gap-1.5 rounded-md border border-violet-400/50 bg-violet-500/20 px-2 sm:px-2.5 text-xs font-semibold text-violet-100 hover:bg-violet-500/30 hover:text-white active:bg-violet-500/35 active:scale-[0.96] transition-tactile touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+            >
+              <SystemIcon name="sparkles" className="h-4 w-4 shrink-0 text-violet-300" />
+              <span className="hidden md:inline">IA</span>
+            </button>
+
             <button
               type="button"
               data-testid="header-global-search-button"
@@ -762,15 +787,25 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           onClose={() => setFallbackSearchOpen(false)}
         />
       )}
+      {!onOpenAiAssistant && (
+        <AiAssistantDrawer
+          isOpen={fallbackAiOpen}
+          onClose={() => setFallbackAiOpen(false)}
+        />
+      )}
     </header>
   );
 };
 
 export interface DesktopSidebarProps {
   onOpenQuickAction: () => void;
+  onOpenAiAssistant?: () => void;
 }
 
-export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ onOpenQuickAction }) => {
+export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
+  onOpenQuickAction,
+  onOpenAiAssistant,
+}) => {
   const { user } = useAuth();
   const { activeUnit, enabledModuleCodes } = useUnit();
   const location = useLocation();
@@ -955,8 +990,22 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ onOpenQuickActio
         )}
       </nav>
 
-      {/* Rodapé da Sidebar: Botão + Ação Rápida */}
-      <div className="border-t border-border p-3 bg-surface-card shrink-0">
+      {/* Rodapé da Sidebar: Assistente IA + Ação Rápida */}
+      <div className="border-t border-border p-3 bg-surface-card shrink-0 space-y-2">
+        {onOpenAiAssistant && (
+          <button
+            type="button"
+            data-testid="sidebar-ai-assistant-button"
+            onClick={() => {
+              triggerHapticFeedback(15);
+              onOpenAiAssistant();
+            }}
+            className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-violet-200 bg-violet-50/90 px-3 py-2 text-xs font-semibold text-violet-900 hover:bg-violet-100/90 active:scale-[0.96] transition-tactile touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+          >
+            <SystemIcon name="sparkles" className="h-4 w-4 shrink-0 text-violet-600" />
+            <span className="truncate">Assistente IA (Texto / Áudio)</span>
+          </button>
+        )}
         <button
           type="button"
           data-testid="sidebar-quick-action-button"
@@ -1185,6 +1234,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   const [modulesDrawerOpen, setModulesDrawerOpen] = useState(false);
   const [quickActionOpen, setQuickActionOpen] = useState(false);
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
+  const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
 
   // Preservação de contexto ao trocar de unidade: redireciona sub-rotas de detalhe para listagem raiz
   const prevUnitIdRef = useRef<string | undefined>(activeUnit?.id);
@@ -1205,6 +1255,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       setModulesDrawerOpen(false);
       setQuickActionOpen(false);
       setGlobalSearchOpen(false);
+      setAiDrawerOpen(false);
 
       const redirectTo = resolveUnitSwitchRedirect(location.pathname);
       if (redirectTo && redirectTo !== location.pathname) {
@@ -1226,7 +1277,10 @@ export const AppShell: React.FC<AppShellProps> = ({
 
   return (
     <div className="min-h-screen min-h-[100dvh] bg-surface-bg text-ink-primary flex flex-col lg:pl-64">
-      <DesktopSidebar onOpenQuickAction={() => setQuickActionOpen(true)} />
+      <DesktopSidebar
+        onOpenQuickAction={() => setQuickActionOpen(true)}
+        onOpenAiAssistant={() => setAiDrawerOpen(true)}
+      />
       <OfflineBanner />
       <TopHeader
         title={title}
@@ -1234,6 +1288,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         onOpenModules={() => setModulesDrawerOpen(true)}
         onOpenQuickAction={() => setQuickActionOpen(true)}
         onOpenGlobalSearch={() => setGlobalSearchOpen(true)}
+        onOpenAiAssistant={() => setAiDrawerOpen(true)}
         onSwitchUnit={handleSwitchUnit}
       />
       <Toast message={toastMessage} onDismiss={dismissToast} />
@@ -1268,6 +1323,10 @@ export const AppShell: React.FC<AppShellProps> = ({
       <GlobalSearchModal
         isOpen={globalSearchOpen}
         onClose={() => setGlobalSearchOpen(false)}
+      />
+      <AiAssistantDrawer
+        isOpen={aiDrawerOpen}
+        onClose={() => setAiDrawerOpen(false)}
       />
     </div>
   );

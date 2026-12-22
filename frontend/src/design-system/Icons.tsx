@@ -44,7 +44,11 @@ export type IconName =
   | 'google'
   | 'users'
   | 'sliders'
-  | 'zap';
+  | 'zap'
+  | 'sparkles'
+  | 'mic'
+  | 'stop'
+  | 'send';
 
 const EMOJI_TO_ICON_MAP: Record<string, IconName> = {
   '📦': 'inventory',
@@ -434,6 +438,40 @@ export const SystemIcon: React.FC<SystemIconProps> = ({
       return (
         <svg {...svgProps}>
           <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+        </svg>
+      );
+
+    case 'sparkles':
+      return (
+        <svg {...svgProps}>
+          <path d="M12 3l1.8 4.9L18.7 9.7l-4.9 1.8L12 16.4l-1.8-4.9L5.3 9.7l4.9-1.8L12 3Z" />
+          <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z" />
+          <path d="M5 16l.6 1.4L7 18l-1.4.6L5 20l-.6-1.4L3 18l1.4-.6L5 16Z" />
+        </svg>
+      );
+
+    case 'mic':
+      return (
+        <svg {...svgProps}>
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+          <line x1="12" y1="19" x2="12" y2="22" />
+          <line x1="8" y1="22" x2="16" y2="22" />
+        </svg>
+      );
+
+    case 'stop':
+      return (
+        <svg {...svgProps}>
+          <rect x="6" y="6" width="12" height="12" rx="2" />
+        </svg>
+      );
+
+    case 'send':
+      return (
+        <svg {...svgProps}>
+          <line x1="22" y1="2" x2="11" y2="13" />
+          <polygon points="22 2 15 22 11 13 2 9 22 2" />
         </svg>
       );
 

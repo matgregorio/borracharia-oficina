@@ -1,10 +1,11 @@
 import React from 'react';
 import type { ScheduleResponse, ScheduleStatus } from '../../../api/schema';
-import { Button } from '../../../design-system';
+import { Button, SystemIcon } from '../../../design-system';
 
 interface ScheduleCardProps {
   schedule: ScheduleResponse;
   unitName?: string;
+  showDate?: boolean;
   onConvert: (schedule: ScheduleResponse) => void;
   onEdit?: (schedule: ScheduleResponse) => void;
 }
@@ -15,49 +16,71 @@ const STATUS_CONFIG: Record<
 > = {
   SCHEDULED: {
     label: 'Marcado',
-    badgeClass: 'bg-blue-50 text-blue-700 border-blue-300',
+    badgeClass: 'bg-blue-50 text-blue-700 border-blue-200/90',
   },
   CONFIRMED: {
     label: 'Confirmado',
-    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-300',
+    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200/90',
   },
   IN_ATTENDANCE: {
     label: 'No Pátio / Em Atendimento',
-    badgeClass: 'bg-amber-50 text-amber-800 border-amber-300',
+    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200/90',
   },
   COMPLETED: {
     label: 'Finalizado',
-    badgeClass: 'bg-teal-50 text-teal-800 border-teal-300',
+    badgeClass: 'bg-teal-50 text-teal-800 border-teal-200/90',
   },
   CANCELED: {
     label: 'Cancelado',
-    badgeClass: 'bg-gray-100 text-gray-700 border-gray-300',
+    badgeClass: 'bg-zinc-100 text-zinc-700 border-zinc-200/90',
   },
   NO_SHOW: {
     label: 'Não Compareceu',
-    badgeClass: 'bg-rose-50 text-rose-700 border-rose-300',
+    badgeClass: 'bg-rose-50 text-rose-700 border-rose-200/90',
   },
 };
+
+function formatShortDateDDMM(isoDate?: string | null): string {
+  if (!isoDate) return '';
+  const parts = isoDate.split('-');
+  if (parts.length !== 3) return isoDate;
+  return `${parts[2]}/${parts[1]}`;
+}
+
+function formatDateDDMMYYYY(isoDate?: string | null): string {
+  if (!isoDate) return '';
+  const parts = isoDate.split('-');
+  if (parts.length !== 3) return isoDate;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
 
 export const ScheduleCard: React.FC<ScheduleCardProps> = ({
   schedule,
   unitName = 'oficina',
+  showDate = false,
   onConvert,
   onEdit,
 }) => {
   const statusInfo = STATUS_CONFIG[schedule.status] || {
     label: schedule.status,
-    badgeClass: 'bg-gray-100 text-gray-700 border-gray-300',
+    badgeClass: 'bg-zinc-100 text-zinc-700 border-zinc-200/90',
   };
+
+  const formattedShortDate = showDate ? formatShortDateDDMM(schedule.scheduled_date) : '';
 
   const handleWhatsApp = () => {
     const cleanPhone = schedule.client_phone ? schedule.client_phone.replace(/\D/g, '') : '';
+    const datePart = schedule.scheduled_date
+      ? `${formatDateDDMMYYYY(schedule.scheduled_date)} às `
+      : '';
     const message = encodeURIComponent(
       `Olá, ${schedule.client_name}! Lembrando do seu agendamento na ${unitName}:\n` +
-        `⏰ Horário marcado: ${schedule.scheduled_time}\n` +
-        `Veículo: ${schedule.vehicle_model || ''} (${schedule.vehicle_plate || 'veículo'})\n` +
+        `Horário marcado: ${datePart}${schedule.scheduled_time}\n` +
+        `Veículo: ${schedule.vehicle_model || 'Atendimento avulso'}${
+          schedule.vehicle_plate ? ` (${schedule.vehicle_plate})` : ''
+        }\n` +
         `Serviço: ${schedule.service_description}\n\n` +
-        `Nossa equipe e o elevador já estão reservados para recebê-lo. Te aguardamos!`
+        `Nossa equipe já está preparada para recebê-lo. Te aguardamos!`
     );
     window.open(
       `https://wa.me/${cleanPhone ? `55${cleanPhone}` : ''}?text=${message}`,
@@ -74,61 +97,100 @@ export const ScheduleCard: React.FC<ScheduleCardProps> = ({
   return (
     <div
       data-testid="schedule-card"
-      className="rounded-2xl border border-border-strong bg-surface-card p-4 shadow-sm space-y-3 transition-tactile hover:border-brand-primary"
+      className="rounded-2xl border border-border bg-surface-card p-4 shadow-xs space-y-3 transition-tactile hover:border-border-strong"
     >
-      {/* Horário e Badge de Status */}
+      {/* Horário, Data opcional e Badge de Status */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
-        <span
+        <div
           data-testid="schedule-card-time"
-          className="text-base font-bold text-ink-primary flex items-center gap-1.5"
+          className="text-base font-bold text-ink-primary flex flex-wrap items-center gap-1.5 tabular-nums tracking-tight"
         >
-          <span aria-hidden="true">⏰</span>
-          <span>{schedule.scheduled_time} ({schedule.estimated_duration_minutes} min)</span>
-        </span>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.75}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="h-4 w-4 text-ink-secondary shrink-0"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <polyline points="12 7 12 12 15 14" />
+          </svg>
+          {formattedShortDate && (
+            <span
+              data-testid="schedule-card-date"
+              className="inline-flex items-center rounded-md border border-border bg-surface-muted px-1.5 py-0.5 text-[11px] font-semibold text-ink-primary tabular-nums"
+            >
+              {formattedShortDate}
+            </span>
+          )}
+          <span>
+            {schedule.scheduled_time}{' '}
+            <span className="text-xs font-medium text-ink-secondary">
+              ({schedule.estimated_duration_minutes} min)
+            </span>
+          </span>
+        </div>
 
         <span
           data-testid="schedule-card-status"
-          className={`rounded-lg border px-2.5 py-1 text-xs font-bold ${statusInfo.badgeClass}`}
+          className={`rounded-lg border px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${statusInfo.badgeClass}`}
         >
           {statusInfo.label}
         </span>
       </div>
 
       {/* Dados do Veículo e Cliente */}
-      <div className="space-y-1 text-sm">
-        <div data-testid="schedule-card-vehicle" className="font-bold text-ink-primary flex items-center gap-1.5">
-          <span aria-hidden="true"></span>
-          <span>
+      <div className="space-y-1.5 text-sm">
+        <div
+          data-testid="schedule-card-vehicle"
+          className="font-semibold text-ink-primary flex flex-wrap items-center gap-1.5 min-w-0"
+        >
+          <span className="break-words">
             {schedule.vehicle_model || 'Veículo avulso'}
-            {schedule.vehicle_plate ? ` (Placa: ${schedule.vehicle_plate})` : ''}
           </span>
+          {schedule.vehicle_plate && (
+            <span className="inline-flex items-center rounded-md border border-border bg-surface-muted px-1.5 py-0.5 font-mono text-[11px] font-semibold text-ink-primary tabular-nums">
+              Placa: {schedule.vehicle_plate}
+            </span>
+          )}
         </div>
 
-        <div data-testid="schedule-card-client" className="text-xs text-ink-secondary flex flex-wrap items-center gap-2">
-          <span>{schedule.client_name}</span>
-          {schedule.client_phone && <span>{schedule.client_phone}</span>}
+        <div
+          data-testid="schedule-card-client"
+          className="text-xs text-ink-secondary flex flex-wrap items-center gap-x-2 gap-y-0.5"
+        >
+          <span className="font-medium text-ink-primary/90">{schedule.client_name}</span>
+          {schedule.client_phone && (
+            <span className="tabular-nums">{schedule.client_phone}</span>
+          )}
         </div>
 
-        <p data-testid="schedule-card-service" className="text-xs text-ink-primary font-medium pt-1">
+        <p
+          data-testid="schedule-card-service"
+          className="text-xs text-ink-primary font-medium pt-0.5 leading-relaxed break-words"
+        >
           {schedule.service_description}
         </p>
 
         {schedule.notes && (
-          <p className="text-[11px] text-ink-secondary italic pt-0.5">
+          <p className="text-[11px] text-ink-secondary italic pt-0.5 break-words">
             Obs.: {schedule.notes}
           </p>
         )}
       </div>
 
-      {/* Botões de Ação com gap-3 */}
-      <div className="pt-2 border-t border-border flex flex-wrap gap-3">
+      {/* Botões de Ação com gap-2.5 */}
+      <div className="pt-2.5 border-t border-border flex flex-wrap gap-2.5">
         {canConvert && (
           <Button
             type="button"
             variant="primary"
             data-testid="schedule-convert-os-button"
             onClick={() => onConvert(schedule)}
-            className="flex-1 min-h-[48px]"
+            className="flex-1 min-h-[48px] touch-manipulation"
           >
             Abrir OS
           </Button>
@@ -139,9 +201,12 @@ export const ScheduleCard: React.FC<ScheduleCardProps> = ({
           variant="secondary"
           data-testid="schedule-whatsapp-button"
           onClick={handleWhatsApp}
-          className="flex-1 min-h-[48px]"
+          className="flex-1 min-h-[48px] touch-manipulation"
         >
-          WhatsApp
+          <span className="inline-flex items-center justify-center gap-1.5">
+            <SystemIcon name="whatsapp" className="h-4 w-4 text-whatsapp" />
+            <span>WhatsApp</span>
+          </span>
         </Button>
 
         {onEdit && (
@@ -151,9 +216,10 @@ export const ScheduleCard: React.FC<ScheduleCardProps> = ({
             aria-label="Editar agendamento"
             data-testid="schedule-edit-button"
             onClick={() => onEdit(schedule)}
-            className="min-h-[48px] min-w-[48px] px-3 shrink-0"
+            className="min-h-[48px] min-w-[48px] px-3 shrink-0 touch-manipulation"
           >
-            </Button>
+            <SystemIcon name="sliders" className="h-4 w-4" />
+          </Button>
         )}
       </div>
     </div>

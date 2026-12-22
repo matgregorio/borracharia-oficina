@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     auth_google_only: bool = Field(default=False)
     initial_owner_emails: str = Field(default="mateusgregorio178@gmail.com")
 
+    gemini_api_key: str = Field(default="")
+    gemini_model: str = Field(default="gemini-2.5-flash")
+
     @model_validator(mode="after")
     def validate_production_secrets(self) -> "Settings":
         if self.app_env.strip().lower() not in {"development", "test"}:

@@ -752,4 +752,96 @@ test.describe('Fase 11 — Motion Design, Safe Areas iOS e Interatividade 3D/Dat
     }));
     expect(desktopMetrics.scrollWidth).toBeLessThanOrEqual(desktopMetrics.innerWidth + 1);
   });
+
+  test('15. Agenda Futura de Motos (Dia/Futuros/Calendário + Presets) e Assistente IA (Chat + Confirmação)', async ({
+    page,
+  }) => {
+    await loginViaUI(page, SEED_USERS.owner1, SEED_PASSWORD);
+
+    // 15a. Sem overflow em 320px com novo ícone IA no header
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/');
+    await expect(page.getByTestId('header-ai-assistant-button')).toBeVisible();
+    const compactOverflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(compactOverflow.scrollWidth).toBeLessThanOrEqual(compactOverflow.innerWidth + 1);
+
+    // Volta para viewport iPhone 14 (390x844)
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    // 15b. Alterna para Mecânica de Motos e testa Agenda Futura multi-modo
+    await page.getByTestId('unit-switch-mecanica_motos').click();
+    await page.goto('/agendamentos');
+    await expect(page.getByTestId('schedule-unit-moto-badge')).toBeVisible();
+    await expect(page.getByTestId('schedule-view-mode')).toBeVisible();
+
+    // Modo Futuros (30d)
+    await page.getByTestId('schedule-view-upcoming').click();
+    await expect(page.getByTestId('schedule-view-upcoming')).toHaveAttribute('aria-pressed', 'true');
+
+    // Modo Calendário Mensal + agendar para dia selecionado
+    await page.getByTestId('schedule-view-calendar').click();
+    await expect(page.getByTestId('schedule-view-calendar')).toHaveAttribute('aria-pressed', 'true');
+    const calendarNewBtn = page.getByTestId('schedule-calendar-new-for-date');
+    await expect(calendarNewBtn).toBeVisible();
+    await calendarNewBtn.click();
+    await expect(page).toHaveURL(/\/agendamentos\/novo\?date=\d{4}-\d{2}-\d{2}/);
+
+    // Presets rápidos de Moto + Datas futuras + inputs >= 16px
+    await expect(page.getByTestId('schedule-quick-dates')).toBeVisible();
+    await expect(page.getByTestId('schedule-service-presets')).toBeVisible();
+    await page.getByTestId('schedule-service-presets').getByRole('button', { name: /Troca de Óleo/i }).click();
+    await expect(page.getByTestId('schedule-service-description-input')).toHaveValue(/Troca de Óleo/i);
+
+    const scheduleFormAudit = await page.evaluate(() => {
+      const inputs = Array.from(document.querySelectorAll<HTMLElement>('input, select, textarea')).filter(
+        (el) => el.offsetParent !== null
+      );
+      const smallInputs = inputs
+        .filter((el) => parseFloat(window.getComputedStyle(el).fontSize) < 16)
+        .map((el) => el.getAttribute('data-testid') || el.tagName);
+      const transitionAll = Array.from(document.querySelectorAll<HTMLElement>('*'))
+        .filter((el) => el.offsetParent !== null)
+        .filter((el) => {
+          const cs = window.getComputedStyle(el);
+          return cs.transitionProperty === 'all' && cs.transitionDuration !== '0s';
+        })
+        .length;
+      return {
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+        smallInputs,
+        transitionAll,
+      };
+    });
+    expect(scheduleFormAudit.scrollWidth).toBeLessThanOrEqual(scheduleFormAudit.innerWidth + 1);
+    expect(scheduleFormAudit.smallInputs).toEqual([]);
+    expect(scheduleFormAudit.transitionAll).toBe(0);
+
+    // 15c. Assistente IA via ícone no header -> interpreta -> prévia -> confirma cadastro
+    await page.getByTestId('header-ai-assistant-button').click();
+    const aiModal = page.getByTestId('ai-assistant-modal');
+    await expect(aiModal).toBeVisible();
+
+    const chatInput = page.getByTestId('ai-chat-input');
+    const chatFontSize = await chatInput.evaluate((el) => parseFloat(window.getComputedStyle(el).fontSize));
+    expect(chatFontSize).toBeGreaterThanOrEqual(16);
+
+    await chatInput.fill('Agendar troca de óleo da moto para Ana Paula amanhã às 14h');
+    await page.getByTestId('ai-send-button').click();
+
+    const confirmBtn = page.getByTestId('ai-confirm-actions-button');
+    await expect(confirmBtn).toBeVisible({ timeout: 8000 });
+    await confirmBtn.click();
+
+    await expect(aiModal).toContainText(/salvo com sucesso|salvos com sucesso/i, { timeout: 8000 });
+    await expect(aiModal.getByRole('button', { name: /Abrir/i }).first()).toBeVisible();
+
+    // 15d. Desktop Sidebar também exibe botão da IA
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    await expect(page.getByTestId('sidebar-ai-assistant-button')).toBeVisible();
+  });
 });

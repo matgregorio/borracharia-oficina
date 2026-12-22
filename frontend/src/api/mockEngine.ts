@@ -3001,8 +3001,716 @@ export class MockApiEngine {
       };
     }
 
+    // ---------------- AI ASSISTANT ----------------
+    if (method === 'POST' && sub === '/ai/interpret') {
+      const rawText = typeof body?.text === 'string' ? body.text.trim() : '';
+      const hasAudio = Boolean(body?.audio_received);
+      const unitSlug = unit?.slug || 'borracharia';
+
+      if (!rawText && !hasAudio) {
+        return this.err(
+          400,
+          'AI_EMPTY_INPUT',
+          'Envie uma mensagem de texto ou grave um áudio para o assistente interpretar.'
+        );
+      }
+
+      const effectiveText =
+        rawText ||
+        (unitSlug === 'mecanica_motos'
+          ? 'Agendar troca de óleo amanhã às 10h para moto CG 160'
+          : 'Agendar alinhamento amanhã às 10h');
+
+      const parsed = parsePortugueseAiCommand(
+        effectiveText,
+        unitSlug,
+        unitId,
+        unitName,
+        this.state.clients,
+        this.state.vehicles
+      );
+
+      return {
+        status: 200,
+        body: {
+          transcript: effectiveText,
+          assistant_message: parsed.assistant_message,
+          actions: parsed.actions,
+          needs_clarification: parsed.needs_clarification,
+          provider: 'local_nlp',
+        },
+      };
+    }
+
+    if (method === 'POST' && sub === '/ai/execute') {
+      const actions = Array.isArray(body?.actions) ? body.actions : [];
+      if (actions.length === 0) {
+        return this.err(400, 'AI_NO_ACTIONS', 'Nenhuma ação selecionada para executar.');
+      }
+
+      const unitSlug = unit?.slug || 'borracharia';
+      const created: any[] = [];
+      let lastClient: any = null;
+      let lastVehicle: any = null;
+
+      const resolveClient = (data: Record<string, any>) => {
+        if (lastClient) return lastClient;
+        if (data.client_id) {
+          const found = this.state.clients.find((c) => c.id === data.client_id);
+          if (found) return found;
+        }
+        const candidateName = String(data.client_name || data.full_name || '').trim();
+        if (candidateName) {
+          const lower = candidateName.toLowerCase();
+          const existing = this.state.clients.find(
+            (c) =>
+              c.full_name.toLowerCase().includes(lower) ||
+              (c.nickname && c.nickname.toLowerCase().includes(lower))
+          );
+          if (existing) return existing;
+          const newClient = {
+            id: this.nextId('33333333'),
+            full_name: candidateName,
+            nickname: data.nickname || null,
+            phone: String(data.phone || '(11) 99999-0000'),
+            cpf_cnpj: data.cpf_cnpj || null,
+            notes: 'Cadastrado via Assistente IA',
+            credit_limit: '0.00',
+            is_active: true,
+            vehicles_count: 0,
+            created_at: nowISO(),
+          };
+          this.state.clients.unshift(newClient);
+          lastClient = newClient;
+          return newClient;
+        }
+        return this.state.clients[0];
+      };
+
+      const resolveVehicle = (data: Record<string, any>, client: any) => {
+        if (lastVehicle) return lastVehicle;
+        if (data.vehicle_id) {
+          const found = this.state.vehicles.find((v) => v.id === data.vehicle_id);
+          if (found) return found;
+        }
+        const rawPlate = String(data.license_plate || data.vehicle_plate || '')
+          .toUpperCase()
+          .replace(/[^A-Z0-9]/g, '');
+        if (rawPlate) {
+          const existing = this.state.vehicles.find((v) => v.license_plate === rawPlate);
+          if (existing) return existing;
+        }
+        if (rawPlate || data.vehicle_model || data.model) {
+          const plate = rawPlate || `IA${String(this.state.seq + 1).padStart(5, '0').slice(-5)}`;
+          const modelStr = String(
+            data.model || data.vehicle_model || (unitSlug === 'mecanica_motos' ? 'CG 160' : 'Veículo')
+          );
+          const newVeh = {
+            id: this.nextId('44444444'),
+            client_id: client?.id || CLIENT_1_ID,
+            client_name: client?.full_name || 'Cliente',
+            license_plate: plate,
+            vehicle_type:
+              data.vehicle_type || (unitSlug === 'mecanica_motos' ? 'MOTORCYCLE' : 'CAR'),
+            brand: String(data.brand || (unitSlug === 'mecanica_motos' ? 'Honda' : 'Geral')),
+            model: modelStr,
+            year: data.year ? Number(data.year) : null,
+            color: data.color || null,
+            notes: 'Cadastrado via Assistente IA',
+            is_active: true,
+            created_at: nowISO(),
+          };
+          this.state.vehicles.unshift(newVeh);
+          lastVehicle = newVeh;
+          return newVeh;
+        }
+        const byClient = this.state.vehicles.find((v) => v.client_id === client?.id);
+        return byClient || this.state.vehicles[0];
+      };
+
+      for (const action of actions) {
+        const actionType = String(action?.action_type || action?.type || '');
+        const data: Record<string, any> =
+          action?.data && typeof action.data === 'object' ? action.data : {};
+
+        if (actionType === 'CREATE_CLIENT') {
+          const fullName = String(data.full_name || data.client_name || 'Cliente Novo IA').trim();
+          const newClient = {
+            id: this.nextId('33333333'),
+            full_name: fullName,
+            nickname: data.nickname || null,
+            phone: String(data.phone || '(11) 99999-0000'),
+            cpf_cnpj: data.cpf_cnpj || null,
+            notes: data.notes || 'Cadastrado via Assistente IA',
+            credit_limit: '0.00',
+            is_active: true,
+            vehicles_count: 0,
+            created_at: nowISO(),
+          };
+          this.state.clients.unshift(newClient);
+          lastClient = newClient;
+          created.push({
+            action_type: 'CREATE_CLIENT',
+            id: newClient.id,
+            title: `Cliente: ${newClient.full_name}`,
+            subtitle: newClient.phone,
+            route: `/clientes/${newClient.id}`,
+          });
+        } else if (actionType === 'CREATE_VEHICLE') {
+          const client = resolveClient(data);
+          const rawPlate = String(data.license_plate || '')
+            .toUpperCase()
+            .replace(/[^A-Z0-9]/g, '');
+          const plate = rawPlate || `MOT${String(this.state.seq + 1).slice(-4)}`;
+          const existingPlate = this.state.vehicles.find((v) => v.license_plate === plate);
+          if (existingPlate) {
+            lastVehicle = existingPlate;
+            created.push({
+              action_type: 'CREATE_VEHICLE',
+              id: existingPlate.id,
+              title: `Veículo já cadastrado: ${existingPlate.license_plate}`,
+              subtitle: `${existingPlate.brand} ${existingPlate.model}`.trim(),
+              route: `/clientes/${existingPlate.client_id}`,
+            });
+          } else {
+            const newVeh = {
+              id: this.nextId('44444444'),
+              client_id: client.id,
+              client_name: client.full_name,
+              license_plate: plate,
+              vehicle_type:
+                data.vehicle_type || (unitSlug === 'mecanica_motos' ? 'MOTORCYCLE' : 'CAR'),
+              brand: String(data.brand || (unitSlug === 'mecanica_motos' ? 'Honda' : 'Geral')),
+              model: String(data.model || (unitSlug === 'mecanica_motos' ? 'CG 160' : 'Veículo')),
+              year: data.year ? Number(data.year) : null,
+              color: data.color || null,
+              notes: data.notes || 'Cadastrado via Assistente IA',
+              is_active: true,
+              created_at: nowISO(),
+            };
+            this.state.vehicles.unshift(newVeh);
+            lastVehicle = newVeh;
+            created.push({
+              action_type: 'CREATE_VEHICLE',
+              id: newVeh.id,
+              title: `Veículo: ${newVeh.brand} ${newVeh.model} (${newVeh.license_plate})`,
+              subtitle: `Cliente: ${client.full_name}`,
+              route: `/clientes/${client.id}`,
+            });
+          }
+        } else if (actionType === 'CREATE_SCHEDULE') {
+          const client = resolveClient(data);
+          const vehicle = resolveVehicle(data, client);
+          const scheduledDate = String(data.scheduled_date || todayOffsetISO(1));
+          const scheduledTime = String(data.scheduled_time || '10:00');
+          const serviceDesc = String(data.service_description || 'Serviço agendado via IA');
+          const newSch = {
+            id: this.nextId('sch00000'),
+            unit_id: unitId,
+            client_id: client.id,
+            client_name: client.full_name,
+            client_phone: client.phone || null,
+            vehicle_id: vehicle?.id || null,
+            vehicle_plate: vehicle?.license_plate || null,
+            vehicle_model: vehicle ? `${vehicle.brand} ${vehicle.model}`.trim() : null,
+            scheduled_date: scheduledDate,
+            scheduled_time: scheduledTime,
+            estimated_duration_minutes: Number(data.estimated_duration_minutes || 45),
+            service_description: serviceDesc,
+            notes: data.notes || 'Agendado pelo Assistente IA',
+            status: 'SCHEDULED',
+            work_order_id: null,
+            work_order_number: null,
+            created_by: user.id,
+            created_at: nowISO(),
+          };
+          this.state.schedules.unshift(newSch);
+          created.push({
+            action_type: 'CREATE_SCHEDULE',
+            id: newSch.id,
+            title: `Agendamento: ${scheduledDate} às ${scheduledTime}`,
+            subtitle: `${serviceDesc} — ${client.full_name}`,
+            route: '/agendamentos',
+          });
+        } else if (actionType === 'CREATE_WORK_ORDER') {
+          const client = resolveClient(data);
+          const vehicle = resolveVehicle(data, client);
+          const unitOrders = this.state.workOrders.filter((w) => w.unit_id === unitId);
+          const nextNum = unitOrders.reduce((max, o) => Math.max(max, o.number), 0) + 1;
+          const description = String(data.description || 'Ordem de serviço via IA');
+          const woId = this.nextId('77777777');
+          const rawItems = Array.isArray(data.items) ? data.items : [];
+          let subServices = 0;
+          let subProducts = 0;
+          const items = rawItems.map((it: any) => {
+            const qty = Math.max(1, Number(it.quantity || 1));
+            const price = Math.max(0, Number(it.unit_price || 0));
+            const total = qty * price;
+            if (it.item_type === 'PRODUCT') subProducts += total;
+            else subServices += total;
+            return {
+              id: this.nextId('woi00000'),
+              work_order_id: woId,
+              item_type: it.item_type === 'PRODUCT' ? 'PRODUCT' : 'SERVICE',
+              product_id: null,
+              name: String(it.name || description),
+              quantity: qty,
+              unit_price: toDec(price),
+              unit_cost: '0.00',
+              total_price: toDec(total),
+              total_cost: '0.00',
+            };
+          });
+          const totalAmount = subServices + subProducts;
+          const newWo = {
+            id: woId,
+            unit_id: unitId,
+            number: nextNum,
+            client_id: client.id,
+            client_name: client.full_name,
+            client_phone: client.phone || null,
+            vehicle_id: vehicle.id,
+            vehicle_plate: vehicle.license_plate,
+            vehicle_model: `${vehicle.brand} ${vehicle.model}`.trim(),
+            status: 'OPEN',
+            description,
+            internal_notes: data.internal_notes || 'Aberta via Assistente IA',
+            subtotal_services: toDec(subServices),
+            subtotal_products: toDec(subProducts),
+            discount: '0.00',
+            total_amount: toDec(totalAmount),
+            total_cost: '0.00',
+            total_profit: toDec(totalAmount),
+            margin_percent: totalAmount > 0 ? '100.00' : '0.00',
+            opened_at: nowISO(),
+            completed_at: null,
+            created_by: user.id,
+            assigned_to: null,
+            created_at: nowISO(),
+            items,
+            checklist: null,
+          };
+          this.state.workOrders.unshift(newWo);
+          created.push({
+            action_type: 'CREATE_WORK_ORDER',
+            id: newWo.id,
+            title: `OS #${String(newWo.number).padStart(4, '0')} — ${vehicle.license_plate}`,
+            subtitle: description,
+            route: `/ordens-servico/${newWo.id}`,
+          });
+        } else if (actionType === 'CREATE_QUOTE') {
+          const client = resolveClient(data);
+          const vehicle = resolveVehicle(data, client);
+          const unitQuotes = this.state.quotes.filter((qt) => qt.unit_id === unitId);
+          const nextNum = unitQuotes.reduce((max, o) => Math.max(max, o.number), 0) + 1;
+          const description = String(data.description || 'Orçamento via IA');
+          const quoteId = this.nextId('88888888');
+          const rawItems = Array.isArray(data.items) ? data.items : [];
+          let subServices = 0;
+          let subProducts = 0;
+          const items = rawItems.map((it: any) => {
+            const qty = Math.max(1, Number(it.quantity || 1));
+            const price = Math.max(0, Number(it.unit_price || 0));
+            const total = qty * price;
+            if (it.item_type === 'PRODUCT') subProducts += total;
+            else subServices += total;
+            return {
+              id: this.nextId('qi000000'),
+              quote_id: quoteId,
+              item_type: it.item_type === 'PRODUCT' ? 'PRODUCT' : 'SERVICE',
+              product_id: null,
+              name: String(it.name || description),
+              quantity: qty,
+              unit_price: toDec(price),
+              total_price: toDec(total),
+            };
+          });
+          const totalAmount = subServices + subProducts;
+          const newQuote = {
+            id: quoteId,
+            unit_id: unitId,
+            number: nextNum,
+            client_id: client.id,
+            client_name: client.full_name,
+            client_phone: client.phone || null,
+            vehicle_id: vehicle.id,
+            vehicle_plate: vehicle.license_plate,
+            vehicle_model: `${vehicle.brand} ${vehicle.model}`.trim(),
+            status: 'OPEN',
+            description,
+            subtotal_services: toDec(subServices),
+            subtotal_products: toDec(subProducts),
+            discount: '0.00',
+            total_amount: toDec(totalAmount),
+            valid_until: String(data.valid_until || todayOffsetISO(7)),
+            converted_work_order_id: null,
+            created_at: nowISO(),
+            items,
+          };
+          this.state.quotes.unshift(newQuote);
+          created.push({
+            action_type: 'CREATE_QUOTE',
+            id: newQuote.id,
+            title: `Orçamento #${String(newQuote.number).padStart(4, '0')}`,
+            subtitle: description,
+            route: `/orcamentos/${newQuote.id}`,
+          });
+        } else if (actionType === 'CREATE_CASH_MOVEMENT') {
+          let openReg = this.state.cashRegisters.find(
+            (r) => r.unit_id === unitId && r.status === 'OPEN'
+          );
+          if (!openReg) {
+            openReg = {
+              id: this.nextId('99999999'),
+              unit_id: unitId,
+              status: 'OPEN',
+              opened_at: nowISO(),
+              closed_at: null,
+              opening_balance: 0,
+              current_balance: 0,
+              total_inflows: 0,
+              total_outflows: 0,
+              opened_by: user.id,
+              closed_by: null,
+              notes: 'Aberto automaticamente via Assistente IA',
+              movements: [],
+            };
+            this.state.cashRegisters.unshift(openReg);
+          }
+          const amount = Math.max(0.01, Number(data.amount || 0));
+          const movType =
+            data.type === 'OUTFLOW' || data.movement_type === 'OUTFLOW' ? 'OUTFLOW' : 'INFLOW';
+          const mov = {
+            id: this.nextId('cm000000'),
+            cash_register_id: openReg.id,
+            type: movType,
+            amount,
+            payment_method: String(data.payment_method || 'CASH'),
+            category: String(data.category || (movType === 'OUTFLOW' ? 'EXPENSE' : 'SERVICE_PAYMENT')),
+            description: String(data.description || 'Lançamento via Assistente IA'),
+            reference_type: null,
+            reference_id: null,
+            user_id: user.id,
+            created_at: nowISO(),
+          };
+          openReg.movements.unshift(mov);
+          if (mov.type === 'INFLOW') {
+            openReg.total_inflows += amount;
+            openReg.current_balance += amount;
+          } else {
+            openReg.total_outflows += amount;
+            openReg.current_balance -= amount;
+          }
+          created.push({
+            action_type: 'CREATE_CASH_MOVEMENT',
+            id: mov.id,
+            title: `Caixa (${movType === 'INFLOW' ? 'Entrada' : 'Saída'}) R$ ${toDec(amount).replace('.', ',')}`,
+            subtitle: mov.description,
+            route: '/caixa',
+          });
+        }
+      }
+
+      this.saveState();
+
+      return {
+        status: 200,
+        body: {
+          assistant_message:
+            created.length === 1
+              ? `1 registro salvo com sucesso na unidade ${unitName}.`
+              : `${created.length} registros salvos com sucesso na unidade ${unitName}.`,
+          created,
+        },
+      };
+    }
+
     return this.err(404, 'NOT_FOUND', `Endpoint mock não implementado: ${method} /units/${unitId}${sub}`);
   }
+}
+
+function parsePortugueseDateISO(lower: string): string {
+  const now = new Date();
+  if (/\bhoje\b/.test(lower)) return todayOffsetISO(0);
+  if (/\bamanh[aã]\b/.test(lower)) return todayOffsetISO(1);
+  if (/\bdepois de amanh[aã]\b/.test(lower)) return todayOffsetISO(2);
+
+  const explicit = /\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/.exec(lower);
+  if (explicit) {
+    const day = Number(explicit[1]);
+    const month = Number(explicit[2]);
+    let year = explicit[3] ? Number(explicit[3]) : now.getFullYear();
+    if (year < 100) year += 2000;
+    if (day >= 1 && day <= 31 && month >= 1 && month <= 12) {
+      return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+  }
+
+  const weekdays: [RegExp, number][] = [
+    [/\bdomingo\b/, 0],
+    [/\bsegunda(?:-feira)?\b/, 1],
+    [/\bter[cç]a(?:-feira)?\b/, 2],
+    [/\bquarta(?:-feira)?\b/, 3],
+    [/\bquinta(?:-feira)?\b/, 4],
+    [/\bsexta(?:-feira)?\b/, 5],
+    [/\bs[aá]bado\b/, 6],
+  ];
+  for (const [rx, targetDay] of weekdays) {
+    if (rx.test(lower)) {
+      const currentDay = now.getDay();
+      let diff = targetDay - currentDay;
+      if (diff <= 0) diff += 7;
+      return todayOffsetISO(diff);
+    }
+  }
+
+  return todayOffsetISO(1);
+}
+
+function parsePortugueseTime(lower: string): string {
+  const match = /\b(?:[aà]s\s+)?([01]?\d|2[0-3])\s*(?:h|:)\s*([0-5]\d)?\b/.exec(lower);
+  if (match) {
+    const hh = String(Number(match[1])).padStart(2, '0');
+    const mm = match[2] ? match[2].padStart(2, '0') : '00';
+    return `${hh}:${mm}`;
+  }
+  const simpleHour = /\b[aà]s\s+([01]?\d|2[0-3])\b/.exec(lower);
+  if (simpleHour) {
+    return `${String(Number(simpleHour[1])).padStart(2, '0')}:00`;
+  }
+  return '10:00';
+}
+
+function parsePortugueseAmount(text: string): number | null {
+  const match = /(?:r\$\s*(\d+(?:[.,]\d{1,2})?))|(?:(\d+(?:[.,]\d{1,2})?)\s*reais\b)/i.exec(text);
+  if (!match) return null;
+  const raw = (match[1] || match[2] || '').replace(',', '.');
+  const val = Number(raw);
+  return Number.isFinite(val) && val > 0 ? val : null;
+}
+
+function parsePortugueseAiCommand(
+  text: string,
+  unitSlug: string,
+  _unitId: string,
+  unitName: string,
+  clients: any[],
+  vehicles: any[]
+): { assistant_message: string; actions: any[]; needs_clarification: boolean } {
+  const lower = text.toLowerCase();
+  const isMotoUnit = unitSlug === 'mecanica_motos';
+
+  // Plate extraction (ABC1D23 or ABC-1234)
+  const plateMatch = /\b([A-Za-z]{3})[-\s]?([0-9][A-Za-z0-9][0-9]{2})\b/.exec(text);
+  const licensePlate = plateMatch ? `${plateMatch[1]}${plateMatch[2]}`.toUpperCase() : null;
+
+  // Phone extraction
+  const phoneMatch = /(?:\(?\d{2}\)?\s*)?9?\d{4}[-\s]?\d{4}\b/.exec(text);
+  const phone = phoneMatch ? phoneMatch[0].trim() : null;
+
+  // Amount extraction
+  const amount = parsePortugueseAmount(text);
+
+  // Moto / Vehicle model detection
+  const motoModelMatch =
+    /\b(cg\s*160|cg\s*150|cg\s*125|titan\s*\d*|fan\s*\d*|biz\s*\d*|fazer\s*\d*|factor\s*\d*|xre\s*\d*|bros\s*\d*|cb\s*\d+|twister|mt-?03|pcx|nmax|lander|crosser|sahara)\b/i.exec(
+      text
+    );
+  const carModelMatch =
+    /\b(gol|onix|hb20|corolla|civic|strada|saveiro|hilux|palio|uno|argo|mobi|compass|renegade|polo|virtus|kwid|sandero|s10|ranger)\b/i.exec(
+      text
+    );
+  const isMotoMention = isMotoUnit || /\bmoto\b|\bmotocicleta\b/.test(lower) || Boolean(motoModelMatch);
+  const vehicleModel = motoModelMatch
+    ? motoModelMatch[0].toUpperCase()
+    : carModelMatch
+    ? carModelMatch[0].charAt(0).toUpperCase() + carModelMatch[0].slice(1).toLowerCase()
+    : isMotoUnit
+    ? 'CG 160'
+    : 'Veículo';
+  const vehicleBrand = motoModelMatch
+    ? /fazer|factor|mt|nmax|lander|crosser/i.test(motoModelMatch[0])
+      ? 'Yamaha'
+      : 'Honda'
+    : isMotoMention
+    ? 'Honda'
+    : 'Geral';
+
+  // Existing client match or extracted name
+  let matchedClient = clients.find(
+    (c) =>
+      lower.includes(c.full_name.toLowerCase()) ||
+      (c.nickname && lower.includes(c.nickname.toLowerCase()))
+  );
+  if (!matchedClient && licensePlate) {
+    const matchedVeh = vehicles.find((v) => v.license_plate === licensePlate);
+    if (matchedVeh) {
+      matchedClient = clients.find((c) => c.id === matchedVeh.client_id);
+    }
+  }
+
+  let extractedClientName = matchedClient?.full_name || '';
+  if (!extractedClientName) {
+    const nameMatch =
+      /(?:cliente|para\s+o|para\s+a|para|pro|pra)\s+([A-ZÀ-Ú][a-zà-ú]+(?:\s+[A-ZÀ-Ú][a-zà-ú]+)?)/.exec(
+        text
+      );
+    if (nameMatch) {
+      extractedClientName = nameMatch[1].trim();
+    }
+  }
+
+  const actions: any[] = [];
+
+  // 1. Cash movement intent
+  if (
+    /\b(caixa|despesa|sangria|lan[cç]ar\s+no\s+caixa|entrada\s+no\s+caixa|sa[ií]da\s+no\s+caixa|paguei)\b/.test(
+      lower
+    )
+  ) {
+    const isOutflow = /\b(despesa|sangria|sa[ií]da|paguei|compra)\b/.test(lower);
+    const movAmount = amount || 50;
+    actions.push({
+      action_type: 'CREATE_CASH_MOVEMENT',
+      summary: `${isOutflow ? 'Saída' : 'Entrada'} de R$ ${toDec(movAmount).replace('.', ',')} — ${text}`,
+      data: {
+        type: isOutflow ? 'OUTFLOW' : 'INFLOW',
+        amount: movAmount,
+        payment_method: /\bpix\b/.test(lower)
+          ? 'PIX'
+          : /\bcr[eé]dito\b/.test(lower)
+          ? 'CREDIT_CARD'
+          : /\bd[eé]bito\b/.test(lower)
+          ? 'DEBIT_CARD'
+          : 'CASH',
+        category: isOutflow ? 'EXPENSE' : 'SERVICE_PAYMENT',
+        description: text,
+      },
+    });
+    return {
+      assistant_message: `Entendi! Preparei o lançamento no caixa da unidade ${unitName}. Confira os dados abaixo e confirme para salvar.`,
+      actions,
+      needs_clarification: false,
+    };
+  }
+
+  // 2. Schedule intent
+  if (/\b(agend[a-zà-ú]*|marcar|hor[aá]rio)\b/.test(lower)) {
+    const scheduledDate = parsePortugueseDateISO(lower);
+    const scheduledTime = parsePortugueseTime(lower);
+    const clientName = extractedClientName || (isMotoUnit ? 'Ana Paula Ferreira' : 'José Almeida');
+    actions.push({
+      action_type: 'CREATE_SCHEDULE',
+      summary: `${scheduledDate} às ${scheduledTime} — ${text}`,
+      data: {
+        client_id: matchedClient?.id || undefined,
+        client_name: clientName,
+        vehicle_plate: licensePlate || undefined,
+        scheduled_date: scheduledDate,
+        scheduled_time: scheduledTime,
+        estimated_duration_minutes: isMotoUnit ? 45 : 30,
+        service_description: text,
+      },
+    });
+    return {
+      assistant_message: `Perfeito! Montei a prévia do agendamento para ${scheduledDate} às ${scheduledTime} na ${unitName}. Toque em Confirmar para gravar na agenda.`,
+      actions,
+      needs_clarification: false,
+    };
+  }
+
+  // 3. Quote intent
+  if (/\b(or[cç]amento|or[cç]ar|cota[cç][aã]o)\b/.test(lower)) {
+    const clientName = extractedClientName || (isMotoUnit ? 'Ana Paula Ferreira' : 'José Almeida');
+    actions.push({
+      action_type: 'CREATE_QUOTE',
+      summary: `${text}${amount ? ` — R$ ${toDec(amount).replace('.', ',')}` : ''}`,
+      data: {
+        client_id: matchedClient?.id || undefined,
+        client_name: clientName,
+        vehicle_plate: licensePlate || undefined,
+        description: text,
+        items: amount
+          ? [{ item_type: 'SERVICE', name: text, quantity: 1, unit_price: amount }]
+          : undefined,
+      },
+    });
+    return {
+      assistant_message: `Pronto! Estruturei o orçamento na ${unitName}. Revise os detalhes abaixo e toque em Confirmar.`,
+      actions,
+      needs_clarification: false,
+    };
+  }
+
+  // 4. Work Order intent
+  if (
+    /\b(abrir\s+os|ordem\s+de\s+servi[cç]o|\bos\b|conserto|furo|troca\s+de\s+[oó]leo|kit\s+rela[cç][aã]o|freio|revis[aã]o|alinhamento|balanceamento|pneu|vulcaniza[a-zà-ú]*)\b/.test(
+      lower
+    )
+  ) {
+    const clientName = extractedClientName || (isMotoUnit ? 'Ana Paula Ferreira' : 'José Almeida');
+    actions.push({
+      action_type: 'CREATE_WORK_ORDER',
+      summary: `${text}${amount ? ` — R$ ${toDec(amount).replace('.', ',')}` : ''}`,
+      data: {
+        client_id: matchedClient?.id || undefined,
+        client_name: clientName,
+        vehicle_plate: licensePlate || undefined,
+        description: text,
+        items: amount
+          ? [{ item_type: 'SERVICE', name: text, quantity: 1, unit_price: amount }]
+          : undefined,
+      },
+    });
+    return {
+      assistant_message: `Preparei a abertura da Ordem de Serviço na unidade ${unitName}. Confirme para registrar no sistema.`,
+      actions,
+      needs_clarification: false,
+    };
+  }
+
+  // 5. Client / Vehicle registration intent
+  if (/\b(cadastr[a-zà-ú]*|novo\s+cliente|cliente|placa|ve[ií]culo|moto)\b/.test(lower)) {
+    const clientName = extractedClientName || 'Novo Cliente Oficina';
+    if (!matchedClient) {
+      actions.push({
+        action_type: 'CREATE_CLIENT',
+        summary: `${clientName}${phone ? ` • ${phone}` : ''}`,
+        data: {
+          full_name: clientName,
+          phone: phone || '(11) 99999-0000',
+        },
+      });
+    }
+    if (licensePlate || motoModelMatch || carModelMatch || /\bmoto\b|\bplaca\b|\bve[ií]culo\b/.test(lower)) {
+      actions.push({
+        action_type: 'CREATE_VEHICLE',
+        summary: `${vehicleBrand} ${vehicleModel}${licensePlate ? ` • Placa ${licensePlate}` : ''}`,
+        data: {
+          client_id: matchedClient?.id || undefined,
+          client_name: clientName,
+          license_plate: licensePlate || (isMotoMention ? 'MOT2E45' : 'CAR1A23'),
+          vehicle_type: isMotoMention ? 'MOTORCYCLE' : 'CAR',
+          brand: vehicleBrand,
+          model: vehicleModel,
+        },
+      });
+    }
+    if (actions.length > 0) {
+      return {
+        assistant_message: `Encontrei os dados de cadastro! Confira o resumo abaixo e toque em Confirmar para salvar.`,
+        actions,
+        needs_clarification: false,
+      };
+    }
+  }
+
+  // Fallback friendly guidance
+  return {
+    assistant_message: `Entendi sua mensagem na unidade ${unitName}. Você pode me pedir para agendar um horário, abrir uma OS, criar um orçamento, cadastrar cliente/veículo ou lançar no caixa!`,
+    actions: [],
+    needs_clarification: true,
+  };
 }
 
 let browserMockInstance: MockApiEngine | null = null;
@@ -3046,7 +3754,21 @@ export function executeBrowserMockRequest(
   }
 
   let body: unknown = undefined;
-  if (typeof init.body === 'string' && init.body.length > 0) {
+  if (typeof FormData !== 'undefined' && init.body instanceof FormData) {
+    const formObj: Record<string, unknown> = {};
+    init.body.forEach((value, key) => {
+      if (typeof value === 'string') {
+        formObj[key] = value;
+      } else if (value && typeof value === 'object') {
+        const fileLike = value as File;
+        formObj[`${key}_received`] = true;
+        formObj[`${key}_filename`] = fileLike.name || 'audio.webm';
+        formObj[`${key}_size`] = fileLike.size || 0;
+        formObj[`${key}_type`] = fileLike.type || 'audio/webm';
+      }
+    });
+    body = formObj;
+  } else if (typeof init.body === 'string' && init.body.length > 0) {
     try {
       body = JSON.parse(init.body);
     } catch {

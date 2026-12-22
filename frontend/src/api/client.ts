@@ -110,6 +110,53 @@ export class ApiError extends Error {
   }
 }
 
+export type AiActionType =
+  | 'CREATE_CLIENT'
+  | 'CREATE_VEHICLE'
+  | 'CREATE_SCHEDULE'
+  | 'CREATE_WORK_ORDER'
+  | 'CREATE_QUOTE'
+  | 'CREATE_CASH_MOVEMENT';
+
+export interface AiLineItemData {
+  item_type?: 'SERVICE' | 'PRODUCT';
+  name: string;
+  quantity?: number;
+  unit_price?: number;
+}
+
+export interface AiProposedAction {
+  action_type: AiActionType;
+  summary: string;
+  data: Record<string, unknown>;
+}
+
+export interface AiChatHistoryMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface AiInterpretResponse {
+  transcript: string;
+  assistant_message: string;
+  actions: AiProposedAction[];
+  needs_clarification: boolean;
+  provider: 'gemini' | 'local_nlp';
+}
+
+export interface AiExecutedItem {
+  action_type: AiActionType;
+  id: string;
+  title: string;
+  subtitle: string;
+  route: string;
+}
+
+export interface AiExecuteResponse {
+  assistant_message: string;
+  created: AiExecutedItem[];
+}
+
 export const STORAGE_KEYS = {
   ACCESS_TOKEN: 'oficina_access_token',
   REFRESH_TOKEN: 'oficina_refresh_token',
@@ -888,4 +935,39 @@ export const apiClient = {
 
   downloadFiscalDocumentPdf: (unitId: string, id: string) =>
     apiRequestBlob(`/units/${unitId}/fiscal/documents/${id}/pdf`),
+
+  // AI Assistant (Texto & Áudio)
+  aiInterpret: (
+    unitId: string,
+    payload: {
+      text?: string;
+      audio?: Blob | File;
+      audioFilename?: string;
+      history?: AiChatHistoryMessage[];
+    }
+  ) => {
+    const formData = new FormData();
+    if (payload.text && payload.text.trim()) {
+      formData.append('text', payload.text.trim());
+    }
+    if (payload.audio) {
+      const filename =
+        payload.audioFilename ||
+        (payload.audio instanceof File ? payload.audio.name : 'audio.webm');
+      formData.append('audio', payload.audio, filename);
+    }
+    if (payload.history && payload.history.length > 0) {
+      formData.append('history_json', JSON.stringify(payload.history));
+    }
+    return apiRequest<AiInterpretResponse>(`/units/${unitId}/ai/interpret`, {
+      method: 'POST',
+      body: formData,
+    });
+  },
+
+  aiExecute: (unitId: string, actions: AiProposedAction[]) =>
+    apiRequest<AiExecuteResponse>(`/units/${unitId}/ai/execute`, {
+      method: 'POST',
+      body: { actions },
+    }),
 };

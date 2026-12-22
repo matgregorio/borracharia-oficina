@@ -32,13 +32,41 @@ const server = http.createServer((req, res) => {
   const chunks: Buffer[] = [];
   req.on('data', (chunk: Buffer) => chunks.push(chunk));
   req.on('end', () => {
-    const rawBody = Buffer.concat(chunks).toString('utf-8');
+    const rawBuffer = Buffer.concat(chunks);
+    const reqContentType = req.headers['content-type'] || '';
     let body: unknown = undefined;
-    if (rawBody.length > 0 && (req.headers['content-type'] || '').includes('application/json')) {
+    if (rawBuffer.length > 0 && reqContentType.includes('application/json')) {
       try {
-        body = JSON.parse(rawBody);
+        body = JSON.parse(rawBuffer.toString('utf-8'));
       } catch {
         body = undefined;
+      }
+    } else if (rawBuffer.length > 0 && reqContentType.includes('multipart/form-data')) {
+      const boundaryMatch = /boundary=([^;]+)/i.exec(reqContentType);
+      if (boundaryMatch) {
+        const boundary = boundaryMatch[1].trim().replace(/^"|"$/g, '');
+        const rawStr = rawBuffer.toString('utf-8');
+        const parts = rawStr.split(`--${boundary}`);
+        const formObj: Record<string, unknown> = {};
+        for (const part of parts) {
+          if (!part || part === '--' || part === '--\r\n') continue;
+          const sepIdx = part.indexOf('\r\n\r\n');
+          if (sepIdx === -1) continue;
+          const headerBlock = part.slice(0, sepIdx);
+          const valueBlock = part.slice(sepIdx + 4).replace(/\r\n$/, '');
+          const nameMatch = /name="([^"]+)"/.exec(headerBlock);
+          if (!nameMatch) continue;
+          const fieldName = nameMatch[1];
+          const filenameMatch = /filename="([^"]*)"/.exec(headerBlock);
+          if (filenameMatch) {
+            formObj[`${fieldName}_received`] = true;
+            formObj[`${fieldName}_filename`] = filenameMatch[1] || 'audio.webm';
+            formObj[`${fieldName}_size`] = Buffer.byteLength(valueBlock);
+          } else {
+            formObj[fieldName] = valueBlock;
+          }
+        }
+        body = formObj;
       }
     }
 
