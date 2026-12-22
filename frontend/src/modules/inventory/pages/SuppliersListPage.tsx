@@ -127,7 +127,7 @@ export const SuppliersListPage: React.FC = () => {
 
         {/* Formulário Inline de Cadastro de Fornecedor */}
         {isCreating && (
-          <Card className="p-4 space-y-3 border border-brand-primary bg-blue-50/40">
+          <Card className="p-4 space-y-3 border border-brand-primary/50 dark:border-brand-accent/40 bg-blue-50/40 dark:bg-blue-500/10">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-lg font-bold text-ink-primary">
                 Novo Fornecedor
@@ -135,7 +135,7 @@ export const SuppliersListPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsCreating(false)}
-                className="inline-flex min-h-[48px] items-center justify-center rounded-xl px-3 text-base font-bold text-ink-secondary hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-xl px-3 text-base font-bold text-ink-secondary hover:text-ink-primary transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
               >
                 ✕ Fechar
               </button>
@@ -285,7 +285,7 @@ export const SuppliersListPage: React.FC = () => {
                         )}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-emerald-600 bg-emerald-50 px-3 py-2 text-xs-safe font-bold text-emerald-800 active:bg-emerald-100"
+                        className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-emerald-600 dark:border-emerald-500/50 bg-emerald-50 dark:bg-emerald-500/15 px-3 py-2 text-xs-safe font-bold text-emerald-800 dark:text-emerald-200 active:bg-emerald-100 dark:active:bg-emerald-500/25 transition-tactile active:scale-[0.96] touch-manipulation"
                       >
                         <span>WhatsApp</span>
                       </a>

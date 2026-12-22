@@ -113,7 +113,7 @@ export const InventoryListPage: React.FC = () => {
             onClick={() => setActiveFilter('ALL')}
             className={`min-h-[46px] rounded-xl border px-2 py-2 text-xs-safe font-bold transition-tactile active:scale-[0.96] touch-manipulation ${
               activeFilter === 'ALL'
-                ? 'border-brand-primary bg-brand-primary text-white shadow-xs'
+                ? 'border-brand-primary dark:border-brand-accent bg-brand-primary dark:bg-brand-accent text-white shadow-xs'
                 : 'border-border-strong bg-surface-card text-ink-primary hover:bg-surface-muted/60'
             }`}
           >
@@ -126,7 +126,7 @@ export const InventoryListPage: React.FC = () => {
             onClick={() => setActiveFilter('TIRES')}
             className={`min-h-[46px] rounded-xl border px-2 py-2 text-xs-safe font-bold transition-tactile active:scale-[0.96] touch-manipulation ${
               activeFilter === 'TIRES'
-                ? 'border-brand-primary bg-brand-primary text-white shadow-xs'
+                ? 'border-brand-primary dark:border-brand-accent bg-brand-primary dark:bg-brand-accent text-white shadow-xs'
                 : 'border-border-strong bg-surface-card text-ink-primary hover:bg-surface-muted/60'
             }`}
           >
@@ -141,7 +141,7 @@ export const InventoryListPage: React.FC = () => {
               activeFilter === 'LOW_STOCK'
                 ? 'border-amber-600 bg-amber-600 text-white shadow-xs'
                 : criticalCount > 0
-                ? 'border-amber-400 bg-amber-50 text-amber-900 font-bold'
+                ? 'border-amber-400 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/15 text-amber-900 dark:text-amber-200 font-bold'
                 : 'border-border-strong bg-surface-card text-ink-primary hover:bg-surface-muted/60'
             }`}
           >
@@ -277,7 +277,7 @@ export const InventoryListPage: React.FC = () => {
                   <Card
                     key={p.id}
                     data-testid="inventory-product-card"
-                    className="p-4 space-y-3 transition-colors active:border-brand-primary"
+                    className="p-4 space-y-3 transition-tactile active:border-brand-primary"
                   >
                     <div
                       data-testid={`inventory-product-card-${p.id}`}
@@ -324,7 +324,7 @@ export const InventoryListPage: React.FC = () => {
                                 <span
                                   className={`inline-block ml-1 px-2 py-0.5 rounded text-xs-safe font-bold border ${
                                     TIRE_CONDITION_DEFINITIONS[p.tire_condition]?.badgeClass ||
-                                    'bg-slate-100'
+                                    'bg-surface-muted text-ink-secondary border-border'
                                   }`}
                                 >
                                   {TIRE_CONDITION_DEFINITIONS[p.tire_condition]?.label ||
@@ -340,18 +340,18 @@ export const InventoryListPage: React.FC = () => {
                           data-testid={`inventory-card-stock-${p.id}`}
                           className={`flex flex-col items-end px-3 py-1.5 rounded-xl border text-right ${
                             p.stock_quantity <= 0
-                              ? 'border-status-danger-border bg-red-50 text-status-danger-text'
+                              ? 'border-status-danger-border bg-status-danger-bg text-status-danger-text'
                               : p.is_low_stock
-                              ? 'border-amber-400 bg-amber-50 text-amber-900 font-bold'
+                              ? 'border-amber-400 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/15 text-amber-900 dark:text-amber-200 font-bold'
                               : 'border-border bg-surface-bg text-ink-primary'
                           }`}
                         >
                           <span className="text-xs-safe font-bold uppercase">Saldo</span>
-                          <span className="text-xl font-bold">
+                          <span className="text-xl font-bold tabular-nums">
                             {p.stock_quantity} {(p.unit_measure || 'un').toLowerCase()}
                           </span>
                           {p.is_low_stock && (
-                            <span className="text-xs-safe font-bold text-amber-700">
+                            <span className="text-xs-safe font-bold text-amber-700 dark:text-amber-300 tabular-nums">
                               Mínimo: {p.min_stock_quantity}
                             </span>
                           )}
@@ -385,10 +385,10 @@ export const InventoryListPage: React.FC = () => {
                       {isOwner && ownerProduct?.cost_price && (
                         <div
                           data-testid={`inventory-card-cost-margin-${p.id}`}
-                          className="rounded-lg bg-slate-100 p-2 text-xs-safe font-bold text-slate-800 flex items-center justify-between"
+                          className="rounded-lg border border-border bg-surface-muted p-2 text-xs-safe font-bold text-ink-primary flex items-center justify-between tabular-nums"
                         >
                           <span>Custo: {formatCurrencyBRL(ownerProduct.cost_price)}</span>
-                          <span className="text-emerald-800">
+                          <span className="text-emerald-800 dark:text-emerald-300">
                             Lucro: {formatCurrencyBRL(ownerProduct.margin_amount)} ({ownerProduct.margin_percent}%)
                           </span>
                         </div>

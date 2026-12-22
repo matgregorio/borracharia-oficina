@@ -446,8 +446,8 @@ export const NewSchedulePage: React.FC = () => {
           )}
 
           {isMotoUnit && (
-            <div className="flex items-center gap-2.5 rounded-xl border border-amber-300/80 bg-unit-mecanica-light px-3.5 py-2.5 text-xs font-semibold text-amber-950">
-              <SystemIcon name="motorcycle" className="h-4 w-4 text-amber-700 shrink-0" />
+            <div className="flex items-center gap-2.5 rounded-xl border border-amber-300/80 dark:border-amber-500/35 bg-unit-mecanica-light dark:bg-amber-500/15 px-3.5 py-2.5 text-xs font-semibold text-amber-950 dark:text-amber-100">
+              <SystemIcon name="motorcycle" className="h-4 w-4 text-amber-700 dark:text-amber-300 shrink-0" />
               <span>Agendamento na unidade Mecânica de Motos</span>
             </div>
           )}
@@ -544,9 +544,9 @@ export const NewSchedulePage: React.FC = () => {
                   type="button"
                   data-testid="schedule-quick-create-toggle"
                   onClick={handleOpenQuickCreate}
-                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold touch-manipulation transition-tactile active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold touch-manipulation transition-tactile active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                     isMotoUnit
-                      ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
+                      ? 'border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/15 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-500/25'
                       : 'border-border-strong bg-surface-muted text-ink-primary hover:bg-surface-bg'
                   }`}
                 >
@@ -575,7 +575,7 @@ export const NewSchedulePage: React.FC = () => {
                   data-testid="schedule-date-input"
                   value={scheduledDate}
                   onChange={(e) => setScheduledDate(e.target.value)}
-                  className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary tabular-nums transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
+                  className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary tabular-nums dark:[color-scheme:dark] transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
                   required
                 />
               </div>
@@ -593,7 +593,7 @@ export const NewSchedulePage: React.FC = () => {
                   data-testid="schedule-time-input"
                   value={scheduledTime}
                   onChange={(e) => setScheduledTime(e.target.value)}
-                  className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary tabular-nums transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
+                  className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary tabular-nums dark:[color-scheme:dark] transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
                   required
                 />
               </div>
@@ -620,8 +620,8 @@ export const NewSchedulePage: React.FC = () => {
                       className={`min-h-[44px] touch-manipulation rounded-xl border px-2 py-1 text-xs font-bold tabular-nums transition-tactile active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                         isSelected
                           ? isMotoUnit
-                            ? 'border-amber-600 bg-amber-50 text-amber-900'
-                            : 'border-brand-primary bg-brand-light text-brand-primary'
+                            ? 'border-amber-600 dark:border-amber-500 bg-amber-50 dark:bg-amber-500/15 text-amber-900 dark:text-amber-200'
+                            : 'border-brand-primary dark:border-brand-accent bg-brand-light dark:bg-brand-accent/15 text-brand-primary dark:text-blue-200'
                           : 'border-border-strong bg-surface-card text-ink-secondary hover:bg-surface-bg'
                       }`}
                     >
@@ -653,8 +653,8 @@ export const NewSchedulePage: React.FC = () => {
                     className={`min-h-[48px] touch-manipulation rounded-xl border px-2 py-1 text-xs font-bold tabular-nums transition-tactile active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                       scheduledTime === chip.time
                         ? isMotoUnit
-                          ? 'border-amber-600 bg-amber-50 text-amber-900'
-                          : 'border-brand-primary bg-brand-light text-brand-primary'
+                          ? 'border-amber-600 dark:border-amber-500 bg-amber-50 dark:bg-amber-500/15 text-amber-900 dark:text-amber-200'
+                          : 'border-brand-primary dark:border-brand-accent bg-brand-light dark:bg-brand-accent/15 text-brand-primary dark:text-blue-200'
                         : 'border-border-strong bg-surface-card text-ink-secondary hover:bg-surface-bg'
                     }`}
                   >
@@ -692,8 +692,8 @@ export const NewSchedulePage: React.FC = () => {
                       className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold touch-manipulation transition-tactile active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                         isSelected
                           ? isMotoUnit
-                            ? 'border-amber-600 bg-amber-50 text-amber-950'
-                            : 'border-brand-primary bg-brand-light text-brand-primary'
+                            ? 'border-amber-600 dark:border-amber-500 bg-amber-50 dark:bg-amber-500/15 text-amber-950 dark:text-amber-100'
+                            : 'border-brand-primary dark:border-brand-accent bg-brand-light dark:bg-brand-accent/15 text-brand-primary dark:text-blue-200'
                           : 'border-border-strong bg-surface-card text-ink-primary hover:bg-surface-bg'
                       }`}
                     >

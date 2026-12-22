@@ -45,10 +45,10 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({
   return (
     <div
       data-testid="receipt-container"
-      className="mx-auto max-w-[360px] rounded-xl border border-dashed border-border-strong bg-white p-5 font-mono text-sm text-ink-primary shadow-md print:border-none print:shadow-none print:p-0 print:text-xs print:text-black"
+      className="mx-auto max-w-[360px] rounded-xl border border-dashed border-border bg-surface-card p-5 font-mono text-sm text-ink-primary shadow-md print:bg-white print:text-black print:border-zinc-300 print:shadow-none print:p-0 print:text-xs"
     >
       {/* Cabeçalho da Oficina */}
-      <div className="text-center border-b border-dashed border-border pb-3 space-y-1">
+      <div className="text-center border-b border-dashed border-border print:border-zinc-300 pb-3 space-y-1">
         <h2 className="text-base font-bold uppercase tracking-wider print:text-sm">
           {unitName}
         </h2>
@@ -76,7 +76,7 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({
       {/* Dados do Cliente */}
       <div
         data-testid="receipt-client-info"
-        className="py-2.5 border-b border-dashed border-border space-y-1 text-sm print:text-[11px]"
+        className="py-2.5 border-b border-dashed border-border print:border-zinc-300 space-y-1 text-sm print:text-[11px]"
       >
         <p>
           <strong>Cliente:</strong> {clientName}
@@ -95,7 +95,7 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({
 
       {/* Itens */}
       {items && items.length > 0 && (
-        <div className="py-2.5 border-b border-dashed border-border space-y-1.5">
+        <div className="py-2.5 border-b border-dashed border-border print:border-zinc-300 space-y-1.5">
           <div className="font-bold text-sm uppercase print:text-[11px]">
             Itens / Serviços:
           </div>
@@ -105,7 +105,7 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({
                 <span className="flex-1 pr-2">
                   {item.quantity}x {item.name}
                 </span>
-                <span className="font-semibold shrink-0">
+                <span className="font-semibold shrink-0 tabular-nums">
                   {formatCurrencyBRL(item.total_price)}
                 </span>
               </div>
@@ -115,8 +115,8 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({
       )}
 
       {/* Totais e Pagamento */}
-      <div className="py-2.5 border-b border-dashed border-border space-y-1.5 text-sm print:text-[11px]">
-        <div className="flex justify-between text-base font-bold print:text-xs">
+      <div className="py-2.5 border-b border-dashed border-border print:border-zinc-300 space-y-1.5 text-sm print:text-[11px]">
+        <div className="flex justify-between text-base font-bold print:text-xs tabular-nums">
           <span>TOTAL PAGO:</span>
           <span data-testid="receipt-total-amount">
             {formatCurrencyBRL(totalAmount)}
@@ -129,7 +129,7 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({
           </span>
         </div>
         {remainingBalance !== undefined && remainingBalance !== null && (
-          <div className="flex justify-between gap-2 text-ink-secondary print:text-black">
+          <div className="flex justify-between gap-2 text-ink-secondary print:text-black tabular-nums">
             <span>Saldo Devedor Restante:</span>
             <span className="font-semibold">{formatCurrencyBRL(remainingBalance)}</span>
           </div>

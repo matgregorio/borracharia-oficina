@@ -97,7 +97,7 @@ export const WorkOrdersListPage: React.FC = () => {
             onClick={() => setActiveFilter('ALL')}
             className={`min-h-[44px] shrink-0 snap-start rounded-xl border px-3.5 py-2 text-xs-safe font-bold transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               activeFilter === 'ALL'
-                ? 'border-brand-primary bg-brand-primary text-white shadow-xs'
+                ? 'border-brand-primary dark:border-brand-accent bg-brand-primary dark:bg-brand-accent text-white shadow-xs'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >
@@ -247,7 +247,7 @@ export const WorkOrdersListPage: React.FC = () => {
               {orders.map((wo) => {
                 const statusDef = WORK_ORDER_STATUS_DEFINITIONS[wo.status] || {
                   label: wo.status,
-                  badgeClass: 'border-slate-300 bg-slate-100 text-slate-800',
+                  badgeClass: 'border-border-strong bg-surface-muted text-ink-secondary',
                   icon: '●',
                 };
                 const ownerWo = isOwner ? (wo as WorkOrderOwnerResponse) : null;
@@ -257,7 +257,7 @@ export const WorkOrdersListPage: React.FC = () => {
                   <Card
                     key={wo.id}
                     data-testid="work-order-card"
-                    className="p-4 space-y-3 transition-colors active:border-brand-primary"
+                    className="p-4 space-y-3 transition-tactile active:border-brand-primary"
                   >
                     <div
                       data-testid={`work-order-card-${wo.id}`}
@@ -284,7 +284,7 @@ export const WorkOrdersListPage: React.FC = () => {
                             </span>
                             <span
                               data-testid={`work-order-card-plate-${wo.id}`}
-                              className="rounded-md border border-border-strong bg-slate-100 px-2 py-0.5 text-xs-safe font-bold uppercase tracking-wider text-ink-primary"
+                              className="rounded-md border border-border-strong bg-surface-muted px-2 py-0.5 text-xs-safe font-bold uppercase tracking-wider text-ink-primary"
                             >
                               {wo.vehicle_plate}
                             </span>
@@ -322,7 +322,7 @@ export const WorkOrdersListPage: React.FC = () => {
                           {isOwner && ownerWo?.total_profit && (
                             <span
                               data-testid={`work-order-card-profit-${wo.id}`}
-                              className="inline-block px-2 py-0.5 rounded text-xs-safe font-bold bg-emerald-100 text-emerald-900 border border-emerald-300"
+                              className="inline-block px-2 py-0.5 rounded text-xs-safe font-bold bg-emerald-100 dark:bg-emerald-500/15 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-500/35 tabular-nums"
                             >
                               Lucro: {formatCurrencyBRL(ownerWo.total_profit)}
                             </span>
@@ -330,7 +330,7 @@ export const WorkOrdersListPage: React.FC = () => {
 
                           <span
                             data-testid={`work-order-card-total-${wo.id}`}
-                            className="text-xl font-bold text-ink-primary"
+                            className="text-xl font-bold text-ink-primary tabular-nums"
                           >
                             {formatCurrencyBRL(wo.total_amount)}
                           </span>

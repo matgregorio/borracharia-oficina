@@ -14,6 +14,7 @@ import {
   type IconName,
 } from '../../design-system';
 import { triggerHapticFeedback } from '../../utils/format';
+import { ThemeToggleButton } from '../theme/ThemeToggleButton';
 import { useAuth } from './AuthContext';
 
 interface GoogleCredentialResponse {
@@ -69,7 +70,7 @@ const QUICK_CREDENTIALS: QuickCredential[] = [
     roleBadge: 'OWNER • ADMIN',
     unitBadge: 'Acesso Global',
     icon: 'shield',
-    dotColorClass: 'bg-zinc-900',
+    dotColorClass: 'bg-zinc-900 dark:bg-zinc-200',
   },
   {
     username: 'dono2',
@@ -78,7 +79,7 @@ const QUICK_CREDENTIALS: QuickCredential[] = [
     roleBadge: 'OWNER • ADMIN',
     unitBadge: 'Acesso Global',
     icon: 'key',
-    dotColorClass: 'bg-zinc-900',
+    dotColorClass: 'bg-zinc-900 dark:bg-zinc-200',
   },
   {
     username: 'func_borracharia',
@@ -368,6 +369,14 @@ export const LoginPage: React.FC = () => {
           isGoogleOnly ? 'max-w-lg' : 'max-w-xl md:max-w-4xl'
         }`}
       >
+        <div className="mb-3 flex items-center justify-end">
+          <ThemeToggleButton
+            testId="login-theme-toggle-button"
+            variant="surface"
+            showLabel
+          />
+        </div>
+
         <div
           className={
             isGoogleOnly
@@ -381,7 +390,7 @@ export const LoginPage: React.FC = () => {
             glowTone="blue"
             className={`${
               isGoogleOnly ? 'col-span-1' : 'md:col-span-7'
-            } rounded-xl shadow-[0_2px_10px_rgba(9,9,11,0.06)] animate-spring-up`}
+            } rounded-xl bg-surface-card shadow-[0_2px_10px_rgba(9,9,11,0.06)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)] animate-spring-up`}
           >
             {/* Faixa Superior Industrial Dark Graphite */}
             <div className="relative bg-surface-dark text-zinc-100 px-6 py-5 border-b border-zinc-800 space-y-3 overflow-hidden">
@@ -464,7 +473,7 @@ export const LoginPage: React.FC = () => {
                     </p>
                   </div>
                   <span className="shrink-0 inline-flex items-center gap-1 rounded-md border border-border bg-surface-card px-2 py-0.5 font-mono text-[11px] font-medium text-ink-secondary">
-                    <SystemIcon name="shield" className="h-3 w-3 text-emerald-600" />
+                    <SystemIcon name="shield" className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                     <span>Allowlist</span>
                   </span>
                 </div>
@@ -510,7 +519,7 @@ export const LoginPage: React.FC = () => {
                           </div>
                         </div>
                       </div>
-                      <span className="shrink-0 rounded-md bg-brand-primary px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
+                      <span className="shrink-0 rounded-md bg-brand-primary px-2 py-0.5 font-mono text-[11px] font-semibold text-white dark:text-zinc-950">
                         {isGoogleLoading ? 'Entrando...' : 'Autorizado'}
                       </span>
                     </button>
@@ -542,14 +551,14 @@ export const LoginPage: React.FC = () => {
                         data-testid="google-mock-login-unauthorized"
                         disabled={anyLoading}
                         onClick={() => handleMockGoogleLogin('visitante@gmail.com')}
-                        className="flex min-h-[44px] items-center gap-2 rounded-lg border border-dashed border-red-300 bg-red-50/60 px-3 py-2 text-left text-xs transition-tactile active:scale-[0.98] touch-manipulation hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:opacity-60"
+                        className="flex min-h-[44px] items-center gap-2 rounded-lg border border-dashed border-red-300 bg-red-50/60 px-3 py-2 text-left text-xs transition-tactile active:scale-[0.98] touch-manipulation hover:bg-red-50 dark:border-red-500/40 dark:bg-red-950/40 dark:hover:bg-red-950/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:opacity-60"
                       >
-                        <SystemIcon name="lock" className="h-3.5 w-3.5 text-red-600 shrink-0" />
+                        <SystemIcon name="lock" className="h-3.5 w-3.5 text-red-600 dark:text-red-400 shrink-0" />
                         <div className="min-w-0">
-                          <div className="font-semibold text-red-800 truncate">
+                          <div className="font-semibold text-red-800 dark:text-red-200 truncate">
                             Testar bloqueio (403)
                           </div>
-                          <div className="font-mono text-[11px] text-red-700 truncate">
+                          <div className="font-mono text-[11px] text-red-700 dark:text-red-300 truncate">
                             visitante@gmail.com
                           </div>
                         </div>
@@ -716,7 +725,7 @@ export const LoginPage: React.FC = () => {
                       <span
                         className={`shrink-0 rounded-md border px-2 py-0.5 font-mono text-xs font-medium transition-tactile ${
                           isSelected
-                            ? 'border-brand-primary bg-brand-primary text-white'
+                            ? 'border-brand-primary bg-brand-primary text-white dark:text-zinc-950'
                             : 'border-border bg-surface-muted text-ink-secondary'
                         }`}
                       >

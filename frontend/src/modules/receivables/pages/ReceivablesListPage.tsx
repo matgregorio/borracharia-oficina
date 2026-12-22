@@ -154,25 +154,25 @@ export const ReceivablesListPage: React.FC = () => {
 
         {/* Resumo Financeiro no Topo */}
         <div className="grid grid-cols-2 gap-3">
-          <Card className="p-3 bg-rose-50 border border-rose-300 space-y-1">
-            <span className="text-xs font-bold text-rose-800 uppercase block">
+          <Card className="p-3 bg-rose-50 dark:bg-rose-500/15 border border-rose-300 dark:border-rose-500/35 space-y-1">
+            <span className="text-xs font-bold text-rose-800 dark:text-rose-300 uppercase block">
               Total a Receber
             </span>
             <div
               data-testid="receivables-total-debt"
-              className="text-2xl font-bold text-rose-900"
+              className="text-2xl font-bold text-rose-900 dark:text-rose-100 tabular-nums"
             >
               {formatCurrencyBRL(totalDebt)}
             </div>
           </Card>
 
-          <Card className="p-3 bg-amber-50 border border-amber-300 space-y-1">
-            <span className="text-xs font-bold text-amber-800 uppercase block">
+          <Card className="p-3 bg-amber-50 dark:bg-amber-500/15 border border-amber-300 dark:border-amber-500/35 space-y-1">
+            <span className="text-xs font-bold text-amber-800 dark:text-amber-300 uppercase block">
               Clientes em Atraso
             </span>
             <div
               data-testid="receivables-overdue-count"
-              className="text-2xl font-bold text-amber-900"
+              className="text-2xl font-bold text-amber-900 dark:text-amber-100 tabular-nums"
             >
               {overdueCount} {overdueCount === 1 ? 'cliente' : 'clientes'}
             </div>
@@ -199,9 +199,9 @@ export const ReceivablesListPage: React.FC = () => {
             aria-pressed={activeTab === 'ALL'}
             data-testid="receivables-filter-ALL"
             onClick={() => setActiveTab('ALL')}
-            className={`min-h-[48px] rounded-xl border px-2 py-1 text-xs font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
+            className={`min-h-[48px] rounded-xl border px-2 py-1 text-xs font-bold transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               activeTab === 'ALL'
-                ? 'border-brand-primary bg-brand-light text-brand-primary'
+                ? 'border-brand-primary dark:border-brand-accent bg-brand-light dark:bg-brand-accent/15 text-brand-primary dark:text-blue-200'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
             }`}
           >
@@ -213,7 +213,7 @@ export const ReceivablesListPage: React.FC = () => {
             aria-pressed={activeTab === 'OVERDUE'}
             data-testid="receivables-filter-OVERDUE"
             onClick={() => setActiveTab('OVERDUE')}
-            className={`min-h-[48px] rounded-xl border px-2 py-1 text-xs font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
+            className={`min-h-[48px] rounded-xl border px-2 py-1 text-xs font-bold transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               activeTab === 'OVERDUE'
                 ? 'border-status-danger-border bg-status-danger-bg text-status-danger-text'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
@@ -227,9 +227,9 @@ export const ReceivablesListPage: React.FC = () => {
             aria-pressed={activeTab === 'UPCOMING'}
             data-testid="receivables-filter-UPCOMING"
             onClick={() => setActiveTab('UPCOMING')}
-            className={`min-h-[48px] rounded-xl border px-2 py-1 text-xs font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
+            className={`min-h-[48px] rounded-xl border px-2 py-1 text-xs font-bold transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               activeTab === 'UPCOMING'
-                ? 'border-amber-600 bg-amber-50 text-amber-800'
+                ? 'border-amber-600 dark:border-amber-500 bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-200'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
             }`}
           >
@@ -265,7 +265,7 @@ export const ReceivablesListPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => navigate(`/fiado/${group.clientId}`)}
-                  className="w-full text-left rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent active:opacity-80 transition-opacity"
+                  className="w-full text-left rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent transition-tactile active:scale-[0.96] touch-manipulation"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -292,7 +292,7 @@ export const ReceivablesListPage: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border text-xs">
                   <span
                     className={`font-bold ${
-                      group.isOverdue ? 'text-status-danger-text' : 'text-amber-800'
+                      group.isOverdue ? 'text-status-danger-text' : 'text-amber-800 dark:text-amber-300'
                     }`}
                   >
                     {group.isOverdue ? 'Vencido em: ' : 'Vence em: '}
@@ -303,7 +303,7 @@ export const ReceivablesListPage: React.FC = () => {
                     type="button"
                     data-testid={`receivable-whatsapp-shortcut-${group.clientId}`}
                     onClick={(e) => handleWhatsApp(e, group)}
-                    className="min-h-[48px] rounded-xl bg-whatsapp px-3 py-2 text-xs font-bold text-white hover:bg-whatsapp-pressed active:scale-95 transition-tactile flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+                    className="min-h-[48px] rounded-xl bg-whatsapp px-3 py-2 text-xs font-bold text-white hover:bg-whatsapp-pressed active:scale-[0.96] transition-tactile touch-manipulation flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
                   >
                     <span aria-hidden="true"></span>
                     <span>Cobrar WhatsApp</span>

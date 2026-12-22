@@ -1,6 +1,7 @@
 import type { Config } from 'tailwindcss';
 
 const config: Config = {
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   future: {
     hoverOnlyWhenSupported: true,
@@ -9,36 +10,36 @@ const config: Config = {
     extend: {
       colors: {
         surface: {
-          bg: '#F8FAFC',      // Slate 50 - Industrial Studio Light background
-          card: '#FFFFFF',    // Pure white elevated panel
-          muted: '#F1F5F9',   // Slate 100 - Recessed track / secondary surface
-          dark: '#09090B',    // Zinc 950 - Dark graphite header & technical chrome
+          bg: 'rgb(var(--color-surface-bg) / <alpha-value>)',
+          card: 'rgb(var(--color-surface-card) / <alpha-value>)',
+          muted: 'rgb(var(--color-surface-muted) / <alpha-value>)',
+          dark: 'rgb(var(--color-surface-dark) / <alpha-value>)',
         },
         ink: {
-          primary: '#09090B',   // Zinc 950 - High-precision primary ink
-          secondary: '#52525B', // Zinc 600 - Technical secondary metadata
-          disabled: '#94A3B8',  // Slate 400 - Muted placeholder & disabled
+          primary: 'rgb(var(--color-ink-primary) / <alpha-value>)',
+          secondary: 'rgb(var(--color-ink-secondary) / <alpha-value>)',
+          disabled: 'rgb(var(--color-ink-disabled) / <alpha-value>)',
         },
         border: {
-          DEFAULT: '#E2E8F0', // Slate 200 - 1px hairline border
-          strong: '#CBD5E1',  // Slate 300 - 1px emphasized border
+          DEFAULT: 'rgb(var(--color-border) / <alpha-value>)',
+          strong: 'rgb(var(--color-border-strong) / <alpha-value>)',
         },
         brand: {
-          primary: '#0F172A',           // Slate 900 - Executive primary CTA
-          'primary-pressed': '#1E293B', // Slate 800 - Pressed state
-          light: '#F1F5F9',             // Slate 100 - Active neutral selection
-          accent: '#2563EB',            // Cobalt 600 - Technical focus & active indicator
+          primary: 'rgb(var(--color-brand-primary) / <alpha-value>)',
+          'primary-pressed': 'rgb(var(--color-brand-primary-pressed) / <alpha-value>)',
+          light: 'rgb(var(--color-brand-light) / <alpha-value>)',
+          accent: 'rgb(var(--color-brand-accent) / <alpha-value>)',
         },
         unit: {
           borracharia: {
-            DEFAULT: '#2563EB', // Cobalt 600
-            dark: '#1E3A8A',    // Blue 900
-            light: '#EFF6FF',   // Blue 50
+            DEFAULT: 'rgb(var(--color-unit-borracharia) / <alpha-value>)',
+            dark: 'rgb(var(--color-unit-borracharia-dark) / <alpha-value>)',
+            light: 'rgb(var(--color-unit-borracharia-light) / <alpha-value>)',
           },
           mecanica: {
-            DEFAULT: '#D97706', // Amber 600
-            dark: '#78350F',    // Amber 900
-            light: '#FFFBEB',   // Amber 50
+            DEFAULT: 'rgb(var(--color-unit-mecanica) / <alpha-value>)',
+            dark: 'rgb(var(--color-unit-mecanica-dark) / <alpha-value>)',
+            light: 'rgb(var(--color-unit-mecanica-light) / <alpha-value>)',
           },
         },
         whatsapp: {
@@ -47,28 +48,28 @@ const config: Config = {
         },
         status: {
           success: {
-            bg: '#F0FDF4',
-            border: '#BBF7D0',
-            text: '#166534',
-            solid: '#15803D',
+            bg: 'rgb(var(--color-status-success-bg) / <alpha-value>)',
+            border: 'rgb(var(--color-status-success-border) / <alpha-value>)',
+            text: 'rgb(var(--color-status-success-text) / <alpha-value>)',
+            solid: 'rgb(var(--color-status-success-solid) / <alpha-value>)',
           },
           warning: {
-            bg: '#FFFBEB',
-            border: '#FDE68A',
-            text: '#92400E',
-            solid: '#D97706',
+            bg: 'rgb(var(--color-status-warning-bg) / <alpha-value>)',
+            border: 'rgb(var(--color-status-warning-border) / <alpha-value>)',
+            text: 'rgb(var(--color-status-warning-text) / <alpha-value>)',
+            solid: 'rgb(var(--color-status-warning-solid) / <alpha-value>)',
           },
           danger: {
-            bg: '#FEF2F2',
-            border: '#FECACA',
-            text: '#991B1B',
-            solid: '#DC2626',
+            bg: 'rgb(var(--color-status-danger-bg) / <alpha-value>)',
+            border: 'rgb(var(--color-status-danger-border) / <alpha-value>)',
+            text: 'rgb(var(--color-status-danger-text) / <alpha-value>)',
+            solid: 'rgb(var(--color-status-danger-solid) / <alpha-value>)',
           },
           info: {
-            bg: '#EFF6FF',
-            border: '#BFDBFE',
-            text: '#1E40AF',
-            solid: '#2563EB',
+            bg: 'rgb(var(--color-status-info-bg) / <alpha-value>)',
+            border: 'rgb(var(--color-status-info-border) / <alpha-value>)',
+            text: 'rgb(var(--color-status-info-text) / <alpha-value>)',
+            solid: 'rgb(var(--color-status-info-solid) / <alpha-value>)',
           },
         },
       },

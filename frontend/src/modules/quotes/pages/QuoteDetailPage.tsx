@@ -118,7 +118,7 @@ export const QuoteDetailPage: React.FC = () => {
 
   const statusDef = QUOTE_STATUS_DEFINITIONS[quote.status] || {
     label: quote.status,
-    badgeClass: 'border-slate-300 bg-slate-100 text-slate-800',
+    badgeClass: 'border-border-strong bg-surface-muted text-ink-secondary',
     icon: '●',
   };
   const formattedNumber = `ORC-${String(quote.number).padStart(4, '0')}`;
@@ -187,7 +187,7 @@ export const QuoteDetailPage: React.FC = () => {
                 <span className="text-2xl font-bold text-ink-primary">
                   {formattedNumber}
                 </span>
-                <span className="rounded-lg border border-border-strong bg-slate-100 px-2.5 py-1 text-sm font-bold uppercase text-ink-primary">
+                <span className="rounded-lg border border-border-strong bg-surface-muted px-2.5 py-1 text-sm font-bold uppercase text-ink-primary">
                   {quote.vehicle_plate}
                 </span>
               </div>
@@ -260,14 +260,14 @@ export const QuoteDetailPage: React.FC = () => {
               <span className="font-bold">{formatCurrencyBRL(quote.subtotal_products)}</span>
             </div>
             {parseFloat(quote.discount || '0') > 0 && (
-              <div className="flex justify-between text-rose-600 font-bold">
+              <div className="flex justify-between text-rose-600 dark:text-rose-400 font-bold tabular-nums">
                 <span>Desconto previsto:</span>
                 <span>- {formatCurrencyBRL(quote.discount)}</span>
               </div>
             )}
             <div className="flex justify-between items-center pt-2 border-t border-border-strong text-xl font-bold text-ink-primary">
               <span>Total Orçado:</span>
-              <span className="text-2xl text-brand-primary">
+              <span className="text-2xl text-brand-primary dark:text-blue-300 tabular-nums">
                 {formatCurrencyBRL(quote.total_amount)}
               </span>
             </div>

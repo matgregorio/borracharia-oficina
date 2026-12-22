@@ -92,12 +92,12 @@ export const CashRegisterPage: React.FC = () => {
           /* Estado Caixa Aberto */
           <>
             {/* Header Financeiro */}
-            <Card className="p-4 space-y-3 bg-gradient-to-br from-surface-card to-brand-light/30 border border-brand-primary">
+            <Card className="p-4 space-y-3 bg-gradient-to-br from-surface-card to-surface-muted/40 border border-brand-primary/40 dark:border-brand-accent/40">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-ink-secondary">
                   Saldo Atual em Dinheiro no Caixa
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-800">
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 dark:border-emerald-500/35 bg-emerald-50 dark:bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-800 dark:text-emerald-200">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
                   <span>Aberto</span>
                 </span>
@@ -110,21 +110,21 @@ export const CashRegisterPage: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-border">
-                <div className="rounded-xl border border-emerald-200/70 bg-emerald-50/80 p-2.5 text-center">
-                  <span className="block text-xs font-semibold text-emerald-800">Entradas</span>
+                <div className="rounded-xl border border-emerald-200/70 dark:border-emerald-500/35 bg-emerald-50/80 dark:bg-emerald-500/15 p-2.5 text-center">
+                  <span className="block text-xs font-semibold text-emerald-800 dark:text-emerald-300">Entradas</span>
                   <span
                     data-testid="cash-total-inflows"
-                    className="font-mono text-sm font-bold text-emerald-900 tabular-nums"
+                    className="font-mono text-sm font-bold text-emerald-900 dark:text-emerald-100 tabular-nums"
                   >
                     {formatCurrencyBRL(currentCash.total_inflows)}
                   </span>
                 </div>
 
-                <div className="rounded-xl border border-rose-200/70 bg-rose-50/80 p-2.5 text-center">
-                  <span className="block text-xs font-semibold text-rose-800">Saídas</span>
+                <div className="rounded-xl border border-rose-200/70 dark:border-rose-500/35 bg-rose-50/80 dark:bg-rose-500/15 p-2.5 text-center">
+                  <span className="block text-xs font-semibold text-rose-800 dark:text-rose-300">Saídas</span>
                   <span
                     data-testid="cash-total-outflows"
-                    className="font-mono text-sm font-bold text-rose-900 tabular-nums"
+                    className="font-mono text-sm font-bold text-rose-900 dark:text-rose-100 tabular-nums"
                   >
                     {formatCurrencyBRL(currentCash.total_outflows)}
                   </span>
@@ -188,8 +188,8 @@ export const CashRegisterPage: React.FC = () => {
                             <span
                               className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
                                 isInflow
-                                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                                  : 'border-rose-200 bg-rose-50 text-rose-800'
+                                  ? 'border-emerald-200 dark:border-emerald-500/35 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-200'
+                                  : 'border-rose-200 dark:border-rose-500/35 bg-rose-50 dark:bg-rose-500/15 text-rose-800 dark:text-rose-200'
                               }`}
                             >
                               {isInflow ? 'Entrada' : 'Saída'}
@@ -216,7 +216,7 @@ export const CashRegisterPage: React.FC = () => {
 
                         <div
                           className={`font-mono text-sm sm:text-base font-bold shrink-0 tabular-nums ${
-                            isInflow ? 'text-emerald-700' : 'text-rose-700'
+                            isInflow ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
                           }`}
                         >
                           {isInflow ? '+' : '-'} {formatCurrencyBRL(m.amount)}

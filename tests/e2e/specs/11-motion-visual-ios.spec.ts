@@ -35,7 +35,7 @@ test.describe('Fase 11 — Motion Design, Safe Areas iOS e Interatividade 3D/Dat
     const bottomNav = page.getByTestId('bottom-nav');
     await expect(bottomNav).toBeVisible();
     const navClass = await bottomNav.getAttribute('class');
-    expect(navClass).toContain('pb-safe');
+    expect(navClass).toMatch(/pb-safe|safe-area-inset-bottom/);
     expect(navClass).toContain('backdrop-blur-xl');
   });
 
@@ -843,5 +843,218 @@ test.describe('Fase 11 — Motion Design, Safe Areas iOS e Interatividade 3D/Dat
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
     await expect(page.getByTestId('sidebar-ai-assistant-button')).toBeVisible();
+  });
+
+  test('16. Menu Inferior Flutuante, Animações de Tela/Carregamento e Auditoria Completa do Modo Noturno em Todas as Telas', async ({
+    page,
+  }) => {
+    const screenshotsDir =
+      'C:/Users/Mateus/.gemini/antigravity/brain/361cc7f2-c79c-4d32-b952-61b632360899/scratch/dark_audit';
+
+    await loginViaUI(page, SEED_USERS.owner1, SEED_PASSWORD);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+
+    // 16a. Menu Inferior Flutuante (floating dock pill) sem sobrepor botão flutuante de IA
+    const bottomNav = page.getByTestId('bottom-nav');
+    const floatingAi = page.getByTestId('floating-ai-assistant-button');
+    await expect(bottomNav).toBeVisible();
+    await expect(floatingAi).toBeVisible();
+
+    const dockMetrics = await page.evaluate(() => {
+      const nav = document.querySelector<HTMLElement>('[data-testid="bottom-nav"]');
+      const ai = document.querySelector<HTMLElement>('[data-testid="floating-ai-assistant-button"]');
+      if (!nav || !ai) return null;
+      const navRect = nav.getBoundingClientRect();
+      const aiRect = ai.getBoundingClientRect();
+      const navStyle = window.getComputedStyle(nav);
+      return {
+        borderRadius: parseFloat(navStyle.borderTopLeftRadius || '0'),
+        leftGap: navRect.left,
+        rightGap: window.innerWidth - navRect.right,
+        bottomGap: window.innerHeight - navRect.bottom,
+        aiBottom: aiRect.bottom,
+        navTop: navRect.top,
+      };
+    });
+    expect(dockMetrics).not.toBeNull();
+    expect(dockMetrics!.borderRadius).toBeGreaterThanOrEqual(16);
+    expect(dockMetrics!.leftGap).toBeGreaterThanOrEqual(8);
+    expect(dockMetrics!.rightGap).toBeGreaterThanOrEqual(8);
+    expect(dockMetrics!.bottomGap).toBeGreaterThanOrEqual(8);
+    expect(dockMetrics!.aiBottom).toBeLessThanOrEqual(dockMetrics!.navTop + 1);
+
+    // 16b. Alternância Claro <-> Noturno + persistência no reload + zero overflow em 320px
+    const themeToggle = page.getByTestId('header-theme-toggle-button');
+    await expect(themeToggle).toBeVisible();
+    await themeToggle.click();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.classList.contains('dark')))
+      .toBe(true);
+    await expect
+      .poll(() => page.evaluate(() => window.localStorage.getItem('oficina_theme')))
+      .toBe('dark');
+
+    // Reload preserva modo noturno
+    await page.reload();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.classList.contains('dark')))
+      .toBe(true);
+
+    // Checagem de header 320px com todos os botões (incluindo Sol/Lua e IA)
+    await page.setViewportSize({ width: 320, height: 568 });
+    const header320 = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(header320.scrollWidth).toBeLessThanOrEqual(header320.innerWidth + 1);
+
+    // Retorna para iPhone 14 (390x844) e audita TODAS as telas em Modo Noturno
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    const allDarkRoutes = [
+      '/',
+      '/ordens-servico',
+      '/ordens-servico/nova',
+      '/orcamentos',
+      '/orcamentos/novo',
+      '/clientes',
+      '/clientes/novo',
+      '/veiculos/novo',
+      '/estoque',
+      '/estoque/produtos/novo',
+      '/estoque/entrada',
+      '/estoque/ajuste',
+      '/estoque/fornecedores',
+      '/estoque/movimentacoes',
+      '/caixa',
+      '/fiado',
+      '/relatorios',
+      '/agendamentos',
+      '/agendamentos/novo',
+      '/configuracoes',
+      '/configuracoes/modulos',
+      '/configuracoes/usuarios',
+      '/configuracoes/usuarios/novo',
+      '/configuracoes/fiscal',
+    ];
+
+    for (const route of allDarkRoutes) {
+      await page.goto(route);
+      await page.waitForTimeout(220);
+
+      const darkAudit = await page.evaluate(() => {
+        const isDark = document.documentElement.classList.contains('dark');
+        const bodyBg = window.getComputedStyle(document.body).backgroundColor;
+        const rgbMatch = /rgb\((\d+),\s*(\d+),\s*(\d+)\)/.exec(bodyBg);
+        const bodyRgb = rgbMatch
+          ? [Number(rgbMatch[1]), Number(rgbMatch[2]), Number(rgbMatch[3])]
+          : [255, 255, 255];
+
+        const scrollWidth = document.documentElement.scrollWidth;
+        const innerWidth = window.innerWidth;
+
+        const transitionAll = Array.from(document.querySelectorAll<HTMLElement>('*'))
+          .filter((el) => el.offsetParent !== null)
+          .filter((el) => {
+            const cs = window.getComputedStyle(el);
+            return cs.transitionProperty === 'all' && cs.transitionDuration !== '0s';
+          })
+          .map((el) => el.getAttribute('data-testid') || el.tagName);
+
+        const smallInputs = Array.from(
+          document.querySelectorAll<HTMLElement>(
+            'input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea'
+          )
+        )
+          .filter((el) => el.offsetParent !== null)
+          .filter((el) => parseFloat(window.getComputedStyle(el).fontSize) < 16)
+          .map((el) => el.getAttribute('data-testid') || el.tagName);
+
+        // Detecta containers grandes ainda presos em branco puro (#FFFFFF) no modo noturno
+        const pureWhiteSurfaces = Array.from(
+          document.querySelectorAll<HTMLElement>('main div, main section, main article, main form, main table')
+        )
+          .filter((el) => el.offsetParent !== null)
+          .filter((el) => {
+            const bg = window.getComputedStyle(el).backgroundColor;
+            if (bg !== 'rgb(255, 255, 255)') return false;
+            const r = el.getBoundingClientRect();
+            return r.width >= 100 && r.height >= 36;
+          })
+          .map((el) => el.getAttribute('data-testid') || el.className.toString().slice(0, 60));
+
+        return {
+          isDark,
+          bodyRgb,
+          scrollWidth,
+          innerWidth,
+          transitionAll,
+          smallInputs,
+          pureWhiteSurfaces,
+        };
+      });
+
+      expect(darkAudit.isDark, `Dark class perdida em ${route}`).toBe(true);
+      expect(darkAudit.bodyRgb[0], `Body claro em ${route}: ${darkAudit.bodyRgb}`).toBeLessThan(30);
+      expect(darkAudit.bodyRgb[1], `Body claro em ${route}: ${darkAudit.bodyRgb}`).toBeLessThan(30);
+      expect(darkAudit.bodyRgb[2], `Body claro em ${route}: ${darkAudit.bodyRgb}`).toBeLessThan(30);
+      expect(darkAudit.scrollWidth, `Overflow horizontal em ${route}`).toBeLessThanOrEqual(
+        darkAudit.innerWidth + 1
+      );
+      expect(darkAudit.transitionAll, `transition-all ativo em ${route}`).toEqual([]);
+      expect(darkAudit.smallInputs, `Inputs < 16px em ${route}`).toEqual([]);
+      expect(darkAudit.pureWhiteSurfaces, `Container branco puro (#fff) em modo noturno na rota ${route}`).toEqual([]);
+
+      if (route === '/') {
+        await page.screenshot({ path: `${screenshotsDir}/dark_home.png` });
+      } else if (route === '/ordens-servico') {
+        await page.screenshot({ path: `${screenshotsDir}/dark_work_orders.png` });
+      } else if (route === '/agendamentos') {
+        await page.getByTestId('unit-switch-mecanica_motos').click();
+        await page.waitForTimeout(200);
+        await page.getByTestId('schedule-view-calendar').click();
+        await page.waitForTimeout(200);
+        await page.screenshot({ path: `${screenshotsDir}/dark_schedules_moto_calendar.png` });
+      } else if (route === '/caixa') {
+        await page.screenshot({ path: `${screenshotsDir}/dark_cash.png` });
+      }
+    }
+
+    // 16c. Chat IA aberto em Modo Noturno + screenshot
+    await page.goto('/');
+    await page.getByTestId('floating-ai-assistant-button').click();
+    await expect(page.getByTestId('ai-assistant-modal')).toBeVisible();
+    await page.waitForTimeout(280);
+    await page.screenshot({ path: `${screenshotsDir}/dark_ai_drawer.png` });
+
+    // 16d. Desktop Sidebar em Modo Noturno com botão de tema visível
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    await expect(page.getByTestId('sidebar-theme-toggle-button')).toBeVisible();
+    await expect(page.getByTestId('bottom-nav')).toBeHidden();
+
+    // 16e. Alterna de volta para Modo Claro e valida remoção da classe dark
+    await page.getByTestId('sidebar-theme-toggle-button').click();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.classList.contains('dark')))
+      .toBe(false);
+
+    // 16f. Tela de Login em Modo Noturno
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/login');
+    await page.evaluate(() => {
+      window.localStorage.removeItem('oficina_access_token');
+      window.localStorage.removeItem('oficina_refresh_token');
+    });
+    await page.goto('/login');
+    const loginToggle = page.getByTestId('login-theme-toggle-button');
+    await expect(loginToggle).toBeVisible();
+    await loginToggle.click();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.classList.contains('dark')))
+      .toBe(true);
+    await page.waitForTimeout(280);
+    await page.screenshot({ path: `${screenshotsDir}/dark_login.png` });
   });
 });

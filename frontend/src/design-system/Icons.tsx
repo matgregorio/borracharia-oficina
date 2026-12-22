@@ -48,7 +48,9 @@ export type IconName =
   | 'sparkles'
   | 'mic'
   | 'stop'
-  | 'send';
+  | 'send'
+  | 'sun'
+  | 'moon';
 
 const EMOJI_TO_ICON_MAP: Record<string, IconName> = {
   '📦': 'inventory',
@@ -472,6 +474,28 @@ export const SystemIcon: React.FC<SystemIconProps> = ({
         <svg {...svgProps}>
           <line x1="22" y1="2" x2="11" y2="13" />
           <polygon points="22 2 15 22 11 13 2 9 22 2" />
+        </svg>
+      );
+
+    case 'sun':
+      return (
+        <svg {...svgProps}>
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2" />
+          <path d="M12 20v2" />
+          <path d="m4.93 4.93 1.41 1.41" />
+          <path d="m17.66 17.66 1.41 1.41" />
+          <path d="M2 12h2" />
+          <path d="M20 12h2" />
+          <path d="m6.34 17.66-1.41 1.41" />
+          <path d="m19.07 4.93-1.41 1.41" />
+        </svg>
+      );
+
+    case 'moon':
+      return (
+        <svg {...svgProps}>
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
         </svg>
       );
 

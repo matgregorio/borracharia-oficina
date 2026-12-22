@@ -120,8 +120,8 @@ export const ReportsPage: React.FC = () => {
             onClick={() => setPeriod('TODAY')}
             className={`min-h-[48px] rounded-xl border px-2 py-1 text-xs font-bold transition-tactile active:scale-[0.97] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               period === 'TODAY'
-                ? 'border-brand-primary bg-brand-light text-brand-primary'
-                : 'border-border-strong bg-surface-card text-ink-secondary'
+                ? 'border-brand-primary bg-brand-light text-brand-primary dark:border-blue-500/70 dark:bg-blue-950/50 dark:text-blue-200'
+                : 'border-border-strong bg-surface-card text-ink-secondary hover:text-ink-primary hover:bg-surface-muted/50'
             }`}
           >
             Hoje
@@ -134,8 +134,8 @@ export const ReportsPage: React.FC = () => {
             onClick={() => setPeriod('WEEK')}
             className={`min-h-[48px] rounded-xl border px-2 py-1 text-xs font-bold transition-tactile active:scale-[0.97] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               period === 'WEEK'
-                ? 'border-brand-primary bg-brand-light text-brand-primary'
-                : 'border-border-strong bg-surface-card text-ink-secondary'
+                ? 'border-brand-primary bg-brand-light text-brand-primary dark:border-blue-500/70 dark:bg-blue-950/50 dark:text-blue-200'
+                : 'border-border-strong bg-surface-card text-ink-secondary hover:text-ink-primary hover:bg-surface-muted/50'
             }`}
           >
             7 Dias
@@ -148,8 +148,8 @@ export const ReportsPage: React.FC = () => {
             onClick={() => setPeriod('MONTH')}
             className={`min-h-[48px] rounded-xl border px-2 py-1 text-xs font-bold transition-tactile active:scale-[0.97] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               period === 'MONTH'
-                ? 'border-brand-primary bg-brand-light text-brand-primary'
-                : 'border-border-strong bg-surface-card text-ink-secondary'
+                ? 'border-brand-primary bg-brand-light text-brand-primary dark:border-blue-500/70 dark:bg-blue-950/50 dark:text-blue-200'
+                : 'border-border-strong bg-surface-card text-ink-secondary hover:text-ink-primary hover:bg-surface-muted/50'
             }`}
           >
             Este Mês
@@ -162,8 +162,8 @@ export const ReportsPage: React.FC = () => {
             onClick={() => setPeriod('CUSTOM')}
             className={`min-h-[48px] rounded-xl border px-2 py-1 text-xs font-bold transition-tactile active:scale-[0.97] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               period === 'CUSTOM'
-                ? 'border-brand-primary bg-brand-light text-brand-primary'
-                : 'border-border-strong bg-surface-card text-ink-secondary'
+                ? 'border-brand-primary bg-brand-light text-brand-primary dark:border-blue-500/70 dark:bg-blue-950/50 dark:text-blue-200'
+                : 'border-border-strong bg-surface-card text-ink-secondary hover:text-ink-primary hover:bg-surface-muted/50'
             }`}
           >
             Outro
@@ -172,7 +172,7 @@ export const ReportsPage: React.FC = () => {
 
         {/* Seleção de Datas Personalizadas */}
         {period === 'CUSTOM' && (
-          <Card className="p-3 space-y-2">
+          <Card className="p-3 space-y-2 animate-page-enter">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label
@@ -186,7 +186,7 @@ export const ReportsPage: React.FC = () => {
                   type="date"
                   value={customStart}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCustomStart(e.target.value)}
-                  className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm tabular-nums touch-manipulation text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
+                  className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm tabular-nums touch-manipulation text-ink-primary dark:[color-scheme:dark] transition-colors focus:border-brand-primary dark:focus:border-brand-accent focus:outline-none focus:ring-2 focus:ring-brand-primary/15 dark:focus:ring-brand-accent/25"
                 />
               </div>
               <div>
@@ -201,7 +201,7 @@ export const ReportsPage: React.FC = () => {
                   type="date"
                   value={customEnd}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCustomEnd(e.target.value)}
-                  className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm tabular-nums touch-manipulation text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
+                  className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm tabular-nums touch-manipulation text-ink-primary dark:[color-scheme:dark] transition-colors focus:border-brand-primary dark:focus:border-brand-accent focus:outline-none focus:ring-2 focus:ring-brand-primary/15 dark:focus:ring-brand-accent/25"
                 />
               </div>
             </div>
@@ -209,7 +209,8 @@ export const ReportsPage: React.FC = () => {
         )}
 
         {isLoading ? (
-          <div data-testid="reports-skeleton-loading" className="space-y-4">
+          <div data-testid="reports-skeleton-loading" aria-busy="true" className="space-y-4 animate-page-enter">
+            <SkeletonCard />
             <SkeletonCard />
             <SkeletonCard />
           </div>
@@ -222,25 +223,25 @@ export const ReportsPage: React.FC = () => {
             />
 
             {/* Painel DRE */}
-            <Card className="p-4 space-y-3 bg-gradient-to-br from-surface-card to-brand-light/20 border border-brand-primary">
+            <Card className="p-4 space-y-3 bg-gradient-to-br from-surface-card to-brand-light/20 dark:to-blue-950/20 border border-brand-primary/30 dark:border-blue-500/30 animate-page-enter">
               <span className="text-xs font-bold uppercase tracking-wider text-ink-secondary">
                 DRE da Oficina (Resultado do Período)
               </span>
 
               {/* Lucro Líquido Real em Destaque Máximo */}
-              <div className="rounded-xl bg-emerald-50 border border-emerald-300 p-4 text-center space-y-1">
-                <span className="text-xs font-bold uppercase text-emerald-800">
+              <div className="rounded-xl bg-emerald-50 border border-emerald-300 dark:bg-emerald-950/45 dark:border-emerald-500/35 p-4 text-center space-y-1">
+                <span className="text-xs font-bold uppercase text-emerald-800 dark:text-emerald-300">
                   Lucro Líquido Real
                 </span>
                 <div
                   data-testid="report-net-profit"
-                  className="text-3xl font-bold text-emerald-800 tabular-nums"
+                  className="text-3xl font-bold text-emerald-800 dark:text-emerald-200 tabular-nums"
                 >
                   {formatCurrencyBRL(dre.net_profit)}
                 </div>
                 <div
                   data-testid="report-margin-percent"
-                  className="text-xs font-bold text-emerald-800 tabular-nums"
+                  className="text-xs font-bold text-emerald-800 dark:text-emerald-300 tabular-nums"
                 >
                   Margem Líquida: {parseCurrencyBRLToNumber(dre.net_margin_percent).toFixed(1)}%
                 </div>
@@ -286,7 +287,7 @@ export const ReportsPage: React.FC = () => {
             </Card>
 
             {/* Raio-X do Fiado */}
-            <Card className="p-4 space-y-3">
+            <Card className="p-4 space-y-3 animate-page-enter" style={{ animationDelay: '50ms' }}>
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-bold text-ink-primary">Raio-X do Fiado</h3>
                 <span className="text-xs font-bold text-status-danger-text tabular-nums">
@@ -296,19 +297,21 @@ export const ReportsPage: React.FC = () => {
 
               <div
                 data-testid="report-debt-summary"
-                className="rounded-xl bg-amber-50 p-3 flex justify-between items-center gap-2"
+                className="rounded-xl border border-amber-200/80 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-950/40 p-3 flex justify-between items-center gap-2"
               >
                 <div>
-                  <span className="block text-xs font-semibold text-amber-800">
+                  <span className="block text-xs font-semibold text-amber-800 dark:text-amber-300">
                     Total em Aberto na Praça:
                   </span>
-                  <span className="text-xl font-bold text-amber-900 tabular-nums">
+                  <span className="text-xl font-bold text-amber-900 dark:text-amber-100 tabular-nums">
                     {formatCurrencyBRL(receivablesReport?.total_receivable || 0)}
                   </span>
                 </div>
                 <div className="text-right">
-                  <span className="block text-xs font-semibold text-rose-800">Vencido:</span>
-                  <span className="text-sm font-bold text-rose-900 tabular-nums">
+                  <span className="block text-xs font-semibold text-rose-800 dark:text-rose-300">
+                    Vencido:
+                  </span>
+                  <span className="text-sm font-bold text-rose-900 dark:text-rose-200 tabular-nums">
                     {formatCurrencyBRL(receivablesReport?.overdue_amount || 0)}
                   </span>
                 </div>
@@ -344,7 +347,7 @@ export const ReportsPage: React.FC = () => {
 
             {/* Ranking de Serviços e Produtos Mais Vendidos */}
             <div className="space-y-3">
-              <Card className="p-4 space-y-2">
+              <Card className="p-4 space-y-2 animate-page-enter" style={{ animationDelay: '90ms' }}>
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-bold text-ink-primary">
                     Top 3 Serviços Mais Realizados
@@ -370,7 +373,7 @@ export const ReportsPage: React.FC = () => {
                 </div>
               </Card>
 
-              <Card className="p-4 space-y-2">
+              <Card className="p-4 space-y-2 animate-page-enter" style={{ animationDelay: '120ms' }}>
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-bold text-ink-primary">
                     Top 3 Peças e Pneus Mais Vendidos

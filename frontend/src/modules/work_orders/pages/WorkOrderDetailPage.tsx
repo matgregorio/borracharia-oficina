@@ -269,7 +269,7 @@ export const WorkOrderDetailPage: React.FC = () => {
 
   const statusDef = WORK_ORDER_STATUS_DEFINITIONS[order.status] || {
     label: order.status,
-    badgeClass: 'border-slate-300 bg-slate-100 text-slate-800',
+    badgeClass: 'border-border-strong bg-surface-muted text-ink-secondary',
     icon: '●',
   };
   const ownerOrder = isOwner ? (order as WorkOrderOwnerResponse) : null;
@@ -348,7 +348,7 @@ export const WorkOrderDetailPage: React.FC = () => {
                 </span>
                 <span
                   data-testid="work-order-detail-plate"
-                  className="rounded-lg border border-border-strong bg-slate-100 px-2.5 py-1 text-sm font-bold uppercase text-ink-primary"
+                  className="rounded-lg border border-border-strong bg-surface-muted px-2.5 py-1 text-sm font-bold uppercase text-ink-primary"
                 >
                   {order.vehicle_plate}
                 </span>
@@ -514,7 +514,7 @@ export const WorkOrderDetailPage: React.FC = () => {
                         {it.quantity}x a {formatCurrencyBRL(it.unit_price)}
                         {/* Se for OWNER e tiver custo, mostra custo unitário */}
                         {isOwner && ownerItem?.cost_price && (
-                          <span className="ml-2 text-emerald-800 font-bold">
+                          <span className="ml-2 text-emerald-800 dark:text-emerald-300 font-bold tabular-nums">
                             (Custo: {formatCurrencyBRL(ownerItem.cost_price)})
                           </span>
                         )}
@@ -537,7 +537,7 @@ export const WorkOrderDetailPage: React.FC = () => {
                           data-testid={`work-order-item-remove-button-${it.id}`}
                           onClick={() => void handleRemoveItem(it.id)}
                           aria-label={`Remover ${it.name || 'item'}`}
-                          className="min-h-[48px] min-w-[48px] flex items-center justify-center text-status-danger-text font-bold rounded-xl hover:bg-status-danger-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+                          className="min-h-[48px] min-w-[48px] flex items-center justify-center text-status-danger-text font-bold rounded-xl hover:bg-status-danger-bg transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
                           title="Remover item"
                         >
                           ✕
@@ -565,14 +565,14 @@ export const WorkOrderDetailPage: React.FC = () => {
               </span>
             </div>
             {parseFloat(order.discount || '0') > 0 && (
-              <div className="flex justify-between text-rose-600 font-bold">
+              <div className="flex justify-between text-rose-600 dark:text-rose-400 font-bold tabular-nums">
                 <span>Desconto concedido:</span>
                 <span>- {formatCurrencyBRL(order.discount)}</span>
               </div>
             )}
             <div className="flex justify-between items-center pt-2 border-t border-border-strong text-xl font-bold text-ink-primary">
               <span>Total a Cobrar:</span>
-              <span data-testid="work-order-total-amount" className="text-2xl text-brand-primary">
+              <span data-testid="work-order-total-amount" className="text-2xl text-brand-primary dark:text-blue-300 tabular-nums">
                 {formatCurrencyBRL(order.total_amount)}
               </span>
             </div>
@@ -583,30 +583,30 @@ export const WorkOrderDetailPage: React.FC = () => {
         {isOwner && ownerOrder && (
           <Card
             data-testid="work-order-financial-block"
-            className="p-4 space-y-2 border border-emerald-300 bg-emerald-50/60"
+            className="p-4 space-y-2 border border-emerald-300 dark:border-emerald-500/35 bg-emerald-50/60 dark:bg-emerald-500/15"
           >
-            <span className="block text-xs-safe font-bold uppercase text-emerald-900 tracking-wider">
+            <span className="block text-xs-safe font-bold uppercase text-emerald-900 dark:text-emerald-200 tracking-wider">
               Painel do Dono — Custos e Lucro Desta OS
             </span>
             <div className="grid grid-cols-2 gap-3 pt-1">
               <div>
-                <span className="block text-xs-safe font-medium text-emerald-800">
+                <span className="block text-xs-safe font-medium text-emerald-800 dark:text-emerald-300">
                   Custo Total das Peças:
                 </span>
                 <span
                   data-testid="work-order-cost-total"
-                  className="text-lg font-bold text-emerald-950"
+                  className="text-lg font-bold text-emerald-950 dark:text-emerald-100 tabular-nums"
                 >
                   {formatCurrencyBRL(ownerOrder.total_cost || '0.00')}
                 </span>
               </div>
               <div>
-                <span className="block text-xs-safe font-medium text-emerald-800">
+                <span className="block text-xs-safe font-medium text-emerald-800 dark:text-emerald-300">
                   Lucro Bruto Previsto:
                 </span>
                 <span
                   data-testid="work-order-profit-amount"
-                  className="text-xl font-bold text-emerald-900"
+                  className="text-xl font-bold text-emerald-900 dark:text-emerald-200 tabular-nums"
                 >
                   {formatCurrencyBRL(ownerOrder.total_profit || '0.00')}
                 </span>
@@ -641,7 +641,7 @@ export const WorkOrderDetailPage: React.FC = () => {
             onClick={handleCloseAddItemModal}
             disabled={isSubmittingItem}
             aria-label="Fechar modal"
-            className="min-h-[48px] min-w-[48px] -mr-2 flex items-center justify-center rounded-xl text-ink-secondary text-2xl font-bold hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent disabled:opacity-50"
+            className="min-h-[48px] min-w-[48px] -mr-2 flex items-center justify-center rounded-xl text-ink-secondary text-2xl font-bold hover:text-ink-primary transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent disabled:opacity-50"
           >
             ✕
           </button>
@@ -675,9 +675,9 @@ export const WorkOrderDetailPage: React.FC = () => {
                 setItemUnitPrice('');
                 setItemModalError(null);
               }}
-              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
+              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                 itemType === 'SERVICE'
-                  ? 'border-brand-primary bg-brand-primary text-white'
+                  ? 'border-brand-primary dark:border-brand-accent bg-brand-primary dark:bg-brand-accent text-white'
                   : 'border-border-strong bg-surface-card text-ink-primary'
               }`}
             >
@@ -695,9 +695,9 @@ export const WorkOrderDetailPage: React.FC = () => {
                 setItemUnitPrice('');
                 setItemModalError(null);
               }}
-              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
+              className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                 itemType === 'PRODUCT'
-                  ? 'border-brand-primary bg-brand-primary text-white'
+                  ? 'border-brand-primary dark:border-brand-accent bg-brand-primary dark:bg-brand-accent text-white'
                   : 'border-border-strong bg-surface-card text-ink-primary'
               }`}
             >

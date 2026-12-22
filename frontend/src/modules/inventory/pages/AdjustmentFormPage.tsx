@@ -212,7 +212,7 @@ export const AdjustmentFormPage: React.FC = () => {
                 aria-pressed={mode === 'SUBTRACTION'}
                 data-testid="adjustment-mode-subtraction"
                 onClick={() => setMode('SUBTRACTION')}
-                className={`min-h-[56px] rounded-xl border p-3 text-base font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
+                className={`min-h-[56px] rounded-xl border p-3 text-base font-bold transition-tactile active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                   mode === 'SUBTRACTION'
                     ? 'border-status-danger-border bg-status-danger-solid text-white'
                     : 'border-border-strong bg-surface-card text-ink-primary'
@@ -226,7 +226,7 @@ export const AdjustmentFormPage: React.FC = () => {
                 aria-pressed={mode === 'ADDITION'}
                 data-testid="adjustment-mode-addition"
                 onClick={() => setMode('ADDITION')}
-                className={`min-h-[56px] rounded-xl border p-3 text-base font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
+                className={`min-h-[56px] rounded-xl border p-3 text-base font-bold transition-tactile active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                   mode === 'ADDITION'
                     ? 'border-emerald-600 bg-emerald-600 text-white'
                     : 'border-border-strong bg-surface-card text-ink-primary'
@@ -244,9 +244,9 @@ export const AdjustmentFormPage: React.FC = () => {
                 setMode('EXACT_COUNT');
                 setInputValue(String(currentStock));
               }}
-              className={`w-full min-h-[48px] rounded-xl border p-2.5 text-base font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
+              className={`w-full min-h-[48px] rounded-xl border p-2.5 text-base font-bold transition-tactile active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                 mode === 'EXACT_COUNT'
-                  ? 'border-brand-primary bg-brand-primary text-white'
+                  ? 'border-brand-primary dark:border-brand-accent bg-brand-primary dark:bg-brand-accent text-white'
                   : 'border-border-strong bg-surface-card text-ink-primary'
               }`}
             >
@@ -277,25 +277,25 @@ export const AdjustmentFormPage: React.FC = () => {
             data-testid="adjustment-form-new-balance-preview"
             className={`rounded-xl border p-3.5 space-y-1 ${
               isNegativeStock
-                ? 'border-status-danger-border bg-red-50 text-status-danger-text'
-                : 'border-border-strong bg-slate-100 text-ink-primary'
+                ? 'border-status-danger-border bg-status-danger-bg text-status-danger-text'
+                : 'border-border-strong bg-surface-muted text-ink-primary'
             }`}
           >
-            <div className="flex items-center justify-between text-base">
+            <div className="flex items-center justify-between text-base tabular-nums">
               <span>Saldo anterior:</span>
               <span className="font-bold">{currentStock} un</span>
             </div>
 
-            <div className="flex items-center justify-between text-base">
+            <div className="flex items-center justify-between text-base tabular-nums">
               <span>Variação:</span>
-              <span className={`font-bold ${calculatedDelta >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
+              <span className={`font-bold ${calculatedDelta >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'}`}>
                 {calculatedDelta >= 0 ? `+${calculatedDelta}` : calculatedDelta} un
               </span>
             </div>
 
-            <div className="border-t border-slate-300 pt-1 flex items-center justify-between text-lg font-bold">
+            <div className="border-t border-border-strong pt-1 flex items-center justify-between text-lg font-bold tabular-nums">
               <span>Novo saldo resultante:</span>
-              <span className={isNegativeStock ? 'text-red-700' : 'text-ink-primary'}>
+              <span className={isNegativeStock ? 'text-red-700 dark:text-red-400' : 'text-ink-primary'}>
                 {calculatedNewStock} un
               </span>
             </div>
@@ -324,9 +324,9 @@ export const AdjustmentFormPage: React.FC = () => {
                     aria-pressed={isSelected}
                     data-testid={`adjustment-reason-chip-${s.slug}`}
                     onClick={() => setReason(s.label)}
-                    className={`min-h-[48px] rounded-xl border px-3 py-1.5 text-xs-safe font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
+                    className={`min-h-[48px] rounded-xl border px-3 py-1.5 text-xs-safe font-bold transition-tactile active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                       isSelected
-                        ? 'border-brand-primary bg-brand-light text-brand-primary'
+                        ? 'border-brand-primary dark:border-brand-accent bg-brand-light dark:bg-brand-accent/15 text-brand-primary dark:text-blue-200'
                         : 'border-border-strong bg-surface-card text-ink-primary'
                     }`}
                   >

@@ -314,9 +314,9 @@ export const ProductFormPage: React.FC = () => {
                     aria-pressed={isSelected}
                     data-testid={`product-category-option-${catKey}`}
                     onClick={() => handleSelectCategory(catKey)}
-                    className={`flex min-h-[56px] items-center gap-2.5 rounded-xl border p-3 text-left font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
+                    className={`flex min-h-[56px] items-center gap-2.5 rounded-xl border p-3 text-left font-bold transition-tactile active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                       isSelected
-                        ? 'border-brand-primary bg-brand-light text-brand-primary'
+                        ? 'border-brand-primary dark:border-brand-accent bg-brand-light dark:bg-brand-accent/15 text-brand-primary dark:text-blue-200'
                         : 'border-border-strong bg-surface-card text-ink-primary'
                     }`}
                   >
@@ -334,8 +334,8 @@ export const ProductFormPage: React.FC = () => {
 
           {/* Bloco Condicional de Pneu */}
           {isTire && (
-            <Card className="p-4 space-y-3 border border-brand-primary bg-blue-50/50">
-              <h3 className="text-lg font-bold text-brand-primary flex items-center gap-1.5">
+            <Card className="p-4 space-y-3 border border-brand-primary/50 dark:border-brand-accent/40 bg-blue-50/50 dark:bg-blue-500/10">
+              <h3 className="text-lg font-bold text-brand-primary dark:text-blue-200 flex items-center gap-1.5">
                 <span></span>
                 <span>Especificações do Pneu</span>
               </h3>
@@ -358,7 +358,7 @@ export const ProductFormPage: React.FC = () => {
                     aria-pressed={tireCondition === 'NEW'}
                     data-testid="tire-condition-option-NEW"
                     onClick={() => setTireCondition('NEW')}
-                    className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
+                    className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-tactile active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                       tireCondition === 'NEW'
                         ? 'border-emerald-600 bg-emerald-600 text-white'
                         : 'border-border-strong bg-surface-card text-ink-primary'
@@ -372,7 +372,7 @@ export const ProductFormPage: React.FC = () => {
                     aria-pressed={tireCondition === 'USED'}
                     data-testid="tire-condition-option-USED"
                     onClick={() => setTireCondition('USED')}
-                    className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
+                    className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-tactile active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                       tireCondition === 'USED'
                         ? 'border-status-warning-border bg-status-warning-solid text-white'
                         : 'border-border-strong bg-surface-card text-ink-primary'
@@ -409,9 +409,9 @@ export const ProductFormPage: React.FC = () => {
                           aria-pressed={isSelected}
                           data-testid={`tire-measure-chip-${slug}`}
                           onClick={() => handleMeasureChange(measure)}
-                          className={`min-h-[48px] rounded-xl border px-3.5 py-1.5 text-xs-safe font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
+                          className={`min-h-[48px] rounded-xl border px-3.5 py-1.5 text-xs-safe font-bold transition-tactile active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                             isSelected
-                              ? 'border-brand-primary bg-brand-light text-brand-primary'
+                              ? 'border-brand-primary dark:border-brand-accent bg-brand-light dark:bg-brand-accent/15 text-brand-primary dark:text-blue-200'
                               : 'border-border-strong bg-surface-card text-ink-primary'
                           }`}
                         >
@@ -500,13 +500,13 @@ export const ProductFormPage: React.FC = () => {
             {/* Prévia de Margem e Lucro ao Vivo */}
             <div
               data-testid="product-form-live-margin-preview"
-              className="rounded-xl border border-slate-300 bg-slate-100 p-3 flex flex-wrap items-center justify-between gap-2"
+              className="rounded-xl border border-border-strong bg-surface-muted p-3 flex flex-wrap items-center justify-between gap-2"
             >
               <div>
                 <span className="block text-xs-safe font-bold text-ink-secondary uppercase">
                   Lucro Bruto Previsto
                 </span>
-                <span className="text-xl font-bold text-emerald-800">
+                <span className="text-xl font-bold text-emerald-800 dark:text-emerald-300 tabular-nums">
                   R$ {marginAmount}
                 </span>
               </div>
@@ -515,7 +515,7 @@ export const ProductFormPage: React.FC = () => {
                 <span className="block text-xs-safe font-bold text-ink-secondary uppercase">
                   Margem de Lucro
                 </span>
-                <span className="text-xl font-bold text-brand-primary">
+                <span className="text-xl font-bold text-brand-primary dark:text-blue-300 tabular-nums">
                   {marginPercent}%
                 </span>
               </div>
@@ -621,9 +621,9 @@ export const ProductFormPage: React.FC = () => {
                     aria-pressed={cfop === '5102'}
                     data-testid="product-form-cfop-chip-5102"
                     onClick={() => setCfop('5102')}
-                    className={`min-h-[48px] rounded-xl border px-3 py-2 text-xs-safe font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
+                    className={`min-h-[48px] rounded-xl border px-3 py-2 text-xs-safe font-bold transition-tactile active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                       cfop === '5102'
-                        ? 'border-brand-primary bg-brand-light text-brand-primary'
+                        ? 'border-brand-primary dark:border-brand-accent bg-brand-light dark:bg-brand-accent/15 text-brand-primary dark:text-blue-200'
                         : 'border-border-strong bg-surface-card text-ink-primary'
                     }`}
                   >
@@ -635,9 +635,9 @@ export const ProductFormPage: React.FC = () => {
                     aria-pressed={cfop === '5405'}
                     data-testid="product-form-cfop-chip-5405"
                     onClick={() => setCfop('5405')}
-                    className={`min-h-[48px] rounded-xl border px-3 py-2 text-xs-safe font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
+                    className={`min-h-[48px] rounded-xl border px-3 py-2 text-xs-safe font-bold transition-tactile active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                       cfop === '5405'
-                        ? 'border-brand-primary bg-brand-light text-brand-primary'
+                        ? 'border-brand-primary dark:border-brand-accent bg-brand-light dark:bg-brand-accent/15 text-brand-primary dark:text-blue-200'
                         : 'border-border-strong bg-surface-card text-ink-primary'
                     }`}
                   >

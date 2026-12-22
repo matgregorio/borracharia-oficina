@@ -78,7 +78,7 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Fechar modal WhatsApp"
-          className="min-h-[48px] min-w-[48px] -mr-2 flex items-center justify-center rounded-xl text-ink-secondary text-2xl font-bold hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+          className="min-h-[48px] min-w-[48px] -mr-2 flex items-center justify-center rounded-xl text-ink-secondary text-2xl font-bold hover:text-ink-primary transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
         >
           ✕
         </button>
@@ -99,7 +99,7 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
         </span>
         <div
           data-testid="whatsapp-message-preview"
-          className="rounded-xl border border-emerald-300 bg-emerald-50/70 p-3.5 text-base font-medium text-ink-primary whitespace-pre-wrap leading-relaxed max-h-56 overflow-y-auto"
+          className="rounded-xl border border-emerald-300 dark:border-emerald-500/35 bg-emerald-50/70 dark:bg-emerald-500/15 p-3.5 text-base font-medium text-ink-primary whitespace-pre-wrap leading-relaxed max-h-56 overflow-y-auto"
         >
           {messageText}
         </div>
@@ -112,7 +112,7 @@ export const WhatsAppModal: React.FC<WhatsAppModalProps> = ({
           rel="noopener noreferrer"
           onClick={() => triggerHapticFeedback(40)}
           data-testid="whatsapp-open-link-button"
-          className="inline-flex items-center justify-center gap-2.5 rounded-xl transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent min-h-[56px] px-5 py-3 text-lg w-full bg-whatsapp text-white border border-transparent shadow-md font-bold active:bg-whatsapp-pressed active:scale-[0.96] text-center"
+          className="inline-flex items-center justify-center gap-2.5 rounded-xl transition-tactile touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent min-h-[56px] px-5 py-3 text-lg w-full bg-whatsapp text-white border border-transparent shadow-md font-bold active:bg-whatsapp-pressed active:scale-[0.96] text-center"
         >
           Abrir no WhatsApp do Celular
         </a>

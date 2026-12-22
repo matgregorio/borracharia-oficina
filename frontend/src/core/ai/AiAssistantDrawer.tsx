@@ -63,37 +63,43 @@ const ACTION_META: Record<
     title: 'Agendamento',
     badge: 'Agenda',
     icon: 'scheduling',
-    accentClass: 'bg-blue-50 text-blue-700 border-blue-200',
+    accentClass:
+      'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-200 dark:border-blue-500/30',
   },
   CREATE_CLIENT: {
     title: 'Cliente',
     badge: 'Cadastro',
     icon: 'user-plus',
-    accentClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    accentClass:
+      'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-200 dark:border-emerald-500/30',
   },
   CREATE_VEHICLE: {
     title: 'Veículo',
     badge: 'Frota',
     icon: 'motorcycle',
-    accentClass: 'bg-amber-50 text-amber-800 border-amber-200',
+    accentClass:
+      'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-500/30',
   },
   CREATE_WORK_ORDER: {
     title: 'Ordem de Serviço',
     badge: 'OS',
     icon: 'work_orders',
-    accentClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    accentClass:
+      'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-200 dark:border-indigo-500/30',
   },
   CREATE_QUOTE: {
     title: 'Orçamento',
     badge: 'Cotação',
     icon: 'quotes',
-    accentClass: 'bg-violet-50 text-violet-700 border-violet-200',
+    accentClass:
+      'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/50 dark:text-violet-200 dark:border-violet-500/30',
   },
   CREATE_CASH_MOVEMENT: {
     title: 'Caixa',
     badge: 'Financeiro',
     icon: 'cash_register',
-    accentClass: 'bg-teal-50 text-teal-800 border-teal-200',
+    accentClass:
+      'bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-950/50 dark:text-teal-200 dark:border-teal-500/30',
   },
 };
 
@@ -678,14 +684,16 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({ isOpen, on
   };
 
   const unitAccentPill = isBorracharia
-    ? 'border-unit-borracharia/30 bg-unit-borracharia-light text-unit-borracharia-dark'
-    : 'border-unit-mecanica/30 bg-unit-mecanica-light text-unit-mecanica-dark';
+    ? 'border-unit-borracharia/30 bg-unit-borracharia-light text-unit-borracharia-dark dark:border-blue-500/35 dark:bg-blue-950/50 dark:text-blue-200'
+    : 'border-unit-mecanica/30 bg-unit-mecanica-light text-unit-mecanica-dark dark:border-amber-500/35 dark:bg-amber-950/50 dark:text-amber-200';
 
-  const unitAccentDot = isBorracharia ? 'bg-unit-borracharia' : 'bg-unit-mecanica';
+  const unitAccentDot = isBorracharia
+    ? 'bg-unit-borracharia dark:bg-blue-400'
+    : 'bg-unit-mecanica dark:bg-amber-400';
 
   const unitPrimaryBtn = isBorracharia
-    ? 'bg-unit-borracharia hover:bg-blue-700 text-white border-unit-borracharia'
-    : 'bg-unit-mecanica hover:bg-amber-700 text-white border-unit-mecanica';
+    ? 'bg-unit-borracharia hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 text-white border-unit-borracharia dark:border-blue-500'
+    : 'bg-unit-mecanica hover:bg-amber-700 dark:bg-amber-600 dark:hover:bg-amber-500 text-white border-unit-mecanica dark:border-amber-500';
 
   return (
     <BottomSheetModal
@@ -743,7 +751,8 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({ isOpen, on
                     data-testid={`ai-suggestion-chip-${idx}`}
                     disabled={isSending || isRecording}
                     onClick={() => void handleSuggestionClick(suggestion)}
-                    className="min-h-[38px] rounded-xl border border-border bg-surface-card px-3 py-2 text-left text-xs font-medium text-ink-primary hover:border-zinc-300 hover:bg-surface-muted/70 active:scale-[0.96] transition-tactile touch-manipulation disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+                    style={{ animationDelay: `${idx * 40}ms` }}
+                    className="min-h-[38px] rounded-xl border border-border bg-surface-card px-3 py-2 text-left text-xs font-medium text-ink-primary hover:border-border-strong dark:hover:border-zinc-600 hover:bg-surface-muted/70 active:scale-[0.96] transition-tactile touch-manipulation animate-page-enter disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
                   >
                     {suggestion}
                   </button>
@@ -755,15 +764,15 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({ isOpen, on
           {messages.map((msg) => (
             <div
               key={msg.id}
-              className={`flex flex-col gap-2 ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
+              className={`flex flex-col gap-2 animate-page-enter ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
             >
               <div
                 className={`max-w-[92%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
                   msg.role === 'user'
                     ? isBorracharia
-                      ? 'bg-unit-borracharia text-white rounded-br-sm'
-                      : 'bg-unit-mecanica text-white rounded-br-sm'
-                    : 'border border-border bg-surface-muted/70 text-ink-primary rounded-bl-sm'
+                      ? 'bg-unit-borracharia dark:bg-blue-600 text-white rounded-br-sm shadow-xs'
+                      : 'bg-unit-mecanica dark:bg-amber-600 text-white rounded-br-sm shadow-xs'
+                    : 'border border-border bg-surface-muted/70 dark:bg-zinc-800/80 text-ink-primary rounded-bl-sm'
                 }`}
               >
                 {msg.isAudio && (
@@ -784,7 +793,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({ isOpen, on
               {msg.role === 'assistant' && msg.actions && msg.actions.length > 0 && (
                 <div
                   data-testid="ai-actions-preview-card"
-                  className="w-full rounded-xl border border-border bg-surface-card p-3 shadow-[0_1px_2px_rgba(9,9,11,0.04)] space-y-2.5"
+                  className="w-full rounded-xl border border-border bg-surface-card p-3 shadow-[0_1px_2px_rgba(9,9,11,0.04)] dark:shadow-[0_2px_10px_rgba(0,0,0,0.35)] space-y-2.5 animate-page-enter"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-primary tracking-tight">
@@ -796,7 +805,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({ isOpen, on
                       </span>
                     </span>
                     {msg.actionsState === 'executed' && (
-                      <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                      <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 dark:border-emerald-500/35 dark:bg-emerald-950/50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-200">
                         <SystemIcon name="check-circle" className="h-3 w-3" />
                         <span>Cadastrado</span>
                       </span>
@@ -814,7 +823,8 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({ isOpen, on
                         title: 'Ação',
                         badge: 'Registro',
                         icon: 'sparkles' as IconName,
-                        accentClass: 'bg-zinc-100 text-zinc-700 border-zinc-200',
+                        accentClass:
+                          'bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-200 dark:border-zinc-700',
                       };
                       const entries = Object.entries(action.data || {})
                         .filter(([k]) => !HIDDEN_DATA_KEYS.has(k))
@@ -918,9 +928,9 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({ isOpen, on
                   {msg.actionsState === 'executed' && (
                     <div
                       data-testid="ai-executed-summary"
-                      className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-2.5 space-y-2"
+                      className="rounded-lg border border-emerald-200 bg-emerald-50/70 dark:border-emerald-500/30 dark:bg-emerald-950/40 p-2.5 space-y-2 animate-page-enter"
                     >
-                      <p className="text-xs font-semibold text-emerald-800">
+                      <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-200">
                         {msg.executionSummary}
                       </p>
                       {msg.executedItems && msg.executedItems.length > 0 && (
@@ -928,7 +938,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({ isOpen, on
                           {msg.executedItems.map((item) => (
                             <div
                               key={item.id}
-                              className="flex items-center justify-between gap-2 rounded-md border border-emerald-200/80 bg-white px-2.5 py-1.5"
+                              className="flex items-center justify-between gap-2 rounded-md border border-emerald-200/80 dark:border-emerald-500/25 bg-surface-card dark:bg-zinc-900/90 px-2.5 py-1.5"
                             >
                               <div className="min-w-0 flex-1">
                                 <p className="text-xs font-semibold text-ink-primary truncate">
@@ -945,7 +955,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({ isOpen, on
                                   type="button"
                                   data-testid={`ai-open-route-${item.action_type}`}
                                   onClick={() => handleOpenCreatedRoute(item.route)}
-                                  className="shrink-0 min-h-[34px] inline-flex items-center gap-1 rounded-md border border-border bg-surface-muted px-2.5 py-1 text-xs font-semibold text-ink-primary hover:bg-zinc-200/70 active:scale-[0.96] transition-tactile touch-manipulation"
+                                  className="shrink-0 min-h-[34px] inline-flex items-center gap-1 rounded-md border border-border bg-surface-muted px-2.5 py-1 text-xs font-semibold text-ink-primary hover:bg-zinc-200/70 dark:hover:bg-zinc-700/80 active:scale-[0.96] transition-tactile touch-manipulation"
                                 >
                                   <span>Abrir →</span>
                                 </button>
@@ -967,12 +977,25 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({ isOpen, on
           ))}
 
           {isSending && (
-            <div className="flex items-center gap-2 rounded-xl border border-border bg-surface-muted/60 px-3 py-2.5 text-xs text-ink-secondary">
-              <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
+            <div
+              role="status"
+              aria-live="polite"
+              data-testid="ai-thinking-indicator"
+              className="inline-flex items-center gap-2.5 rounded-2xl rounded-bl-sm border border-border bg-surface-muted/70 dark:bg-zinc-800/80 px-3.5 py-2.5 text-xs text-ink-secondary animate-page-enter"
+            >
+              <span className="inline-flex items-center gap-1" aria-hidden="true">
                 <span
-                  className={`absolute inset-0 rounded-full animate-live-pulse ${unitAccentDot}`}
+                  className={`h-1.5 w-1.5 rounded-full animate-bounce ${unitAccentDot}`}
+                  style={{ animationDelay: '0ms', animationDuration: '900ms' }}
                 />
-                <span className={`relative h-2.5 w-2.5 rounded-full ${unitAccentDot}`} />
+                <span
+                  className={`h-1.5 w-1.5 rounded-full animate-bounce ${unitAccentDot}`}
+                  style={{ animationDelay: '150ms', animationDuration: '900ms' }}
+                />
+                <span
+                  className={`h-1.5 w-1.5 rounded-full animate-bounce ${unitAccentDot}`}
+                  style={{ animationDelay: '300ms', animationDuration: '900ms' }}
+                />
               </span>
               <span>Interpretando sua solicitação...</span>
             </div>
@@ -994,7 +1017,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({ isOpen, on
               type="button"
               aria-label="Fechar aviso"
               onClick={() => setErrorMessage(null)}
-              className="shrink-0 rounded p-0.5 hover:bg-black/5 transition-colors"
+              className="shrink-0 rounded p-0.5 hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
             >
               <SystemIcon name="close" className="h-3.5 w-3.5" />
             </button>
@@ -1006,23 +1029,25 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({ isOpen, on
           {isRecording ? (
             <div
               data-testid="ai-recording-indicator"
-              className="rounded-xl border border-rose-200 bg-rose-50/80 p-3 space-y-2.5"
+              className="rounded-xl border border-rose-200 bg-rose-50/80 dark:border-rose-500/35 dark:bg-rose-950/40 p-3 space-y-2.5 animate-page-enter"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="relative flex h-3 w-3 shrink-0" aria-hidden="true">
                     <span className="absolute inset-0 rounded-full bg-rose-500 animate-live-pulse" />
-                    <span className="relative h-3 w-3 rounded-full bg-rose-600" />
+                    <span className="relative h-3 w-3 rounded-full bg-rose-600 dark:bg-rose-500" />
                   </span>
-                  <span className="text-xs font-semibold text-rose-900">Gravando áudio...</span>
+                  <span className="text-xs font-semibold text-rose-900 dark:text-rose-100">
+                    Gravando áudio...
+                  </span>
                 </div>
-                <span className="font-mono text-xs font-semibold tabular-nums text-rose-700">
+                <span className="font-mono text-xs font-semibold tabular-nums text-rose-700 dark:text-rose-300">
                   {formatTimer(recordingSeconds)}
                 </span>
               </div>
 
               {liveTranscript && (
-                <p className="rounded-lg border border-rose-200/70 bg-white/90 px-2.5 py-1.5 text-xs text-ink-primary break-words">
+                <p className="rounded-lg border border-rose-200/70 bg-surface-card/95 dark:border-rose-500/30 dark:bg-zinc-900/90 px-2.5 py-1.5 text-xs text-ink-primary break-words">
                   &ldquo;{liveTranscript}&rdquo;
                 </p>
               )}
@@ -1031,7 +1056,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({ isOpen, on
                 <button
                   type="button"
                   onClick={handleCancelRecording}
-                  className="min-h-[44px] flex-1 rounded-lg border border-border bg-white px-3 py-2 text-xs font-semibold text-ink-secondary hover:text-ink-primary active:scale-[0.96] transition-tactile touch-manipulation"
+                  className="min-h-[44px] flex-1 rounded-lg border border-border bg-surface-card dark:bg-zinc-900 px-3 py-2 text-xs font-semibold text-ink-secondary hover:text-ink-primary active:scale-[0.96] transition-tactile touch-manipulation"
                 >
                   Cancelar
                 </button>
@@ -1055,7 +1080,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({ isOpen, on
                 title="Gravar comando por voz"
                 disabled={isSending}
                 onClick={() => void handleStartRecording()}
-                className="min-h-[48px] min-w-[48px] shrink-0 inline-flex items-center justify-center rounded-xl border border-border bg-surface-muted text-ink-primary hover:bg-zinc-200/70 active:scale-[0.96] transition-tactile touch-manipulation disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+                className="min-h-[48px] min-w-[48px] shrink-0 inline-flex items-center justify-center rounded-xl border border-border bg-surface-muted text-ink-primary hover:bg-zinc-200/70 dark:hover:bg-zinc-700/80 active:scale-[0.96] transition-tactile touch-manipulation disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
               >
                 <SystemIcon name="mic" className="h-5 w-5" />
               </button>
@@ -1068,7 +1093,7 @@ export const AiAssistantDrawer: React.FC<AiAssistantDrawerProps> = ({ isOpen, on
                 disabled={isSending}
                 placeholder="Digite o que deseja cadastrar ou agendar..."
                 aria-label="Mensagem para o assistente IA"
-                className="min-h-[48px] min-w-0 flex-1 rounded-xl border border-border bg-surface-card px-3.5 py-2.5 text-[16px] sm:text-sm text-ink-primary placeholder:text-ink-disabled focus:border-brand-accent focus:outline-none focus:ring-2 focus:ring-brand-accent/20 disabled:opacity-60"
+                className="min-h-[48px] min-w-0 flex-1 rounded-xl border border-border bg-surface-card px-3.5 py-2.5 text-[16px] sm:text-sm text-ink-primary dark:[color-scheme:dark] placeholder:text-ink-disabled focus:border-brand-accent focus:outline-none focus:ring-2 focus:ring-brand-accent/20 disabled:opacity-60"
               />
 
               <button

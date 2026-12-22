@@ -20,27 +20,27 @@ export const QUOTE_STATUS_DEFINITIONS: Record<
 > = {
   DRAFT: {
     label: 'Rascunho',
-    badgeClass: 'border-slate-300 bg-slate-100 text-slate-800',
+    badgeClass: 'border-border-strong bg-surface-muted text-ink-secondary',
     icon: '',
   },
   OPEN: {
     label: 'Aberto',
-    badgeClass: 'border-amber-400 bg-amber-50 text-amber-900 font-bold',
+    badgeClass: 'border-amber-400 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/15 text-amber-900 dark:text-amber-200 font-bold',
     icon: '●',
   },
   APPROVED: {
     label: 'Aprovado',
-    badgeClass: 'border-blue-400 bg-blue-50 text-blue-900 font-bold',
+    badgeClass: 'border-blue-400 dark:border-blue-500/40 bg-blue-50 dark:bg-blue-500/15 text-blue-900 dark:text-blue-200 font-bold',
     icon: '●',
   },
   REJECTED: {
     label: 'Recusado',
-    badgeClass: 'border-rose-400 bg-rose-50 text-rose-900 font-bold',
+    badgeClass: 'border-rose-400 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-500/15 text-rose-900 dark:text-rose-200 font-bold',
     icon: '×',
   },
   CONVERTED: {
     label: 'Convertido em OS',
-    badgeClass: 'border-emerald-400 bg-emerald-50 text-emerald-900 font-bold',
+    badgeClass: 'border-emerald-400 dark:border-emerald-500/40 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-900 dark:text-emerald-200 font-bold',
     icon: '',
   },
 };
@@ -111,7 +111,7 @@ export const QuotesListPage: React.FC = () => {
             onClick={() => setActiveFilter('ALL')}
             className={`min-h-[44px] rounded-xl border px-3 py-2 text-xs-safe font-semibold transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               activeFilter === 'ALL'
-                ? 'border-brand-primary bg-brand-primary text-white shadow-xs'
+                ? 'border-brand-primary dark:border-brand-accent bg-brand-primary dark:bg-brand-accent text-white shadow-xs'
                 : 'border-border-strong bg-surface-card text-ink-primary hover:bg-surface-muted/60'
             }`}
           >
@@ -224,7 +224,7 @@ export const QuotesListPage: React.FC = () => {
               {quotes.map((q) => {
                 const statusDef = QUOTE_STATUS_DEFINITIONS[q.status] || {
                   label: q.status,
-                  badgeClass: 'border-slate-300 bg-slate-100 text-slate-800',
+                  badgeClass: 'border-border-strong bg-surface-muted text-ink-secondary',
                   icon: '●',
                 };
                 const formattedNumber = `ORC-${String(q.number).padStart(4, '0')}`;
@@ -233,7 +233,7 @@ export const QuotesListPage: React.FC = () => {
                   <Card
                     key={q.id}
                     data-testid={`quote-card-${q.id}`}
-                    className="p-4 space-y-3 transition-colors active:border-brand-primary"
+                    className="p-4 space-y-3 transition-tactile active:border-brand-primary"
                   >
                     <div
                       role="button"
@@ -253,7 +253,7 @@ export const QuotesListPage: React.FC = () => {
                             <span className="text-xl font-bold text-ink-primary">
                               {formattedNumber}
                             </span>
-                            <span className="rounded-md border border-border-strong bg-slate-100 px-2 py-0.5 text-xs-safe font-bold uppercase text-ink-primary">
+                            <span className="rounded-md border border-border-strong bg-surface-muted px-2 py-0.5 text-xs-safe font-bold uppercase text-ink-primary">
                               {q.vehicle_plate}
                             </span>
                           </div>
@@ -280,7 +280,7 @@ export const QuotesListPage: React.FC = () => {
                           {q.items?.length || 0} item(ns)
                         </span>
 
-                        <span className="text-xl font-bold text-brand-primary">
+                        <span className="text-xl font-bold text-brand-primary dark:text-blue-300 tabular-nums">
                           {formatCurrencyBRL(q.total_amount)}
                         </span>
                       </div>

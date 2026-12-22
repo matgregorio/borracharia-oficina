@@ -54,7 +54,7 @@ export const AlertBanner: React.FC<AlertBannerProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Fechar aviso"
-          className="min-h-[36px] min-w-[36px] -m-1.5 flex items-center justify-center rounded-md transition-tactile active:scale-[0.94] touch-manipulation hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+          className="min-h-[36px] min-w-[36px] -m-1.5 flex items-center justify-center rounded-md transition-tactile active:scale-[0.94] touch-manipulation hover:bg-black/5 dark:hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
         >
           <SystemIcon name="close" className="h-4 w-4" />
         </button>
@@ -159,12 +159,12 @@ export const Toast: React.FC<ToastProps> = ({ message, onDismiss }) => {
       role="status"
       aria-live="polite"
       data-testid="toast-notification"
-      className="fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] sm:bottom-6 sm:inset-x-auto sm:right-6 z-50 pointer-events-none px-4"
+      className="fixed inset-x-0 bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-6 sm:inset-x-auto sm:right-6 z-50 pointer-events-none px-4"
     >
       <div className="mx-auto sm:mx-0 max-w-md sm:min-w-[300px] pointer-events-auto animate-toast-up">
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800/90 bg-surface-dark/95 backdrop-blur-md px-4 py-3 text-sm font-medium text-white shadow-[0_10px_28px_rgba(9,9,11,0.22),0_0_0_1px_rgba(255,255,255,0.06)]">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800/90 dark:border-zinc-700/80 bg-zinc-950/95 dark:bg-zinc-900/95 backdrop-blur-md px-4 py-3 text-sm font-medium text-white shadow-[0_10px_28px_rgba(9,9,11,0.22),0_0_0_1px_rgba(255,255,255,0.06)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.08)]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
               <SystemIcon name="check-circle" className="h-3.5 w-3.5" />
             </span>
             <span className="leading-snug">{message}</span>

@@ -15,6 +15,7 @@ import {
   Button,
   Card,
   SearchInput,
+  Skeleton,
   SkeletonCard,
   Surface3DCard,
   SystemIcon,
@@ -293,22 +294,32 @@ export const HomePage: React.FC = () => {
                   glowTone="emerald"
                   data-testid="home-kpi-net-profit"
                   onClick={() => navigate('/relatorios')}
-                  className="border-l-2 border-l-emerald-600 p-3 sm:p-3.5"
+                  style={{ animationDelay: '0ms' }}
+                  className="border-l-2 border-l-emerald-600 dark:border-l-emerald-400 p-3 sm:p-3.5 animate-page-enter"
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs font-medium text-ink-secondary">
                       <span>Lucro Líquido</span>
-                      <SystemIcon name="trending-up" className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                      <SystemIcon name="trending-up" className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                     </div>
-                    <div className="font-mono text-lg sm:text-xl font-bold tracking-tight text-ink-primary tabular-nums">
-                      {formatCurrencyBRL(dre?.net_profit)}
-                    </div>
-                    <div className="flex flex-wrap items-baseline gap-x-1 text-[11px] sm:text-xs text-ink-secondary">
-                      <span>Margem líquida:</span>
-                      <span className="font-mono font-semibold text-emerald-700 tabular-nums whitespace-nowrap">
-                        {Number(dre?.net_margin_percent || 0).toFixed(1)}%
-                      </span>
-                    </div>
+                    {isLoadingDashboard && !dre ? (
+                      <div className="space-y-1.5 py-0.5" aria-busy="true">
+                        <Skeleton height="h-6" width="w-24" rounded="rounded-md" />
+                        <Skeleton height="h-3.5" width="w-28" rounded="rounded" />
+                      </div>
+                    ) : (
+                      <>
+                        <div className="font-mono text-lg sm:text-xl font-bold tracking-tight text-ink-primary tabular-nums">
+                          {formatCurrencyBRL(dre?.net_profit)}
+                        </div>
+                        <div className="flex flex-wrap items-baseline gap-x-1 text-[11px] sm:text-xs text-ink-secondary">
+                          <span>Margem líquida:</span>
+                          <span className="font-mono font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums whitespace-nowrap">
+                            {Number(dre?.net_margin_percent || 0).toFixed(1)}%
+                          </span>
+                        </div>
+                      </>
+                    )}
                   </div>
                 </Surface3DCard>
 
@@ -318,22 +329,32 @@ export const HomePage: React.FC = () => {
                   glowTone="neutral"
                   data-testid="home-kpi-gross-revenue"
                   onClick={() => navigate('/relatorios')}
-                  className="border-l-2 border-l-zinc-900 p-3 sm:p-3.5"
+                  style={{ animationDelay: '40ms' }}
+                  className="border-l-2 border-l-zinc-900 dark:border-l-zinc-300 p-3 sm:p-3.5 animate-page-enter"
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs font-medium text-ink-secondary">
                       <span>Receita Bruta</span>
                       <SystemIcon name="dollar" className="h-3.5 w-3.5 text-ink-secondary shrink-0" />
                     </div>
-                    <div className="font-mono text-lg sm:text-xl font-bold tracking-tight text-ink-primary tabular-nums">
-                      {formatCurrencyBRL(dre?.gross_revenue)}
-                    </div>
-                    <div className="flex flex-wrap items-baseline gap-x-1 text-[11px] sm:text-xs text-ink-secondary">
-                      <span>Custo peças:</span>
-                      <span className="font-mono font-medium text-ink-primary tabular-nums whitespace-nowrap">
-                        {formatCurrencyBRL(dre?.parts_cost)}
-                      </span>
-                    </div>
+                    {isLoadingDashboard && !dre ? (
+                      <div className="space-y-1.5 py-0.5" aria-busy="true">
+                        <Skeleton height="h-6" width="w-24" rounded="rounded-md" />
+                        <Skeleton height="h-3.5" width="w-28" rounded="rounded" />
+                      </div>
+                    ) : (
+                      <>
+                        <div className="font-mono text-lg sm:text-xl font-bold tracking-tight text-ink-primary tabular-nums">
+                          {formatCurrencyBRL(dre?.gross_revenue)}
+                        </div>
+                        <div className="flex flex-wrap items-baseline gap-x-1 text-[11px] sm:text-xs text-ink-secondary">
+                          <span>Custo peças:</span>
+                          <span className="font-mono font-medium text-ink-primary tabular-nums whitespace-nowrap">
+                            {formatCurrencyBRL(dre?.parts_cost)}
+                          </span>
+                        </div>
+                      </>
+                    )}
                   </div>
                 </Surface3DCard>
 
@@ -345,10 +366,11 @@ export const HomePage: React.FC = () => {
                   onClick={() =>
                     navigate(cashRegister?.status === 'OPEN' ? '/caixa' : '/caixa/abrir')
                   }
-                  className={`border-l-2 p-3 sm:p-3.5 ${
+                  style={{ animationDelay: '80ms' }}
+                  className={`border-l-2 p-3 sm:p-3.5 animate-page-enter ${
                     cashRegister?.status === 'OPEN'
-                      ? 'border-l-blue-600'
-                      : 'border-l-zinc-400'
+                      ? 'border-l-blue-600 dark:border-l-blue-400'
+                      : 'border-l-zinc-400 dark:border-l-zinc-500'
                   }`}
                 >
                   <div className="space-y-1.5">
@@ -357,21 +379,32 @@ export const HomePage: React.FC = () => {
                       <span
                         aria-hidden="true"
                         className={`h-2 w-2 rounded-full shrink-0 ${
-                          cashRegister?.status === 'OPEN' ? 'bg-emerald-500' : 'bg-zinc-400'
+                          cashRegister?.status === 'OPEN'
+                            ? 'bg-emerald-500 dark:bg-emerald-400'
+                            : 'bg-zinc-400 dark:bg-zinc-500'
                         }`}
                       />
                     </div>
-                    <div className="font-mono text-lg sm:text-xl font-bold tracking-tight text-ink-primary tabular-nums">
-                      {cashRegister?.status === 'OPEN'
-                        ? formatCurrencyBRL(cashRegister.current_balance)
-                        : 'Fechado'}
-                    </div>
-                    <div className="text-[11px] sm:text-xs font-medium text-brand-accent flex items-center gap-0.5">
-                      <span>
-                        {cashRegister?.status === 'OPEN' ? 'Ver lançamentos' : 'Abrir turno'}
-                      </span>
-                      <SystemIcon name="chevron-right" className="h-3 w-3 shrink-0" />
-                    </div>
+                    {isLoadingDashboard && !cashRegister ? (
+                      <div className="space-y-1.5 py-0.5" aria-busy="true">
+                        <Skeleton height="h-6" width="w-24" rounded="rounded-md" />
+                        <Skeleton height="h-3.5" width="w-20" rounded="rounded" />
+                      </div>
+                    ) : (
+                      <>
+                        <div className="font-mono text-lg sm:text-xl font-bold tracking-tight text-ink-primary tabular-nums">
+                          {cashRegister?.status === 'OPEN'
+                            ? formatCurrencyBRL(cashRegister.current_balance)
+                            : 'Fechado'}
+                        </div>
+                        <div className="text-[11px] sm:text-xs font-medium text-brand-accent flex items-center gap-0.5">
+                          <span>
+                            {cashRegister?.status === 'OPEN' ? 'Ver lançamentos' : 'Abrir turno'}
+                          </span>
+                          <SystemIcon name="chevron-right" className="h-3 w-3 shrink-0" />
+                        </div>
+                      </>
+                    )}
                   </div>
                 </Surface3DCard>
 
@@ -381,22 +414,32 @@ export const HomePage: React.FC = () => {
                   glowTone="amber"
                   data-testid="home-kpi-receivables"
                   onClick={() => navigate('/fiado')}
-                  className="border-l-2 border-l-amber-600 p-3 sm:p-3.5"
+                  style={{ animationDelay: '120ms' }}
+                  className="border-l-2 border-l-amber-600 dark:border-l-amber-400 p-3 sm:p-3.5 animate-page-enter"
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs font-medium text-ink-secondary">
                       <span>Contas a Receber</span>
-                      <SystemIcon name="ledger" className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                      <SystemIcon name="ledger" className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
                     </div>
-                    <div className="font-mono text-lg sm:text-xl font-bold tracking-tight text-ink-primary tabular-nums">
-                      {formatCurrencyBRL(receivablesReport?.total_receivable)}
-                    </div>
-                    <div className="text-[11px] sm:text-xs font-medium text-status-danger-text flex items-center gap-1">
-                      <span className="font-mono font-semibold tabular-nums">
-                        {receivablesReport?.overdue_count || 0}
-                      </span>
-                      <span>em atraso</span>
-                    </div>
+                    {isLoadingDashboard && !receivablesReport ? (
+                      <div className="space-y-1.5 py-0.5" aria-busy="true">
+                        <Skeleton height="h-6" width="w-24" rounded="rounded-md" />
+                        <Skeleton height="h-3.5" width="w-20" rounded="rounded" />
+                      </div>
+                    ) : (
+                      <>
+                        <div className="font-mono text-lg sm:text-xl font-bold tracking-tight text-ink-primary tabular-nums">
+                          {formatCurrencyBRL(receivablesReport?.total_receivable)}
+                        </div>
+                        <div className="text-[11px] sm:text-xs font-medium text-status-danger-text flex items-center gap-1">
+                          <span className="font-mono font-semibold tabular-nums">
+                            {receivablesReport?.overdue_count || 0}
+                          </span>
+                          <span>em atraso</span>
+                        </div>
+                      </>
+                    )}
                   </div>
                 </Surface3DCard>
               </div>
@@ -454,7 +497,7 @@ export const HomePage: React.FC = () => {
                 onClick={() => handleSelectOpTab('patio')}
                 className={`flex min-h-[44px] items-center justify-between rounded-lg border px-3 py-2 text-left transition-tactile active:scale-[0.97] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                   activeOpTab === 'patio'
-                    ? 'border-brand-primary bg-brand-primary text-white shadow-xs'
+                    ? 'border-brand-primary bg-brand-primary text-white dark:border-blue-500/80 dark:bg-blue-600 dark:text-white shadow-xs'
                     : 'border-border bg-surface-card text-ink-primary hover:bg-surface-muted/60'
                 }`}
               >
@@ -465,7 +508,7 @@ export const HomePage: React.FC = () => {
                 <span
                   className={`rounded px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums ${
                     activeOpTab === 'patio'
-                      ? 'bg-white/15 text-white'
+                      ? 'bg-white/15 dark:bg-white/20 text-white'
                       : 'bg-surface-muted text-ink-secondary'
                   }`}
                 >
@@ -481,7 +524,7 @@ export const HomePage: React.FC = () => {
                 onClick={() => handleSelectOpTab('completed')}
                 className={`flex min-h-[44px] items-center justify-between rounded-lg border px-3 py-2 text-left transition-tactile active:scale-[0.97] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                   activeOpTab === 'completed'
-                    ? 'border-brand-primary bg-brand-primary text-white shadow-xs'
+                    ? 'border-brand-primary bg-brand-primary text-white dark:border-blue-500/80 dark:bg-blue-600 dark:text-white shadow-xs'
                     : 'border-border bg-surface-card text-ink-primary hover:bg-surface-muted/60'
                 }`}
               >
@@ -492,7 +535,7 @@ export const HomePage: React.FC = () => {
                 <span
                   className={`rounded px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums ${
                     activeOpTab === 'completed'
-                      ? 'bg-white/15 text-white'
+                      ? 'bg-white/15 dark:bg-white/20 text-white'
                       : 'bg-surface-muted text-ink-secondary'
                   }`}
                 >
@@ -508,7 +551,7 @@ export const HomePage: React.FC = () => {
                 onClick={() => handleSelectOpTab('schedules')}
                 className={`flex min-h-[44px] items-center justify-between rounded-lg border px-3 py-2 text-left transition-tactile active:scale-[0.97] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                   activeOpTab === 'schedules'
-                    ? 'border-brand-primary bg-brand-primary text-white shadow-xs'
+                    ? 'border-brand-primary bg-brand-primary text-white dark:border-blue-500/80 dark:bg-blue-600 dark:text-white shadow-xs'
                     : 'border-border bg-surface-card text-ink-primary hover:bg-surface-muted/60'
                 }`}
               >
@@ -519,7 +562,7 @@ export const HomePage: React.FC = () => {
                 <span
                   className={`rounded px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums ${
                     activeOpTab === 'schedules'
-                      ? 'bg-white/15 text-white'
+                      ? 'bg-white/15 dark:bg-white/20 text-white'
                       : 'bg-surface-muted text-ink-secondary'
                   }`}
                 >
@@ -535,7 +578,7 @@ export const HomePage: React.FC = () => {
                 onClick={() => handleSelectOpTab('low_stock')}
                 className={`flex min-h-[44px] items-center justify-between rounded-lg border px-3 py-2 text-left transition-tactile active:scale-[0.97] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                   activeOpTab === 'low_stock'
-                    ? 'border-brand-primary bg-brand-primary text-white shadow-xs'
+                    ? 'border-brand-primary bg-brand-primary text-white dark:border-blue-500/80 dark:bg-blue-600 dark:text-white shadow-xs'
                     : 'border-border bg-surface-card text-ink-primary hover:bg-surface-muted/60'
                 }`}
               >
@@ -546,7 +589,7 @@ export const HomePage: React.FC = () => {
                 <span
                   className={`rounded px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums ${
                     activeOpTab === 'low_stock'
-                      ? 'bg-white/15 text-white'
+                      ? 'bg-white/15 dark:bg-white/20 text-white'
                       : lowStockCount > 0
                       ? 'bg-status-danger-bg text-status-danger-text border border-status-danger-border'
                       : 'bg-surface-muted text-ink-secondary'
@@ -562,10 +605,11 @@ export const HomePage: React.FC = () => {
               key={activeOpTab}
               role="tabpanel"
               data-testid="home-dashboard-live-list"
-              className="rounded-lg border border-border bg-surface-card p-4 space-y-3 shadow-[0_1px_2px_rgba(9,9,11,0.04)] animate-page-enter"
+              className="rounded-lg border border-border bg-surface-card p-4 space-y-3 shadow-[0_1px_2px_rgba(9,9,11,0.04)] dark:shadow-[0_2px_10px_rgba(0,0,0,0.35)] animate-page-enter"
             >
               {isLoadingDashboard ? (
-                <div className="space-y-3" aria-busy="true">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5" aria-busy="true">
+                  <SkeletonCard />
                   <SkeletonCard />
                 </div>
               ) : activeOpTab === 'patio' || activeOpTab === 'completed' ? (
@@ -613,7 +657,8 @@ export const HomePage: React.FC = () => {
                           {targetOrders.slice(0, 4).map((wo) => {
                             const statusDef = WORK_ORDER_STATUS_DEFINITIONS[wo.status] || {
                               label: wo.status,
-                              badgeClass: 'border-zinc-200 bg-zinc-100 text-zinc-700',
+                              badgeClass:
+                                'border-zinc-200 bg-zinc-100 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200',
                               icon: '●',
                             };
                             const ownerWo = isOwner ? (wo as WorkOrderOwnerResponse) : null;
@@ -723,7 +768,7 @@ export const HomePage: React.FC = () => {
                           className="p-3.5 space-y-1.5"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 rounded bg-brand-primary px-2 py-0.5 font-mono text-xs font-semibold text-white tabular-nums">
+                            <span className="inline-flex items-center gap-1.5 rounded bg-brand-primary dark:bg-blue-600 px-2 py-0.5 font-mono text-xs font-semibold text-white tabular-nums">
                               <SystemIcon name="calendar" className="h-3 w-3" />
                               <span>{sch.scheduled_time}</span>
                             </span>
@@ -837,7 +882,8 @@ export const HomePage: React.FC = () => {
                 type="button"
                 data-testid="home-shortcut-clients"
                 onClick={() => navigate('/clientes')}
-                className="group flex min-h-[76px] flex-col items-start justify-between rounded-lg border border-border bg-surface-card p-3.5 text-left shadow-[0_1px_2px_rgba(9,9,11,0.03)] hover:border-border-strong hover:bg-surface-muted/40 transition-tactile active:scale-[0.98] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+                style={{ animationDelay: '0ms' }}
+                className="group flex min-h-[76px] flex-col items-start justify-between rounded-lg border border-border bg-surface-card p-3.5 text-left shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)] hover:border-border-strong hover:bg-surface-muted/40 transition-tactile active:scale-[0.98] touch-manipulation animate-page-enter focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
               >
                 <span
                   aria-hidden="true"
@@ -853,7 +899,8 @@ export const HomePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/clientes/novo')}
-                className="group flex min-h-[76px] flex-col items-start justify-between rounded-lg border border-border bg-surface-card p-3.5 text-left shadow-[0_1px_2px_rgba(9,9,11,0.03)] hover:border-border-strong hover:bg-surface-muted/40 transition-tactile active:scale-[0.98] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+                style={{ animationDelay: '30ms' }}
+                className="group flex min-h-[76px] flex-col items-start justify-between rounded-lg border border-border bg-surface-card p-3.5 text-left shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)] hover:border-border-strong hover:bg-surface-muted/40 transition-tactile active:scale-[0.98] touch-manipulation animate-page-enter focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
               >
                 <span
                   aria-hidden="true"
@@ -866,13 +913,14 @@ export const HomePage: React.FC = () => {
                 </span>
               </button>
 
-              {visibleModules.map((mod) => (
+              {visibleModules.map((mod, idx) => (
                 <button
                   key={mod.code}
                   type="button"
                   data-testid={`home-shortcut-${mod.code}`}
                   onClick={() => navigate(mod.route)}
-                  className="group flex min-h-[76px] flex-col items-start justify-between rounded-lg border border-border bg-surface-card p-3.5 text-left shadow-[0_1px_2px_rgba(9,9,11,0.03)] hover:border-border-strong hover:bg-surface-muted/40 transition-tactile active:scale-[0.98] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+                  style={{ animationDelay: `${Math.min((idx + 2) * 25, 120)}ms` }}
+                  className="group flex min-h-[76px] flex-col items-start justify-between rounded-lg border border-border bg-surface-card p-3.5 text-left shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)] hover:border-border-strong hover:bg-surface-muted/40 transition-tactile active:scale-[0.98] touch-manipulation animate-page-enter focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
                 >
                   <span
                     aria-hidden="true"
@@ -890,7 +938,8 @@ export const HomePage: React.FC = () => {
                 type="button"
                 data-testid="home-shortcut-settings"
                 onClick={() => navigate('/configuracoes')}
-                className="group flex min-h-[76px] flex-col items-start justify-between rounded-lg border border-border bg-surface-card p-3.5 text-left shadow-[0_1px_2px_rgba(9,9,11,0.03)] hover:border-border-strong hover:bg-surface-muted/40 transition-tactile active:scale-[0.98] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+                style={{ animationDelay: '120ms' }}
+                className="group flex min-h-[76px] flex-col items-start justify-between rounded-lg border border-border bg-surface-card p-3.5 text-left shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)] hover:border-border-strong hover:bg-surface-muted/40 transition-tactile active:scale-[0.98] touch-manipulation animate-page-enter focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
               >
                 <span
                   aria-hidden="true"
@@ -912,7 +961,8 @@ export const HomePage: React.FC = () => {
                 type="button"
                 data-testid="home-shortcut-clients"
                 onClick={() => navigate('/clientes')}
-                className="flex min-h-[60px] w-full items-center justify-between rounded-lg border border-border bg-surface-card p-3.5 text-left shadow-[0_1px_2px_rgba(9,9,11,0.03)] hover:border-border-strong hover:bg-surface-muted/40 transition-tactile active:scale-[0.98] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+                style={{ animationDelay: '0ms' }}
+                className="flex min-h-[60px] w-full items-center justify-between rounded-lg border border-border bg-surface-card p-3.5 text-left shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)] hover:border-border-strong hover:bg-surface-muted/40 transition-tactile active:scale-[0.98] touch-manipulation animate-page-enter focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
               >
                 <div className="flex items-center gap-3">
                   <span
@@ -933,13 +983,14 @@ export const HomePage: React.FC = () => {
                 <SystemIcon name="chevron-right" className="h-4 w-4 text-ink-secondary" />
               </button>
 
-              {visibleModules.map((mod) => (
+              {visibleModules.map((mod, idx) => (
                 <button
                   key={mod.code}
                   type="button"
                   data-testid={`home-shortcut-${mod.code}`}
                   onClick={() => navigate(mod.route)}
-                  className="flex min-h-[60px] w-full items-center justify-between rounded-lg border border-border bg-surface-card p-3.5 text-left shadow-[0_1px_2px_rgba(9,9,11,0.03)] hover:border-border-strong hover:bg-surface-muted/40 transition-tactile active:scale-[0.98] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+                  style={{ animationDelay: `${Math.min((idx + 1) * 30, 120)}ms` }}
+                  className="flex min-h-[60px] w-full items-center justify-between rounded-lg border border-border bg-surface-card p-3.5 text-left shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.3)] hover:border-border-strong hover:bg-surface-muted/40 transition-tactile active:scale-[0.98] touch-manipulation animate-page-enter focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
                 >
                   <div className="flex items-center gap-3">
                     <span

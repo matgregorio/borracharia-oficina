@@ -16,27 +16,27 @@ const STATUS_CONFIG: Record<
 > = {
   SCHEDULED: {
     label: 'Marcado',
-    badgeClass: 'bg-blue-50 text-blue-700 border-blue-200/90',
+    badgeClass: 'bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-200 border-blue-200/90 dark:border-blue-500/35',
   },
   CONFIRMED: {
     label: 'Confirmado',
-    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200/90',
+    badgeClass: 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-200 border-emerald-200/90 dark:border-emerald-500/35',
   },
   IN_ATTENDANCE: {
     label: 'No Pátio / Em Atendimento',
-    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200/90',
+    badgeClass: 'bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-200 border-amber-200/90 dark:border-amber-500/35',
   },
   COMPLETED: {
     label: 'Finalizado',
-    badgeClass: 'bg-teal-50 text-teal-800 border-teal-200/90',
+    badgeClass: 'bg-teal-50 dark:bg-teal-500/15 text-teal-800 dark:text-teal-200 border-teal-200/90 dark:border-teal-500/35',
   },
   CANCELED: {
     label: 'Cancelado',
-    badgeClass: 'bg-zinc-100 text-zinc-700 border-zinc-200/90',
+    badgeClass: 'bg-surface-muted text-ink-secondary border-border',
   },
   NO_SHOW: {
     label: 'Não Compareceu',
-    badgeClass: 'bg-rose-50 text-rose-700 border-rose-200/90',
+    badgeClass: 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-200 border-rose-200/90 dark:border-rose-500/35',
   },
 };
 
@@ -63,7 +63,7 @@ export const ScheduleCard: React.FC<ScheduleCardProps> = ({
 }) => {
   const statusInfo = STATUS_CONFIG[schedule.status] || {
     label: schedule.status,
-    badgeClass: 'bg-zinc-100 text-zinc-700 border-zinc-200/90',
+    badgeClass: 'bg-surface-muted text-ink-secondary border-border',
   };
 
   const formattedShortDate = showDate ? formatShortDateDDMM(schedule.scheduled_date) : '';

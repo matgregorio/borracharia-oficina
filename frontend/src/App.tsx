@@ -1,11 +1,12 @@
 import React from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { Button, Card, SkeletonCard, SystemIcon } from './design-system';
+import { Button, Card, RouteLoadingFallback, SkeletonCard, SystemIcon } from './design-system';
 import { AuthProvider, useAuth } from './core/auth/AuthContext';
 import { LoginPage } from './core/auth/LoginPage';
 import { AppShell, ForbiddenScreen } from './core/layout/AppShell';
 import { HomePage } from './core/layout/HomePage';
 import { NotFoundPage } from './core/layout/NotFoundPage';
+import { ThemeProvider } from './core/theme/ThemeContext';
 import {
   CanonicalModuleCode,
   findModuleByRoute,
@@ -204,10 +205,7 @@ registerWorkOrderFiscalSection(SuspendedWorkOrderFiscalSection);
 
 const RouteSuspenseFallback: React.FC<{ showBottomNav: boolean }> = ({ showBottomNav }) => (
   <AppShell showBottomNav={showBottomNav}>
-    <div className="space-y-4" aria-busy="true">
-      <SkeletonCard />
-      <SkeletonCard />
-    </div>
+    <RouteLoadingFallback />
   </AppShell>
 );
 
@@ -218,12 +216,11 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
     return (
       <div className="min-h-screen min-h-[100dvh] bg-surface-bg px-4 py-6">
         <div
-          className="mx-auto w-full max-w-xl md:max-w-3xl lg:max-w-5xl space-y-4"
+          className="mx-auto w-full max-w-xl md:max-w-3xl lg:max-w-5xl"
           aria-busy="true"
           aria-label="Carregando sistema"
         >
-          <SkeletonCard />
-          <SkeletonCard />
+          <RouteLoadingFallback />
         </div>
       </div>
     );
@@ -743,11 +740,13 @@ export const AppRoutes: React.FC = () => {
 
 export const App: React.FC = () => {
   return (
-    <AuthProvider>
-      <UnitProvider>
-        <AppRoutes />
-      </UnitProvider>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <UnitProvider>
+          <AppRoutes />
+        </UnitProvider>
+      </AuthProvider>
+    </ThemeProvider>
   );
 };
 

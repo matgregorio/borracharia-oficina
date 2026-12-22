@@ -287,22 +287,22 @@ export const SchedulesPage: React.FC = () => {
         {isMotoUnit && (
           <div
             data-testid="schedule-unit-moto-badge"
-            className="flex items-center justify-between gap-3 rounded-xl border border-amber-300/80 bg-unit-mecanica-light px-3.5 py-2.5 text-unit-mecanica-dark shadow-xs"
+            className="flex items-center justify-between gap-3 rounded-xl border border-amber-300/80 dark:border-amber-500/35 bg-unit-mecanica-light dark:bg-amber-500/15 px-3.5 py-2.5 text-unit-mecanica-dark dark:text-amber-200 shadow-xs"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-700">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300">
                 <SystemIcon name="motorcycle" className="h-4 w-4" />
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-bold tracking-tight text-amber-950 truncate">
+                <p className="text-xs font-bold tracking-tight text-amber-950 dark:text-amber-100 truncate">
                   Agenda de Serviços de Moto
                 </p>
-                <p className="text-[11px] text-amber-900/80 truncate">
+                <p className="text-[11px] text-amber-900/80 dark:text-amber-200/80 truncate">
                   Revisões, trocas de óleo, kit relação e manutenções futuras
                 </p>
               </div>
             </div>
-            <span className="hidden sm:inline-flex shrink-0 items-center rounded-md border border-amber-300/90 bg-white/80 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+            <span className="hidden sm:inline-flex shrink-0 items-center rounded-md border border-amber-300/90 dark:border-amber-500/40 bg-surface-card/80 dark:bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-200">
               Mecânica de Motos
             </span>
           </div>
@@ -338,10 +338,10 @@ export const SchedulesPage: React.FC = () => {
             aria-pressed={viewMode === 'DAY'}
             data-testid="schedule-view-day"
             onClick={() => setViewMode('DAY')}
-            className={`min-h-[44px] touch-manipulation rounded-lg px-2 py-1.5 text-xs font-bold transition-tactile active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
+            className={`min-h-[44px] touch-manipulation rounded-lg px-2 py-1.5 text-xs font-bold transition-tactile active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               viewMode === 'DAY'
                 ? isMotoUnit
-                  ? 'bg-surface-card text-amber-900 shadow-xs border border-amber-300/80'
+                  ? 'bg-surface-card text-amber-900 dark:text-amber-300 shadow-xs border border-amber-300/80 dark:border-amber-500/40'
                   : 'bg-surface-card text-ink-primary shadow-xs border border-border'
                 : 'border border-transparent text-ink-secondary hover:text-ink-primary'
             }`}
@@ -354,10 +354,10 @@ export const SchedulesPage: React.FC = () => {
             aria-pressed={viewMode === 'UPCOMING'}
             data-testid="schedule-view-upcoming"
             onClick={() => setViewMode('UPCOMING')}
-            className={`min-h-[44px] touch-manipulation rounded-lg px-1.5 py-1.5 text-xs font-bold tabular-nums transition-tactile active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
+            className={`min-h-[44px] touch-manipulation rounded-lg px-1.5 py-1.5 text-xs font-bold tabular-nums transition-tactile active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               viewMode === 'UPCOMING'
                 ? isMotoUnit
-                  ? 'bg-surface-card text-amber-900 shadow-xs border border-amber-300/80'
+                  ? 'bg-surface-card text-amber-900 dark:text-amber-300 shadow-xs border border-amber-300/80 dark:border-amber-500/40'
                   : 'bg-surface-card text-ink-primary shadow-xs border border-border'
                 : 'border border-transparent text-ink-secondary hover:text-ink-primary'
             }`}
@@ -370,10 +370,10 @@ export const SchedulesPage: React.FC = () => {
             aria-pressed={viewMode === 'CALENDAR'}
             data-testid="schedule-view-calendar"
             onClick={() => setViewMode('CALENDAR')}
-            className={`min-h-[44px] touch-manipulation rounded-lg px-2 py-1.5 text-xs font-bold transition-tactile active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
+            className={`min-h-[44px] touch-manipulation rounded-lg px-2 py-1.5 text-xs font-bold transition-tactile active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               viewMode === 'CALENDAR'
                 ? isMotoUnit
-                  ? 'bg-surface-card text-amber-900 shadow-xs border border-amber-300/80'
+                  ? 'bg-surface-card text-amber-900 dark:text-amber-300 shadow-xs border border-amber-300/80 dark:border-amber-500/40'
                   : 'bg-surface-card text-ink-primary shadow-xs border border-border'
                 : 'border border-transparent text-ink-secondary hover:text-ink-primary'
             }`}
@@ -403,8 +403,8 @@ export const SchedulesPage: React.FC = () => {
                 className={`min-h-[48px] touch-manipulation rounded-xl border px-2 py-1 text-xs font-bold transition-tactile active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                   isToday
                     ? isMotoUnit
-                      ? 'border-amber-600 bg-amber-50 text-amber-900'
-                      : 'border-brand-primary bg-brand-light text-brand-primary'
+                      ? 'border-amber-600 dark:border-amber-500 bg-amber-50 dark:bg-amber-500/15 text-amber-900 dark:text-amber-200'
+                      : 'border-brand-primary dark:border-brand-accent bg-brand-light dark:bg-brand-accent/15 text-brand-primary dark:text-blue-200'
                     : 'border-border-strong bg-surface-card text-ink-primary'
                 }`}
               >
@@ -428,7 +428,7 @@ export const SchedulesPage: React.FC = () => {
                 data-testid="schedule-date-picker-input"
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
-                className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-2 text-[16px] sm:text-sm text-center font-bold text-ink-primary tabular-nums transition-tactile focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
+                className="w-full min-h-[48px] rounded-xl border border-border-strong bg-surface-card p-2 text-[16px] sm:text-sm text-center font-bold text-ink-primary tabular-nums dark:[color-scheme:dark] transition-tactile focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
               />
             </div>
           </Card>
@@ -441,7 +441,7 @@ export const SchedulesPage: React.FC = () => {
               <span
                 className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
                   isMotoUnit
-                    ? 'border-amber-200 bg-amber-50 text-amber-700'
+                    ? 'border-amber-200 dark:border-amber-500/35 bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300'
                     : 'border-border bg-surface-muted text-ink-primary'
                 }`}
               >
@@ -460,7 +460,7 @@ export const SchedulesPage: React.FC = () => {
               data-testid="schedule-upcoming-total"
               className={`rounded-lg border px-2.5 py-1 text-xs font-bold tabular-nums ${
                 isMotoUnit
-                  ? 'border-amber-200 bg-amber-50 text-amber-900'
+                  ? 'border-amber-200 dark:border-amber-500/35 bg-amber-50 dark:bg-amber-500/15 text-amber-900 dark:text-amber-200'
                   : 'border-border bg-surface-muted text-ink-primary'
               }`}
             >
@@ -500,7 +500,7 @@ export const SchedulesPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleJumpCalendarToToday}
-                      className="font-semibold text-brand-accent underline underline-offset-2 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent rounded"
+                      className="font-semibold text-brand-accent dark:text-blue-400 underline underline-offset-2 transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent rounded"
                     >
                       Ir para hoje
                     </button>
@@ -557,18 +557,18 @@ export const SchedulesPage: React.FC = () => {
                       activeCount === 1 ? 'serviço agendado' : 'serviços agendados'
                     }`}
                     onClick={() => setCalendarSelectedDate(cell.isoDate)}
-                    className={`relative flex min-h-[46px] flex-col items-center justify-center rounded-xl border px-0.5 py-1 text-xs font-semibold tabular-nums touch-manipulation transition-tactile active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
+                    className={`relative flex min-h-[46px] flex-col items-center justify-center rounded-xl border px-0.5 py-1 text-xs font-semibold tabular-nums touch-manipulation transition-tactile active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                       isSelectedDay
                         ? isMotoUnit
-                          ? 'border-amber-600 bg-amber-600 text-white shadow-xs'
-                          : 'border-brand-primary bg-brand-primary text-white shadow-xs'
+                          ? 'border-amber-600 dark:border-amber-500 bg-amber-600 text-white shadow-xs'
+                          : 'border-brand-primary dark:border-brand-accent bg-brand-primary dark:bg-brand-accent text-white shadow-xs'
                         : isTodayCell
                         ? isMotoUnit
-                          ? 'border-amber-400 bg-amber-50 text-amber-950 font-bold'
-                          : 'border-brand-accent bg-unit-borracharia-light text-brand-primary font-bold'
+                          ? 'border-amber-400 dark:border-amber-500/70 bg-amber-50 dark:bg-amber-500/15 text-amber-950 dark:text-amber-200 font-bold'
+                          : 'border-brand-accent bg-unit-borracharia-light dark:bg-blue-500/15 text-brand-primary dark:text-blue-200 font-bold'
                         : activeCount > 0
-                        ? 'border-border-strong bg-surface-card text-ink-primary hover:bg-surface-bg'
-                        : 'border-transparent bg-surface-bg/60 text-ink-secondary hover:bg-surface-muted'
+                        ? 'border-border-strong bg-surface-card text-ink-primary hover:bg-surface-muted'
+                        : 'border-transparent bg-surface-bg/60 dark:bg-surface-muted/40 text-ink-secondary hover:bg-surface-muted'
                     }`}
                   >
                     <span className="leading-none">{cell.dayNumber}</span>
@@ -583,8 +583,8 @@ export const SchedulesPage: React.FC = () => {
                               isSelectedDay
                                 ? 'bg-white'
                                 : isMotoUnit
-                                ? 'bg-amber-600'
-                                : 'bg-brand-accent'
+                                ? 'bg-amber-600 dark:bg-amber-400'
+                                : 'bg-brand-accent dark:bg-blue-400'
                             }`}
                           />
                         ))
@@ -626,7 +626,7 @@ export const SchedulesPage: React.FC = () => {
                 onClick={() => handleOpenNewSchedule(calendarSelectedDate)}
                 className={`min-h-[44px] px-3 text-xs touch-manipulation ${
                   isMotoUnit
-                    ? '!border-amber-300 !bg-amber-50 !text-amber-900 hover:!bg-amber-100'
+                    ? '!border-amber-300 dark:!border-amber-500/40 !bg-amber-50 dark:!bg-amber-500/15 !text-amber-900 dark:!text-amber-200 hover:!bg-amber-100 dark:hover:!bg-amber-500/25'
                     : ''
                 }`}
               >
@@ -646,8 +646,8 @@ export const SchedulesPage: React.FC = () => {
             className={`min-h-[48px] touch-manipulation rounded-xl border px-2 py-1.5 text-xs font-bold tabular-nums transition-tactile active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               activeTab === 'ALL'
                 ? isMotoUnit
-                  ? 'border-amber-600 bg-amber-50 text-amber-900'
-                  : 'border-brand-primary bg-brand-light text-brand-primary'
+                  ? 'border-amber-600 dark:border-amber-500 bg-amber-50 dark:bg-amber-500/15 text-amber-900 dark:text-amber-200'
+                  : 'border-brand-primary dark:border-brand-accent bg-brand-light dark:bg-brand-accent/15 text-brand-primary dark:text-blue-200'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
             }`}
           >
@@ -661,7 +661,7 @@ export const SchedulesPage: React.FC = () => {
             onClick={() => setActiveTab('SCHEDULED')}
             className={`min-h-[48px] touch-manipulation rounded-xl border px-2 py-1.5 text-xs font-bold transition-tactile active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               activeTab === 'SCHEDULED'
-                ? 'border-blue-600 bg-blue-50 text-blue-800'
+                ? 'border-blue-600 dark:border-blue-500 bg-blue-50 dark:bg-blue-500/15 text-blue-800 dark:text-blue-200'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
             }`}
           >
@@ -675,7 +675,7 @@ export const SchedulesPage: React.FC = () => {
             onClick={() => setActiveTab('IN_ATTENDANCE')}
             className={`min-h-[48px] touch-manipulation rounded-xl border px-2 py-1.5 text-xs font-bold transition-tactile active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               activeTab === 'IN_ATTENDANCE'
-                ? 'border-amber-600 bg-amber-50 text-amber-800'
+                ? 'border-amber-600 dark:border-amber-500 bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-200'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
             }`}
           >
@@ -689,7 +689,7 @@ export const SchedulesPage: React.FC = () => {
             onClick={() => setActiveTab('COMPLETED')}
             className={`min-h-[48px] touch-manipulation rounded-xl border px-2 py-1.5 text-xs font-bold transition-tactile active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               activeTab === 'COMPLETED'
-                ? 'border-teal-600 bg-teal-50 text-teal-800'
+                ? 'border-teal-600 dark:border-teal-500 bg-teal-50 dark:bg-teal-500/15 text-teal-800 dark:text-teal-200'
                 : 'border-border-strong bg-surface-card text-ink-secondary'
             }`}
           >
@@ -741,8 +741,8 @@ export const SchedulesPage: React.FC = () => {
                       onClick={() => handleOpenNewSchedule(dateKey)}
                       className={`shrink-0 rounded-lg px-2 py-1 text-xs font-semibold touch-manipulation transition-tactile active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                         isMotoUnit
-                          ? 'text-amber-800 hover:bg-amber-50'
-                          : 'text-brand-accent hover:bg-surface-muted'
+                          ? 'text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-500/15'
+                          : 'text-brand-accent dark:text-blue-400 hover:bg-surface-muted'
                       }`}
                     >
                       + Agendar

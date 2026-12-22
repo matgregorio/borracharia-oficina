@@ -240,7 +240,7 @@ export const PurchaseFormPage: React.FC = () => {
                   type="button"
                   data-testid={`purchase-qty-chip-${q}`}
                   onClick={() => handleQuickQty(q)}
-                  className="min-h-[48px] rounded-xl border border-border-strong bg-surface-card text-base font-bold text-ink-primary transition-tactile active:bg-brand-light active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation"
+                  className="min-h-[48px] rounded-xl border border-border-strong bg-surface-card text-base font-bold text-ink-primary transition-tactile active:bg-surface-muted active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation"
                 >
                   +{q}
                 </button>
@@ -261,13 +261,13 @@ export const PurchaseFormPage: React.FC = () => {
           {/* Resumo do Total da Compra */}
           <div
             data-testid="purchase-form-total-cost-preview"
-            className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 flex items-center justify-between"
+            className="rounded-xl border border-emerald-300 dark:border-emerald-500/35 bg-emerald-50 dark:bg-emerald-500/15 p-3 flex items-center justify-between"
           >
             <div>
-              <span className="block text-xs-safe font-bold text-emerald-800 uppercase">
+              <span className="block text-xs-safe font-bold text-emerald-800 dark:text-emerald-300 uppercase">
                 Total da Compra ({parsedQty} un)
               </span>
-              <span className="text-2xl font-bold text-emerald-900">
+              <span className="text-2xl font-bold text-emerald-900 dark:text-emerald-100 tabular-nums">
                 {formatCurrencyBRL(totalCostNumber)}
               </span>
             </div>

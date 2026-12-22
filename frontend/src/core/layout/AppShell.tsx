@@ -13,6 +13,7 @@ import {
 import { formatUserRole, triggerHapticFeedback } from '../../utils/format';
 import { useAuth } from '../auth/AuthContext';
 import { AiAssistantDrawer } from '../ai/AiAssistantDrawer';
+import { ThemeToggleButton } from '../theme/ThemeToggleButton';
 import {
   isModuleVisibleForUser,
   MODULE_CATALOG,
@@ -587,7 +588,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                     isBorracharia ? 'bg-blue-500' : 'bg-zinc-600'
                   }`}
                 />
-                <SystemIcon name="tire" className="hidden min-[360px]:inline-block h-3.5 w-3.5 shrink-0" />
+                <SystemIcon name="tire" className="hidden sm:inline-block h-3.5 w-3.5 shrink-0" />
                 <span>Borracharia</span>
               </button>
 
@@ -608,14 +609,14 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                     !isBorracharia ? 'bg-amber-500' : 'bg-zinc-600'
                   }`}
                 />
-                <SystemIcon name="motorcycle" className="hidden min-[360px]:inline-block h-3.5 w-3.5 shrink-0" />
+                <SystemIcon name="motorcycle" className="hidden sm:inline-block h-3.5 w-3.5 shrink-0" />
                 <span>Motos</span>
               </button>
             </div>
           ) : (
             <div
               data-testid="unit-active-badge"
-              className={`inline-flex min-h-[36px] max-w-[calc(100%-192px)] sm:max-w-none items-center gap-1.5 sm:gap-2 rounded-md border px-2.5 sm:px-3 py-1 text-xs font-semibold min-w-0 transition-colors ${
+              className={`inline-flex min-h-[36px] max-w-full sm:max-w-none items-center gap-1.5 sm:gap-2 rounded-md border px-2.5 sm:px-3 py-1 text-xs font-semibold min-w-0 transition-colors ${
                 isBorracharia
                   ? 'border-blue-500/40 bg-blue-950/60 text-blue-100'
                   : 'border-amber-500/40 bg-amber-950/60 text-amber-100'
@@ -635,18 +636,20 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             </div>
           )}
 
-          {/* Barra de ações rápidas globais: IA, Busca, +, Menu Módulos e Sair */}
+          {/* Barra de ações rápidas globais: Tema, IA, Busca, +, Menu Módulos e Sair */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <ThemeToggleButton testId="header-theme-toggle-button" variant="header" />
+
             <button
               type="button"
               data-testid="header-ai-assistant-button"
               aria-label="Assistente IA por texto ou áudio"
               title="Assistente IA por texto ou áudio"
               onClick={handleOpenAiAssistant}
-              className="min-h-[36px] min-w-[34px] sm:min-w-[36px] inline-flex items-center justify-center gap-1.5 rounded-md border border-violet-400/70 bg-violet-600 px-2 sm:px-2.5 text-xs font-semibold text-white hover:bg-violet-500 active:bg-violet-700 active:scale-[0.96] transition-tactile touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+              className="min-h-[36px] min-w-[32px] sm:min-w-[36px] inline-flex items-center justify-center gap-1.5 rounded-md border border-violet-400/70 bg-violet-600 px-1.5 sm:px-2.5 text-xs font-semibold text-white hover:bg-violet-500 active:bg-violet-700 active:scale-[0.96] transition-tactile touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
             >
               <SystemIcon name="sparkles" className="h-4 w-4 shrink-0 text-white" />
-              <span className="hidden min-[380px]:inline">IA</span>
+              <span className="hidden sm:inline">IA</span>
             </button>
 
             <button
@@ -655,7 +658,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               aria-label="Busca rápida de placa ou cliente"
               title="Busca rápida de placa ou cliente"
               onClick={handleOpenGlobalSearch}
-              className="min-h-[36px] min-w-[34px] sm:min-w-[36px] inline-flex items-center justify-center rounded-md border border-zinc-800 bg-zinc-900 px-2 text-zinc-200 hover:bg-zinc-800 hover:text-white active:bg-zinc-800 active:scale-[0.96] transition-tactile touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+              className="min-h-[36px] min-w-[32px] sm:min-w-[36px] inline-flex items-center justify-center rounded-md border border-zinc-800 bg-zinc-900 px-1.5 sm:px-2 text-zinc-200 hover:bg-zinc-800 hover:text-white active:bg-zinc-800 active:scale-[0.96] transition-tactile touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
             >
               <SystemIcon name="search" className="h-4 w-4" />
             </button>
@@ -666,7 +669,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               aria-label="Ação rápida"
               title="Ação rápida"
               onClick={handleOpenQuickAction}
-              className={`min-h-[36px] min-w-[34px] sm:min-w-[36px] inline-flex items-center justify-center rounded-md border px-2 text-white active:scale-[0.96] transition-tactile touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
+              className={`min-h-[36px] min-w-[32px] sm:min-w-[36px] inline-flex items-center justify-center rounded-md border px-1.5 sm:px-2 text-white active:scale-[0.96] transition-tactile touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                 isBorracharia
                   ? 'border-blue-500 bg-blue-600 hover:bg-blue-500'
                   : 'border-amber-500 bg-amber-600 hover:bg-amber-500'
@@ -681,7 +684,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               aria-label="Menu de módulos"
               title="Menu de módulos"
               onClick={handleOpenModules}
-              className="min-h-[36px] min-w-[34px] sm:min-w-[36px] inline-flex items-center justify-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900 px-2 sm:px-2.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white active:bg-zinc-800 active:scale-[0.96] transition-tactile touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+              className="min-h-[36px] min-w-[32px] sm:min-w-[36px] inline-flex items-center justify-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900 px-1.5 sm:px-2.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800 hover:text-white active:bg-zinc-800 active:scale-[0.96] transition-tactile touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
             >
               <SystemIcon name="grid" className="h-4 w-4" />
               <span className="hidden md:inline">Módulos</span>
@@ -693,7 +696,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               aria-label="Sair"
               title="Sair"
               onClick={() => setLogoutModalOpen(true)}
-              className="min-h-[36px] min-w-[34px] sm:min-w-[36px] shrink-0 inline-flex items-center justify-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900 px-2 sm:px-3 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white active:bg-zinc-800 active:scale-[0.96] transition-tactile touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+              className="min-h-[36px] min-w-[32px] sm:min-w-[36px] shrink-0 inline-flex items-center justify-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900 px-1.5 sm:px-3 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white active:bg-zinc-800 active:scale-[0.96] transition-tactile touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
             >
               <SystemIcon name="logout" className="h-3.5 w-3.5 text-zinc-400" />
               <span className="hidden sm:inline">Sair</span>
@@ -990,8 +993,13 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
         )}
       </nav>
 
-      {/* Rodapé da Sidebar: Assistente IA + Ação Rápida */}
+      {/* Rodapé da Sidebar: Tema + Assistente IA + Ação Rápida */}
       <div className="border-t border-border p-3 bg-surface-card shrink-0 space-y-2">
+        <ThemeToggleButton
+          testId="sidebar-theme-toggle-button"
+          variant="sidebar"
+          showLabel
+        />
         {onOpenAiAssistant && (
           <button
             type="button"
@@ -1000,9 +1008,9 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
               triggerHapticFeedback(15);
               onOpenAiAssistant();
             }}
-            className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-violet-200 bg-violet-50/90 px-3 py-2 text-xs font-semibold text-violet-900 hover:bg-violet-100/90 active:scale-[0.96] transition-tactile touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+            className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-violet-200 bg-violet-50/90 px-3 py-2 text-xs font-semibold text-violet-900 hover:bg-violet-100/90 dark:border-violet-500/30 dark:bg-violet-950/60 dark:text-violet-200 dark:hover:bg-violet-900/60 active:scale-[0.96] transition-tactile touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
           >
-            <SystemIcon name="sparkles" className="h-4 w-4 shrink-0 text-violet-600" />
+            <SystemIcon name="sparkles" className="h-4 w-4 shrink-0 text-violet-600 dark:text-violet-400" />
             <span className="truncate">Assistente IA (Texto / Áudio)</span>
           </button>
         )}
@@ -1132,17 +1140,17 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   const activeIndicatorClass = isBorracharia ? 'bg-unit-borracharia' : 'bg-unit-mecanica';
   const activeIconClass = isBorracharia ? 'text-unit-borracharia' : 'text-unit-mecanica';
   const activeTabClass = isBorracharia
-    ? 'text-unit-borracharia-dark font-semibold bg-unit-borracharia-light/70'
-    : 'text-unit-mecanica-dark font-semibold bg-unit-mecanica-light/70';
+    ? 'text-unit-borracharia-dark font-semibold bg-unit-borracharia-light/90 dark:bg-unit-borracharia-light/85'
+    : 'text-unit-mecanica-dark font-semibold bg-unit-mecanica-light/90 dark:bg-unit-mecanica-light/85';
 
   return (
     <>
       <nav
         data-testid="bottom-nav"
         aria-label="Navegação principal"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-border bg-surface-card/95 backdrop-blur-xl pb-safe shadow-[0_-1px_3px_rgba(9,9,11,0.04)]"
+        className="lg:hidden fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] left-3 right-3 z-30 mx-auto max-w-md rounded-2xl border border-border/90 dark:border-zinc-700/75 bg-surface-card/90 dark:bg-zinc-900/90 backdrop-blur-xl shadow-[0_12px_32px_rgba(9,9,11,0.16)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.65)] animate-floating-dock"
       >
-        <div className="mx-auto flex max-w-xl md:max-w-3xl items-stretch justify-around px-1.5 sm:px-2 py-1">
+        <div className="flex items-stretch justify-around gap-0.5 p-1.5">
           {tabs.map((tab) => {
             const isActive = tab.activeMatch(location.pathname);
             return (
@@ -1153,31 +1161,32 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                 aria-current={isActive && tab.path ? 'page' : undefined}
                 aria-expanded={tab.id === 'more' ? isModulesDrawerOpen || fallbackModulesOpen : undefined}
                 onClick={() => {
+                  triggerHapticFeedback(15);
                   if (tab.onClick) {
                     tab.onClick();
                   } else if (tab.path) {
                     navigate(tab.path);
                   }
                 }}
-                className={`relative flex min-h-[52px] min-w-0 sm:min-w-[64px] flex-1 flex-col items-center justify-center rounded-lg px-1 sm:px-2 py-1 text-xs transition-tactile active:scale-[0.95] touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
+                className={`relative flex min-h-[50px] min-w-0 flex-1 flex-col items-center justify-center rounded-xl px-1 sm:px-2 py-1 text-[11px] sm:text-xs transition-tactile active:scale-[0.94] touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                   isActive
                     ? activeTabClass
-                    : 'text-ink-secondary font-medium hover:text-ink-primary hover:bg-surface-muted/40'
+                    : 'text-ink-secondary font-medium hover:text-ink-primary hover:bg-surface-muted/50'
                 }`}
               >
                 {isActive && (
                   <span
                     aria-hidden="true"
-                    className={`absolute top-0 h-0.5 w-6 rounded-full animate-nav-indicator ${activeIndicatorClass}`}
+                    className={`absolute bottom-1 h-[3px] w-5 rounded-full animate-nav-indicator ${activeIndicatorClass}`}
                   />
                 )}
                 <SystemIcon
                   name={tab.icon}
                   className={`h-4 w-4 transition-transform duration-150 ${
-                    isActive ? `${activeIconClass} -translate-y-0.5` : 'text-ink-secondary'
+                    isActive ? `${activeIconClass} -translate-y-0.5 scale-105` : 'text-ink-secondary'
                   }`}
                 />
-                <span className="mt-1 tracking-tight truncate max-w-full">{tab.label}</span>
+                <span className="mt-0.5 mb-0.5 tracking-tight truncate max-w-full">{tab.label}</span>
               </button>
             );
           })}
@@ -1200,9 +1209,9 @@ export const BottomActionBar: React.FC<{ children: React.ReactNode; withBottomNa
 }) => {
   return (
     <div
-      className={`fixed left-0 right-0 lg:left-64 z-20 border-t border-border bg-surface-card/95 backdrop-blur-xl p-3 shadow-[0_-2px_8px_rgba(9,9,11,0.05)] ${
+      className={`fixed left-0 right-0 lg:left-64 z-20 border-t border-border bg-surface-card/95 backdrop-blur-xl p-3 shadow-[0_-2px_8px_rgba(9,9,11,0.05)] dark:shadow-[0_-4px_16px_rgba(0,0,0,0.45)] ${
         withBottomNav
-          ? 'bottom-[calc(3.85rem+env(safe-area-inset-bottom,0px))] lg:bottom-0 lg:pb-3'
+          ? 'bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:bottom-0 lg:pb-3'
           : 'bottom-0 pb-safe'
       }`}
     >
@@ -1275,8 +1284,27 @@ export const AppShell: React.FC<AppShellProps> = ({
       ? 'pb-safe-nav lg:pb-24'
       : 'pb-8';
 
+  const routeTransitionKey = `${location.pathname}-${activeUnit?.id || 'none'}`;
+  const isBorracharia = (activeUnit?.slug || 'borracharia') === 'borracharia';
+
   return (
     <div className="min-h-screen min-h-[100dvh] bg-surface-bg text-ink-primary flex flex-col lg:pl-64">
+      {/* Barra superior de progresso de transição de rota (2px GPU scaleX) */}
+      <div
+        data-testid="route-loading-bar"
+        aria-hidden="true"
+        className="pointer-events-none fixed top-0 left-0 right-0 z-50 h-[2px] overflow-hidden"
+      >
+        <div
+          key={routeTransitionKey}
+          className={`h-full w-full animate-route-progress ${
+            isBorracharia
+              ? 'bg-gradient-to-r from-blue-500 via-sky-400 to-blue-600'
+              : 'bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-600'
+          }`}
+        />
+      </div>
+
       <DesktopSidebar
         onOpenQuickAction={() => setQuickActionOpen(true)}
         onOpenAiAssistant={() => setAiDrawerOpen(true)}
@@ -1296,7 +1324,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         className={`mx-auto w-full max-w-xl md:max-w-3xl lg:max-w-5xl flex-1 px-4 pt-5 ${bottomPadding}`}
       >
         <div
-          key={`${location.pathname}-${activeUnit?.id || 'none'}`}
+          key={routeTransitionKey}
           className="animate-page-enter"
         >
           {children}
@@ -1336,7 +1364,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           }}
           className={`fixed right-4 lg:right-6 z-30 inline-flex min-h-[48px] items-center gap-2 rounded-full border border-violet-400/50 bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(109,40,217,0.35)] hover:bg-violet-500 active:bg-violet-700 active:scale-[0.95] transition-tactile touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
             showBottomNav
-              ? 'bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-6'
+              ? 'bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-6'
               : 'bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] lg:bottom-6'
           }`}
         >

@@ -12,32 +12,32 @@ export interface StatusDefinition {
 export const WORK_ORDER_STATUS_DEFINITIONS: Record<WorkOrderStatus, StatusDefinition> = {
   DRAFT: {
     label: 'Rascunho',
-    badgeClass: 'border-zinc-200 bg-zinc-100 text-zinc-700 font-medium',
+    badgeClass: 'border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 font-medium',
     icon: '●',
   },
   OPEN: {
     label: 'Na Fila',
-    badgeClass: 'border-amber-200 bg-amber-50 text-amber-800 font-semibold',
+    badgeClass: 'border-amber-200 dark:border-amber-500/35 bg-amber-50 dark:bg-amber-500/15 text-amber-800 dark:text-amber-200 font-semibold',
     icon: '●',
   },
   IN_PROGRESS: {
     label: 'Em Serviço',
-    badgeClass: 'border-blue-200 bg-blue-50 text-blue-800 font-semibold',
+    badgeClass: 'border-blue-200 dark:border-blue-500/35 bg-blue-50 dark:bg-blue-500/15 text-blue-800 dark:text-blue-200 font-semibold',
     icon: '●',
   },
   WAITING_PARTS: {
     label: 'Aguardando Peças',
-    badgeClass: 'border-orange-200 bg-orange-50 text-orange-800 font-semibold',
+    badgeClass: 'border-orange-200 dark:border-orange-500/35 bg-orange-50 dark:bg-orange-500/15 text-orange-800 dark:text-orange-200 font-semibold',
     icon: '●',
   },
   COMPLETED: {
     label: 'Concluída',
-    badgeClass: 'border-emerald-200 bg-emerald-50 text-emerald-800 font-semibold',
+    badgeClass: 'border-emerald-200 dark:border-emerald-500/35 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 font-semibold',
     icon: '●',
   },
   CANCELED: {
     label: 'Cancelada',
-    badgeClass: 'border-red-200 bg-red-50 text-red-800 font-semibold',
+    badgeClass: 'border-red-200 dark:border-red-500/35 bg-red-50 dark:bg-red-500/15 text-red-800 dark:text-red-200 font-semibold',
     icon: '●',
   },
 };

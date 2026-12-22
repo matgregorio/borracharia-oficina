@@ -170,7 +170,7 @@ export const ProductDetailPage: React.FC = () => {
                     data-testid="product-detail-tire-condition"
                     className={`px-2.5 py-0.5 rounded-lg border text-xs-safe font-bold ${
                       TIRE_CONDITION_DEFINITIONS[product.tire_condition]?.badgeClass ||
-                      'bg-slate-100'
+                      'bg-surface-muted text-ink-secondary border-border'
                     }`}
                   >
                     {TIRE_CONDITION_DEFINITIONS[product.tire_condition]?.label ||
@@ -193,23 +193,23 @@ export const ProductDetailPage: React.FC = () => {
               </span>
               <span
                 data-testid="product-detail-stock-quantity"
-                className={`text-2xl font-bold ${
+                className={`text-2xl font-bold tabular-nums ${
                   product.stock_quantity <= 0
                     ? 'text-status-danger-text'
                     : product.is_low_stock
-                    ? 'text-amber-800'
+                    ? 'text-amber-800 dark:text-amber-300'
                     : 'text-ink-primary'
                 }`}
               >
                 {product.stock_quantity} {(product.unit_measure || 'un').toLowerCase()}
               </span>
               {product.stock_quantity <= 0 && (
-                <span className="block mt-1 px-2 py-0.5 rounded text-xs-safe font-bold bg-red-100 text-status-danger-text border border-status-danger-border text-center">
+                <span className="block mt-1 px-2 py-0.5 rounded text-xs-safe font-bold bg-status-danger-bg text-status-danger-text border border-status-danger-border text-center">
                   × ESGOTADO
                 </span>
               )}
               {product.is_low_stock && product.stock_quantity > 0 && (
-                <span className="block mt-1 px-2 py-0.5 rounded text-xs-safe font-bold bg-amber-100 text-amber-900 border border-amber-300 text-center">
+                <span className="block mt-1 px-2 py-0.5 rounded text-xs-safe font-bold bg-amber-100 dark:bg-amber-500/20 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-500/40 text-center">
                   ESTOQUE BAIXO
                 </span>
               )}
@@ -238,13 +238,13 @@ export const ProductDetailPage: React.FC = () => {
           </div>
 
           {/* Preço de Venda */}
-          <div className="rounded-xl border border-brand-primary bg-brand-light p-3 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-base font-bold text-brand-primary uppercase">
+          <div className="rounded-xl border border-brand-primary/40 dark:border-brand-accent/50 bg-brand-light dark:bg-brand-accent/15 p-3 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-base font-bold text-brand-primary dark:text-blue-200 uppercase">
               Preço de Venda
             </span>
             <span
               data-testid="product-detail-sale-price"
-              className="text-2xl font-bold text-brand-primary"
+              className="text-2xl font-bold text-brand-primary dark:text-blue-100 tabular-nums"
             >
               {formatCurrencyBRL(product.sale_price)}
             </span>
@@ -254,13 +254,13 @@ export const ProductDetailPage: React.FC = () => {
           {isOwner && ownerProduct?.cost_price && (
             <div
               data-testid="product-detail-financial-block"
-              className="rounded-xl border border-border-strong bg-slate-100 p-3.5 space-y-2"
+              className="rounded-xl border border-border-strong bg-surface-muted p-3.5 space-y-2"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs-safe font-bold uppercase text-ink-secondary">
                   Painel de Lucratividade (Dono)
                 </span>
-                <span className="text-xs-safe font-extrabold text-emerald-800">
+                <span className="text-xs-safe font-extrabold text-emerald-800 dark:text-emerald-300 tabular-nums">
                   {ownerProduct.margin_percent}% Margem
                 </span>
               </div>
@@ -272,7 +272,7 @@ export const ProductDetailPage: React.FC = () => {
                   </span>
                   <span
                     data-testid="product-detail-cost-price"
-                    className="text-lg font-bold text-ink-primary"
+                    className="text-lg font-bold text-ink-primary tabular-nums"
                   >
                     {formatCurrencyBRL(ownerProduct.cost_price)}
                   </span>
@@ -284,14 +284,14 @@ export const ProductDetailPage: React.FC = () => {
                   </span>
                   <span
                     data-testid="product-detail-margin-amount"
-                    className="text-lg font-bold text-emerald-800"
+                    className="text-lg font-bold text-emerald-800 dark:text-emerald-300 tabular-nums"
                   >
                     {formatCurrencyBRL(ownerProduct.margin_amount)}
                   </span>
                 </div>
               </div>
 
-              <div className="border-t border-slate-300 pt-1 text-xs-safe text-ink-secondary">
+              <div className="border-t border-border-strong pt-1 text-xs-safe text-ink-secondary">
                 Margem calculada:{' '}
                 <span
                   data-testid="product-detail-margin-percent"
@@ -400,8 +400,8 @@ export const ProductDetailPage: React.FC = () => {
 
                     <div className="text-right">
                       <span
-                        className={`text-lg font-bold ${
-                          isPositive ? 'text-emerald-700' : 'text-status-danger-text'
+                        className={`text-lg font-bold tabular-nums ${
+                          isPositive ? 'text-emerald-700 dark:text-emerald-400' : 'text-status-danger-text'
                         }`}
                       >
                         {isPositive ? `+${m.quantity_delta}` : m.quantity_delta}

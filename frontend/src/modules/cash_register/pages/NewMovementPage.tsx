@@ -112,9 +112,9 @@ export const NewMovementPage: React.FC = () => {
               setType('INFLOW');
               setCategory(INFLOW_CATEGORIES[0]);
             }}
-            className={`min-h-[52px] rounded-xl border px-3 py-2 text-sm font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
+            className={`min-h-[52px] rounded-xl border px-3 py-2 text-sm font-bold transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               type === 'INFLOW'
-                ? 'border-emerald-600 bg-emerald-50 text-emerald-800 shadow-sm'
+                ? 'border-emerald-600 dark:border-emerald-500 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 shadow-sm'
                 : 'border-border-strong bg-surface-card text-ink-secondary hover:bg-surface-bg'
             }`}
           >
@@ -129,9 +129,9 @@ export const NewMovementPage: React.FC = () => {
               setType('OUTFLOW');
               setCategory(OUTFLOW_CATEGORIES[0]);
             }}
-            className={`min-h-[52px] rounded-xl border px-3 py-2 text-sm font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
+            className={`min-h-[52px] rounded-xl border px-3 py-2 text-sm font-bold transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               type === 'OUTFLOW'
-                ? 'border-rose-600 bg-rose-50 text-rose-800 shadow-sm'
+                ? 'border-rose-600 dark:border-rose-500 bg-rose-50 dark:bg-rose-500/15 text-rose-800 dark:text-rose-200 shadow-sm'
                 : 'border-border-strong bg-surface-card text-ink-secondary hover:bg-surface-bg'
             }`}
           >
@@ -194,9 +194,9 @@ export const NewMovementPage: React.FC = () => {
                   type="button"
                   aria-pressed={category === cat}
                   onClick={() => setCategory(cat)}
-                  className={`min-h-[48px] rounded-xl border px-3 py-2 text-xs font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
+                  className={`min-h-[48px] rounded-xl border px-3 py-2 text-xs font-bold transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                     category === cat
-                      ? 'border-brand-primary bg-brand-light text-brand-primary'
+                      ? 'border-brand-primary dark:border-brand-accent bg-brand-light dark:bg-brand-accent/15 text-brand-primary dark:text-blue-200'
                       : 'border-border-strong bg-surface-card text-ink-secondary hover:bg-surface-bg'
                   }`}
                 >

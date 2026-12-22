@@ -63,14 +63,14 @@ export const TextField: React.FC<TextFieldProps> = ({
           disabled={disabled}
           aria-invalid={hasError}
           aria-describedby={hasError ? `${inputId}-error` : helperText ? `${inputId}-helper` : undefined}
-          className={`min-h-[48px] w-full rounded-lg px-3.5 py-2.5 text-[16px] sm:text-sm font-normal text-ink-primary shadow-[0_1px_2px_rgba(9,9,11,0.03)] placeholder:text-ink-disabled transition-colors focus:outline-none focus:ring-2 ${
+          className={`min-h-[48px] w-full rounded-lg px-3.5 py-2.5 text-[16px] sm:text-sm font-normal text-ink-primary shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.25)] dark:[color-scheme:dark] placeholder:text-ink-disabled transition-colors focus:outline-none focus:ring-2 ${
             leftAddon ? 'pl-10' : ''
           } ${rightAddon ? 'pr-24' : ''} ${
             hasError
-              ? 'border border-status-danger-solid bg-status-danger-bg/50 focus:border-status-danger-solid focus:ring-red-500/20'
-              : 'border border-border-strong bg-surface-card hover:border-zinc-400 focus:border-brand-primary focus:ring-brand-primary/15'
+              ? 'border border-status-danger-solid bg-status-danger-bg/50 focus:border-status-danger-solid focus:ring-red-500/20 dark:focus:ring-red-500/30'
+              : 'border border-border-strong bg-surface-card hover:border-zinc-400 dark:hover:border-zinc-500 focus:border-brand-primary dark:focus:border-brand-accent focus:ring-brand-primary/15 dark:focus:ring-brand-accent/25'
           } ${
-            disabled ? 'cursor-not-allowed bg-surface-muted text-ink-secondary' : ''
+            disabled ? 'cursor-not-allowed bg-surface-muted text-ink-secondary opacity-75' : ''
           } ${className}`}
           {...rest}
           onFocus={handleFocus}
@@ -118,7 +118,7 @@ export const PasswordInput: React.FC<PasswordInputProps> = ({
           type="button"
           data-testid={toggleTestId}
           onClick={() => setVisible((v) => !v)}
-          className="min-h-[40px] min-w-[48px] rounded-md px-2.5 text-xs font-semibold text-ink-secondary hover:bg-surface-muted hover:text-ink-primary focus:outline-none focus:ring-2 focus:ring-brand-accent"
+          className="min-h-[40px] min-w-[48px] rounded-md px-2.5 text-xs font-semibold text-ink-secondary transition-tactile active:scale-[0.95] touch-manipulation hover:bg-surface-muted hover:text-ink-primary focus:outline-none focus:ring-2 focus:ring-brand-accent"
         >
           {visible ? 'Ocultar' : 'Mostrar'}
         </button>
@@ -181,7 +181,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
           aria-label={label || 'Buscar'}
-          className="min-h-[48px] w-full rounded-lg border border-border-strong bg-surface-card py-2.5 pl-10 pr-20 text-[16px] sm:text-sm font-normal text-ink-primary shadow-[0_1px_2px_rgba(9,9,11,0.03)] placeholder:text-ink-disabled hover:border-zinc-400 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
+          className="min-h-[48px] w-full rounded-lg border border-border-strong bg-surface-card py-2.5 pl-10 pr-20 text-[16px] sm:text-sm font-normal text-ink-primary shadow-[0_1px_2px_rgba(9,9,11,0.03)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.25)] dark:[color-scheme:dark] placeholder:text-ink-disabled transition-colors hover:border-zinc-400 dark:hover:border-zinc-500 focus:border-brand-primary dark:focus:border-brand-accent focus:outline-none focus:ring-2 focus:ring-brand-primary/15 dark:focus:ring-brand-accent/25"
           {...rest}
           onFocus={handleFocus}
         />
@@ -194,7 +194,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
               onClear?.();
             }}
             aria-label="Limpar busca"
-            className="absolute right-1.5 min-h-[40px] min-w-[48px] rounded-md px-2.5 text-xs font-semibold text-ink-secondary hover:bg-surface-muted hover:text-ink-primary focus:outline-none focus:ring-2 focus:ring-brand-accent"
+            className="absolute right-1.5 min-h-[40px] min-w-[48px] rounded-md px-2.5 text-xs font-semibold text-ink-secondary transition-tactile active:scale-[0.95] touch-manipulation hover:bg-surface-muted hover:text-ink-primary focus:outline-none focus:ring-2 focus:ring-brand-accent"
           >
             Limpar
           </button>
@@ -258,7 +258,11 @@ export const MoneyInput: React.FC<MoneyInputProps> = ({
                 type="button"
                 data-testid={chip.testId}
                 onClick={() => onChange(chip.value)}
-                className="min-h-[40px] rounded-md border border-border-strong bg-surface-card px-3 py-1.5 font-mono text-xs font-semibold text-ink-primary transition-tactile touch-manipulation hover:bg-surface-muted active:scale-[0.96] active:bg-surface-muted active:border-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+                className={`min-h-[40px] rounded-md border px-3 py-1.5 font-mono text-xs font-semibold transition-tactile touch-manipulation active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
+                  value === chip.value
+                    ? 'border-brand-accent bg-brand-accent/10 text-brand-accent dark:border-blue-400/60 dark:bg-blue-500/15 dark:text-blue-300'
+                    : 'border-border-strong bg-surface-card text-ink-primary dark:shadow-[0_1px_3px_rgba(0,0,0,0.3)] hover:bg-surface-muted dark:hover:border-zinc-500 active:bg-surface-muted active:border-brand-primary'
+                }`}
               >
                 {chip.label}
               </button>

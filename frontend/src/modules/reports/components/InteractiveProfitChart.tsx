@@ -213,7 +213,7 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
   return (
     <div
       data-testid="interactive-profit-chart"
-      className={`rounded-lg border border-border bg-surface-card p-4 shadow-[0_1px_2px_rgba(9,9,11,0.04)] select-none ${className}`}
+      className={`rounded-lg border border-border bg-surface-card p-4 shadow-[0_1px_2px_rgba(9,9,11,0.04)] dark:shadow-[0_2px_10px_rgba(0,0,0,0.35)] select-none ${className}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border pb-3">
         <div className="min-w-0">
@@ -238,11 +238,11 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
             onClick={() => toggleSeries('revenue')}
             className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               highlightSeries === 'revenue'
-                ? 'border-blue-300 bg-blue-50 text-blue-900 font-semibold'
+                ? 'border-blue-300 bg-blue-50 text-blue-900 dark:border-blue-500/40 dark:bg-blue-950/50 dark:text-blue-200 font-semibold'
                 : 'border-transparent text-ink-primary hover:bg-surface-muted'
             }`}
           >
-            <span className="h-2 w-2 rounded-full bg-blue-800" aria-hidden="true" />
+            <span className="h-2 w-2 rounded-full bg-blue-700 dark:bg-blue-400" aria-hidden="true" />
             <span>Receita</span>
           </button>
           <button
@@ -251,11 +251,11 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
             onClick={() => toggleSeries('profit')}
             className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
               highlightSeries === 'profit'
-                ? 'border-emerald-300 bg-emerald-50 text-emerald-900 font-semibold'
+                ? 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-950/50 dark:text-emerald-200 font-semibold'
                 : 'border-transparent text-status-success-text hover:bg-surface-muted'
             }`}
           >
-            <span className="h-2 w-2 rounded-full bg-status-success-solid" aria-hidden="true" />
+            <span className="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400" aria-hidden="true" />
             <span>Lucro Líquido</span>
           </button>
         </div>
@@ -266,7 +266,7 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
         <div
           data-testid="chart-scrubber-hud"
           aria-live="polite"
-          className="my-3 flex items-center justify-between gap-2 rounded-lg bg-surface-bg px-3 py-2 text-xs border border-border"
+          className="my-3 flex items-center justify-between gap-2 rounded-lg bg-surface-bg/95 dark:bg-zinc-900/90 px-3 py-2 text-xs text-ink-primary border border-border"
         >
           <div className="min-w-0">
             <span className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary tabular-nums truncate">
@@ -315,9 +315,16 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
           onKeyDown={handleKeyDown}
         >
           <defs>
-            <linearGradient id={`profitFillGrad-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#15803D" stopOpacity="0.24" />
-              <stop offset="100%" stopColor="#15803D" stopOpacity="0.0" />
+            <linearGradient
+              id={`profitFillGrad-${gradientId}`}
+              x1="0"
+              y1="0"
+              x2="0"
+              y2="1"
+              className="text-emerald-600 dark:text-emerald-400"
+            >
+              <stop offset="0%" stopColor="currentColor" stopOpacity="0.24" />
+              <stop offset="100%" stopColor="currentColor" stopOpacity="0.0" />
             </linearGradient>
           </defs>
 
@@ -327,7 +334,8 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
             y1={CHART_PADDING.top + CHART_INNER_HEIGHT}
             x2={CHART_WIDTH - CHART_PADDING.right}
             y2={CHART_PADDING.top + CHART_INNER_HEIGHT}
-            stroke="#CBD5E1"
+            stroke="currentColor"
+            className="text-border-strong"
             strokeWidth="1.5"
           />
           <line
@@ -335,7 +343,8 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
             y1={CHART_PADDING.top + CHART_INNER_HEIGHT / 2}
             x2={CHART_WIDTH - CHART_PADDING.right}
             y2={CHART_PADDING.top + CHART_INNER_HEIGHT / 2}
-            stroke="#E2E8F0"
+            stroke="currentColor"
+            className="text-border"
             strokeWidth="1"
             strokeDasharray="4 4"
           />
@@ -345,7 +354,8 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
               y1={zeroY}
               x2={CHART_WIDTH - CHART_PADDING.right}
               y2={zeroY}
-              stroke="#94A3B8"
+              stroke="currentColor"
+              className="text-ink-disabled"
               strokeWidth="1.25"
               strokeDasharray="2 2"
             />
@@ -373,11 +383,11 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
                   d={revenuePath}
                   pathLength={1000}
                   fill="none"
-                  stroke="#1E40AF"
+                  stroke="currentColor"
                   strokeWidth="2.5"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="animate-chart-draw"
+                  className="text-blue-700 dark:text-blue-400 animate-chart-draw"
                 />
               </g>
             )}
@@ -390,11 +400,11 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
                   d={profitPath}
                   pathLength={1000}
                   fill="none"
-                  stroke="#15803D"
+                  stroke="currentColor"
                   strokeWidth="3"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="animate-chart-draw"
+                  className="text-emerald-700 dark:text-emerald-400 animate-chart-draw"
                 />
               </g>
             )}
@@ -414,7 +424,8 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
                   y1={CHART_PADDING.top}
                   x2={0}
                   y2={CHART_PADDING.top + CHART_INNER_HEIGHT}
-                  stroke="#64748B"
+                  stroke="currentColor"
+                  className="text-ink-secondary/70"
                   strokeWidth="1.5"
                   strokeDasharray="3 3"
                 />
@@ -430,8 +441,7 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
                   cx={0}
                   cy={0}
                   r="4.5"
-                  fill="#1E40AF"
-                  stroke="#FFFFFF"
+                  className="fill-blue-700 dark:fill-blue-400 stroke-surface-card"
                   strokeWidth="2"
                 />
               </g>
@@ -446,15 +456,22 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
                   cx={0}
                   cy={0}
                   r="10"
-                  fill={activePoint.profit >= 0 ? '#15803D' : '#B91C1C'}
-                  opacity="0.16"
+                  className={
+                    activePoint.profit >= 0
+                      ? 'fill-emerald-600 dark:fill-emerald-400'
+                      : 'fill-red-600 dark:fill-red-400'
+                  }
+                  opacity="0.18"
                 />
                 <circle
                   cx={0}
                   cy={0}
                   r="5.5"
-                  fill={activePoint.profit >= 0 ? '#15803D' : '#B91C1C'}
-                  stroke="#FFFFFF"
+                  className={`${
+                    activePoint.profit >= 0
+                      ? 'fill-emerald-600 dark:fill-emerald-400'
+                      : 'fill-red-600 dark:fill-red-400'
+                  } stroke-surface-card`}
                   strokeWidth="2.25"
                 />
               </g>
@@ -472,9 +489,10 @@ export const InteractiveProfitChart: React.FC<InteractiveProfitChartProps> = ({
                 y={CHART_HEIGHT - 8}
                 textAnchor="middle"
                 fontSize="10.5"
+                fill="currentColor"
                 style={{ fontVariantNumeric: 'tabular-nums' }}
                 className={`tabular-nums select-none transition-colors duration-150 ${
-                  isHighlighted ? 'font-bold fill-slate-900' : 'font-semibold fill-slate-500'
+                  isHighlighted ? 'font-bold text-ink-primary' : 'font-semibold text-ink-secondary'
                 }`}
               >
                 {p.label}

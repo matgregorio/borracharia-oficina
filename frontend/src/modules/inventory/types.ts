@@ -42,11 +42,11 @@ export const TIRE_CONDITION_DEFINITIONS: Record<
 > = {
   NEW: {
     label: 'NOVO',
-    badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+    badgeClass: 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-500/35',
   },
   USED: {
     label: 'USADO / REMOLD',
-    badgeClass: 'bg-amber-100 text-amber-800 border-amber-300',
+    badgeClass: 'bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-200 border-amber-300 dark:border-amber-500/35',
   },
 };
 

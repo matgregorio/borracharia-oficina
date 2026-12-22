@@ -275,7 +275,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
     >
       {/* Backdrop semi-transparente com blur suave e atenuação proporcional ao swipe */}
       <div
-        className="fixed inset-0 bg-zinc-950/60 backdrop-blur-sm transition-opacity duration-150"
+        className="fixed inset-0 bg-zinc-950/60 dark:bg-black/75 backdrop-blur-sm transition-opacity duration-150"
         style={{ opacity: backdropOpacity }}
         onClick={() => {
           if (!preventBackdropClose) {
@@ -300,7 +300,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
             ? 'none'
             : 'transform 240ms cubic-bezier(0.16, 1, 0.3, 1)',
         }}
-        className={`relative z-10 w-full max-w-lg max-h-[92vh] max-h-[92dvh] supports-[height:100dvh]:max-h-[92dvh] overflow-y-auto rounded-t-2xl sm:rounded-xl border border-border bg-surface-card p-5 pb-safe shadow-2xl will-change-transform focus:outline-none ${
+        className={`relative z-10 w-full max-w-lg max-h-[92vh] max-h-[92dvh] supports-[height:100dvh]:max-h-[92dvh] overflow-y-auto rounded-t-2xl sm:rounded-xl border border-border bg-surface-card p-5 pb-safe shadow-2xl dark:shadow-[0_18px_48px_rgba(0,0,0,0.65)] dark:ring-1 dark:ring-white/[0.06] will-change-transform focus:outline-none ${
           dragOffsetY === 0 && !isDragging ? 'animate-spring-up' : ''
         } ${className}`}
       >
@@ -317,7 +317,9 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
           >
             <div
               className={`h-1.5 w-10 rounded-full transition-tactile ${
-                isDragging ? 'scale-x-[1.2] bg-zinc-400' : 'scale-x-100 bg-zinc-300'
+                isDragging
+                  ? 'scale-x-[1.2] bg-zinc-400 dark:bg-zinc-500'
+                  : 'scale-x-100 bg-border-strong dark:bg-zinc-600'
               }`}
             />
           </div>
