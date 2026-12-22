@@ -123,7 +123,7 @@ export const ClientsAndVehiclesListPage: React.FC = () => {
             onClick={() => handleSwitchTab('clients')}
             className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-colors ${
               activeTab === 'clients'
-                ? 'border-brand-primary bg-brand-primary text-white'
+                ? 'border-brand-primary bg-brand-primary text-white dark:border-brand-accent dark:bg-brand-accent dark:text-white'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >
@@ -136,7 +136,7 @@ export const ClientsAndVehiclesListPage: React.FC = () => {
             onClick={() => handleSwitchTab('vehicles')}
             className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold transition-colors ${
               activeTab === 'vehicles'
-                ? 'border-brand-primary bg-brand-primary text-white'
+                ? 'border-brand-primary bg-brand-primary text-white dark:border-brand-accent dark:bg-brand-accent dark:text-white'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >

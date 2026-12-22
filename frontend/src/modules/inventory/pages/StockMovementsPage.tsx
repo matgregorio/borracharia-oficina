@@ -82,7 +82,7 @@ export const StockMovementsPage: React.FC = () => {
             onClick={() => setActiveTab('ALL')}
             className={`min-h-[48px] rounded-xl border px-3.5 py-1.5 text-xs-safe font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
               activeTab === 'ALL'
-                ? 'border-brand-primary bg-brand-primary text-white'
+                ? 'border-brand-primary bg-brand-primary text-white dark:border-brand-accent dark:bg-brand-accent dark:text-white'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >
@@ -110,7 +110,7 @@ export const StockMovementsPage: React.FC = () => {
             onClick={() => setActiveTab('WORK_ORDER_OUT')}
             className={`min-h-[48px] rounded-xl border px-3.5 py-1.5 text-xs-safe font-bold transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
               activeTab === 'WORK_ORDER_OUT'
-                ? 'border-brand-primary bg-brand-primary text-white'
+                ? 'border-brand-primary bg-brand-primary text-white dark:border-brand-accent dark:bg-brand-accent dark:text-white'
                 : 'border-border-strong bg-surface-card text-ink-primary'
             }`}
           >

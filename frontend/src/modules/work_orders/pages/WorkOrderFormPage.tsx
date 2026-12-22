@@ -433,7 +433,7 @@ export const WorkOrderFormPage: React.FC = () => {
                     }}
                     className={`min-h-[48px] rounded-xl border px-2 py-1.5 text-xs-safe font-bold transition-tactile active:scale-95 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
                       isSelected
-                        ? 'border-brand-primary bg-brand-primary text-white font-bold'
+                        ? 'border-brand-primary bg-brand-primary text-white dark:border-brand-accent dark:bg-brand-accent dark:text-white font-bold shadow-xs'
                         : 'border-border-strong bg-surface-card text-ink-primary'
                     }`}
                   >

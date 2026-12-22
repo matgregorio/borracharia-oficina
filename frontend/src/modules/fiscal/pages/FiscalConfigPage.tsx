@@ -430,7 +430,7 @@ export const FiscalConfigPage: React.FC = () => {
               onClick={() => void selectUnitBySlug('mecanica_motos')}
               className={`min-h-[48px] rounded-xl border px-3 py-2 text-base font-bold flex items-center justify-center gap-1.5 transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
                 !isBorracharia
-                  ? 'border-unit-mecanica-dark bg-unit-mecanica text-white'
+                  ? 'border-amber-700 dark:border-amber-500 bg-unit-mecanica dark:bg-amber-700 text-white'
                   : 'border-border-strong bg-surface-card text-ink-primary'
               }`}
             >

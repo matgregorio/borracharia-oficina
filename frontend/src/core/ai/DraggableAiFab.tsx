@@ -28,9 +28,10 @@ function getViewportSize(): { vw: number; vh: number } {
   if (typeof window === 'undefined') {
     return { vw: 390, vh: 844 };
   }
+  const docEl = typeof document !== 'undefined' ? document.documentElement : null;
   return {
-    vw: window.innerWidth || 390,
-    vh: window.innerHeight || 844,
+    vw: (docEl && docEl.clientWidth > 0 ? docEl.clientWidth : window.innerWidth) || 390,
+    vh: (docEl && docEl.clientHeight > 0 ? docEl.clientHeight : window.innerHeight) || 844,
   };
 }
 
@@ -185,10 +186,24 @@ export const DraggableAiFab: React.FC<DraggableAiFabProps> = ({
   useLayoutEffect(() => {
     if (isDrawerOpen) return;
     syncToBounds();
+    const rafId = window.requestAnimationFrame(() => {
+      syncToBounds();
+    });
+    return () => window.cancelAnimationFrame(rafId);
   }, [isDrawerOpen, isFormScreen, syncToBounds]);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || isDrawerOpen) return;
+    const el = containerRef.current;
+    let observer: ResizeObserver | null = null;
+    if (el && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => {
+        if (!dragStateRef.current.active) {
+          syncToBounds();
+        }
+      });
+      observer.observe(el);
+    }
     const onResize = () => {
       if (!dragStateRef.current.active) {
         syncToBounds();
@@ -196,9 +211,10 @@ export const DraggableAiFab: React.FC<DraggableAiFabProps> = ({
     };
     window.addEventListener('resize', onResize, { passive: true });
     return () => {
+      observer?.disconnect();
       window.removeEventListener('resize', onResize);
     };
-  }, [syncToBounds]);
+  }, [isDrawerOpen, syncToBounds]);
 
   const dragListenersCleanupRef = useRef<(() => void) | null>(null);
 
