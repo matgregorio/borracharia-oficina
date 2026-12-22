@@ -90,6 +90,8 @@ class AiInterpretResponse(BaseModel):
     actions: list[AiProposedAction] = Field(default_factory=list)
     needs_clarification: bool = False
     provider: Literal["gemini", "local_nlp"]
+    form_fill: dict[str, Any] | None = None
+    screen_id: str | None = None
 
 
 class AiExecuteRequest(BaseModel):

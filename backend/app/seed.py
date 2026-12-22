@@ -102,6 +102,7 @@ def _ensure_user(
     email: str | None = None,
     role: UserRole,
     unit_id=None,
+    promote_super_admin: bool = False,
 ) -> User:
     normalized_email = email.strip().lower() if email else None
     user = None
@@ -126,9 +127,18 @@ def _ensure_user(
         )
         db.add(user)
         db.flush()
-    elif normalized_email and not user.email:
-        user.email = normalized_email
-        db.flush()
+    else:
+        changed = False
+        if normalized_email and not user.email:
+            user.email = normalized_email
+            changed = True
+        if promote_super_admin and user.role != UserRole.SUPER_ADMIN.value:
+            user.role = UserRole.SUPER_ADMIN.value
+            user.unit_id = None
+            user.is_active = True
+            changed = True
+        if changed:
+            db.flush()
     return user
 
 
@@ -712,7 +722,31 @@ def seed_data(db: Session) -> None:
     _ensure_unit_modules(db, borracharia)
     _ensure_unit_modules(db, mecanica)
 
+    super_admin_emails = set(settings.initial_super_admin_emails_list)
+    for super_admin_email in settings.initial_super_admin_emails_list:
+        if super_admin_email == "mateusgregorio178@gmail.com":
+            sa_username = "mateusgregorio178"
+            sa_full_name = "Mateus Gregório"
+        else:
+            local = re.sub(
+                r"[^a-z0-9_.-]+", "", super_admin_email.split("@", 1)[0].lower()
+            ).strip(".-")
+            sa_username = (local if len(local) >= 3 else f"super_{local or 'admin'}")[:50]
+            sa_full_name = sa_username.replace(".", " ").replace("_", " ").title()
+        _ensure_user(
+            db,
+            username=sa_username,
+            email=super_admin_email,
+            full_name=sa_full_name,
+            password=None,
+            role=UserRole.SUPER_ADMIN,
+            unit_id=None,
+            promote_super_admin=True,
+        )
+
     for owner_email in settings.initial_owner_emails_list:
+        if owner_email in super_admin_emails:
+            continue
         if owner_email == "mateusgregorio178@gmail.com":
             owner_username = "mateusgregorio178"
             owner_full_name = "Mateus Gregório"

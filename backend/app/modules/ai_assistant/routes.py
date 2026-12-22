@@ -16,6 +16,36 @@ from app.modules.ai_assistant.schemas import (
 from app.modules.ai_assistant.service import ai_assistant_service
 
 _MAX_AUDIO_BYTES = 12 * 1024 * 1024  # 12 MB
+_MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10 MB
+_ALLOWED_IMAGE_MIMES = {
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/heic",
+    "image/heif",
+}
+_EXT_TO_IMAGE_MIME = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".heic": "image/heic",
+    ".heif": "image/heif",
+}
+
+
+def _resolve_image_mime(upload: UploadFile) -> str | None:
+    raw_ct = (upload.content_type or "").split(";")[0].strip().lower()
+    if raw_ct == "image/jpg":
+        return "image/jpeg"
+    if raw_ct in _ALLOWED_IMAGE_MIMES:
+        return raw_ct
+    filename = (upload.filename or "").strip().lower()
+    for ext, mime in _EXT_TO_IMAGE_MIME.items():
+        if filename.endswith(ext):
+            return mime
+    return None
+
 
 router = APIRouter(
     prefix="/api/v1/units/{unit_id}/ai",
@@ -27,13 +57,15 @@ router = APIRouter(
     "/interpret",
     response_model=AiInterpretResponse,
     status_code=status.HTTP_200_OK,
-    summary="Interpreta texto ou áudio em PT-BR e propõe ações estruturadas",
+    summary="Interpreta texto, áudio e/ou imagem em PT-BR com contexto de tela e propõe ações ou auto-preenchimento",
 )
 async def interpret_ai_input(
     unit_id: uuid.UUID,
     text: str | None = Form(default=None),
     history_json: str | None = Form(default=None),
+    screen_context_json: str | None = Form(default=None),
     audio: UploadFile | None = File(default=None),
+    image: UploadFile | None = File(default=None),
     unit: Unit = Depends(require_unit_access),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -53,6 +85,28 @@ async def interpret_ai_input(
             audio_bytes = raw
             audio_mime = audio.content_type or "audio/webm"
 
+    image_bytes: bytes | None = None
+    image_mime: str | None = None
+
+    if image is not None:
+        raw_img = await image.read(_MAX_IMAGE_BYTES + 1)
+        if len(raw_img) > _MAX_IMAGE_BYTES:
+            raise AppException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                code="IMAGE_TOO_LARGE",
+                message="A imagem excede o limite máximo de 10 MB.",
+            )
+        if raw_img:
+            resolved_mime = _resolve_image_mime(image)
+            if resolved_mime is None:
+                raise AppException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    code="INVALID_IMAGE_TYPE",
+                    message="Formato de imagem não suportado. Utilize JPEG, PNG, WebP ou HEIC.",
+                )
+            image_bytes = raw_img
+            image_mime = resolved_mime
+
     return ai_assistant_service.interpret_input(
         db=db,
         unit=unit,
@@ -60,7 +114,10 @@ async def interpret_ai_input(
         text=text,
         audio_bytes=audio_bytes,
         audio_mime=audio_mime,
+        image_bytes=image_bytes,
+        image_mime=image_mime,
         history_json=history_json,
+        screen_context_json=screen_context_json,
     )
 
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ApiError, apiClient } from '../../api/client';
 import {
@@ -8,7 +8,13 @@ import {
   SkeletonCard,
   TextField,
 } from '../../design-system';
-import { toApiDecimalString, triggerHapticFeedback } from '../../utils/format';
+import {
+  isAdminOrOwner,
+  parseCurrencyBRLToNumber,
+  toApiDecimalString,
+  triggerHapticFeedback,
+} from '../../utils/format';
+import { useAiFormFill, type AiFormFillValues } from '../ai/AiFormFillContext';
 import { useAuth } from '../auth/AuthContext';
 import { AppShell } from '../layout/AppShell';
 
@@ -27,7 +33,7 @@ export const ClientFormPage: React.FC = () => {
   const { user, showToast } = useAuth();
   const navigate = useNavigate();
 
-  const isOwner = user?.role === 'OWNER';
+  const isOwner = isAdminOrOwner(user?.role);
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -75,6 +81,82 @@ export const ClientFormPage: React.FC = () => {
       mounted = false;
     };
   }, [id, isEditing]);
+
+  const handleAiFormFill = useCallback(
+    (values: AiFormFillValues): number => {
+      let filledCount = 0;
+
+      const rawFullName = values.full_name;
+      if (
+        rawFullName !== null &&
+        rawFullName !== undefined &&
+        String(rawFullName).trim() !== ''
+      ) {
+        setFullName(String(rawFullName).trim());
+        filledCount += 1;
+      }
+
+      const rawNickname = values.nickname;
+      if (
+        rawNickname !== null &&
+        rawNickname !== undefined &&
+        String(rawNickname).trim() !== ''
+      ) {
+        setNickname(String(rawNickname).trim());
+        filledCount += 1;
+      }
+
+      const rawPhone = values.phone;
+      if (rawPhone !== null && rawPhone !== undefined && String(rawPhone).trim() !== '') {
+        setPhone(String(rawPhone).trim());
+        filledCount += 1;
+      }
+
+      const rawCpfCnpj = values.cpf_cnpj;
+      if (
+        rawCpfCnpj !== null &&
+        rawCpfCnpj !== undefined &&
+        String(rawCpfCnpj).trim() !== ''
+      ) {
+        setCpfCnpj(String(rawCpfCnpj).trim());
+        filledCount += 1;
+      }
+
+      if (isOwner) {
+        const rawCredit = values.credit_limit;
+        if (
+          rawCredit !== null &&
+          rawCredit !== undefined &&
+          String(rawCredit).trim() !== ''
+        ) {
+          const cleaned = String(rawCredit).replace(/R\$/gi, '').trim();
+          const num =
+            typeof rawCredit === 'number'
+              ? rawCredit
+              : parseCurrencyBRLToNumber(cleaned);
+          if (
+            Number.isFinite(num) &&
+            num >= 0 &&
+            (num > 0 || /^0([.,]0+)?$/.test(cleaned))
+          ) {
+            setCreditLimit(num.toFixed(2).replace('.', ','));
+            filledCount += 1;
+          }
+        }
+      }
+
+      const rawNotes = values.notes;
+      if (rawNotes !== null && rawNotes !== undefined && String(rawNotes).trim() !== '') {
+        setNotes(String(rawNotes).trim());
+        filledCount += 1;
+      }
+
+      return filledCount;
+    },
+    [isOwner]
+  );
+
+  useAiFormFill('client_new', handleAiFormFill);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

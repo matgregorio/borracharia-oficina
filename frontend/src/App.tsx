@@ -3,10 +3,13 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-
 import { Button, Card, RouteLoadingFallback, SkeletonCard, SystemIcon } from './design-system';
 import { AuthProvider, useAuth } from './core/auth/AuthContext';
 import { LoginPage } from './core/auth/LoginPage';
+import { AiFormFillProvider } from './core/ai/AiFormFillContext';
 import { AppShell, ForbiddenScreen } from './core/layout/AppShell';
 import { HomePage } from './core/layout/HomePage';
 import { NotFoundPage } from './core/layout/NotFoundPage';
+import { PwaInstallProvider } from './core/pwa/PwaInstallContext';
 import { ThemeProvider } from './core/theme/ThemeContext';
+import { isAdminOrOwner, isSuperAdmin } from './utils/format';
 import {
   CanonicalModuleCode,
   findModuleByRoute,
@@ -242,7 +245,7 @@ const ModuleRouteGuard: React.FC<{
   const { enabledModuleCodes, isLoadingModules } = useUnit();
   const def = MODULE_CATALOG[moduleCode];
 
-  if (def.ownerOnly && user?.role !== 'OWNER') {
+  if (def.ownerOnly && !isAdminOrOwner(user?.role)) {
     return <ForbiddenScreen reason="owner_only" />;
   }
 
@@ -254,6 +257,14 @@ const ModuleRouteGuard: React.FC<{
     return <ForbiddenScreen reason="module_disabled" moduleName={def.name} />;
   }
 
+  return <>{children}</>;
+};
+
+const SuperAdminRouteGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user } = useAuth();
+  if (!isSuperAdmin(user?.role)) {
+    return <ForbiddenScreen reason="super_admin_only" />;
+  }
   return <>{children}</>;
 };
 
@@ -297,7 +308,7 @@ const ModuleRoutePlaceholder: React.FC<{ moduleCode: CanonicalModuleCode }> = ({
   const navigate = useNavigate();
   const def = MODULE_CATALOG[moduleCode];
 
-  if (def.ownerOnly && user?.role !== 'OWNER') {
+  if (def.ownerOnly && !isAdminOrOwner(user?.role)) {
     return <ForbiddenScreen reason="owner_only" />;
   }
 
@@ -426,7 +437,9 @@ export const AppRoutes: React.FC = () => {
         path="/configuracoes/modulos"
         element={
           <ProtectedLazyRoute showBottomNav={true}>
-            <ModulesSettingsPage />
+            <SuperAdminRouteGuard>
+              <ModulesSettingsPage />
+            </SuperAdminRouteGuard>
           </ProtectedLazyRoute>
         }
       />
@@ -741,11 +754,15 @@ export const AppRoutes: React.FC = () => {
 export const App: React.FC = () => {
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <UnitProvider>
-          <AppRoutes />
-        </UnitProvider>
-      </AuthProvider>
+      <PwaInstallProvider>
+        <AuthProvider>
+          <UnitProvider>
+            <AiFormFillProvider>
+              <AppRoutes />
+            </AiFormFillProvider>
+          </UnitProvider>
+        </AuthProvider>
+      </PwaInstallProvider>
     </ThemeProvider>
   );
 };

@@ -181,11 +181,11 @@ class ReceivableService:
                             f"Dívida total ficaria em R$ {new_total_debt:.2f}."
                         ),
                     )
-                # Valida se quem aprovou é de fato OWNER ativo
+                # Valida se quem aprovou é de fato OWNER ou SUPER_ADMIN ativo
                 approver = db.execute(
                     sa.select(User).where(User.id == approved_by)
                 ).scalar_one_or_none()
-                if not approver or approver.role != UserRole.OWNER.value or not approver.is_active:
+                if not approver or not UserRole.is_owner_or_above(approver.role) or not approver.is_active:
                     raise AppException(
                         status_code=403,
                         code="FORBIDDEN",

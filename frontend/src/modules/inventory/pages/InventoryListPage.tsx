@@ -18,7 +18,7 @@ import {
   SearchInput,
   SkeletonCard,
 } from '../../../design-system';
-import { formatCurrencyBRL } from '../../../utils/format';
+import { formatCurrencyBRL, isAdminOrOwner } from '../../../utils/format';
 import {
   CATEGORY_DEFINITIONS,
   TIRE_CONDITION_DEFINITIONS,
@@ -30,7 +30,7 @@ export const InventoryListPage: React.FC = () => {
   const { user } = useAuth();
   const { activeUnit } = useUnit();
   const navigate = useNavigate();
-  const isOwner = user?.role === 'OWNER';
+  const isOwner = isAdminOrOwner(user?.role);
 
   const [products, setProducts] = useState<ProductResponse[]>([]);
   const [alerts, setAlerts] = useState<InventoryAlertsResponse | null>(null);

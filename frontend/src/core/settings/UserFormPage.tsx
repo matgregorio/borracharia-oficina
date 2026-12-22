@@ -9,6 +9,7 @@ import {
   SkeletonCard,
   TextField,
 } from '../../design-system';
+import { isAdminOrOwner, isSuperAdmin } from '../../utils/format';
 import { useAuth } from '../auth/AuthContext';
 import { AppShell, ForbiddenScreen } from '../layout/AppShell';
 import { useUnit } from '../units/UnitContext';
@@ -53,8 +54,11 @@ export const UserFormPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
+  const requesterIsAdminOrOwner = isAdminOrOwner(user?.role);
+  const requesterIsSuperAdmin = isSuperAdmin(user?.role);
+
   useEffect(() => {
-    if (!isEditing || !id || user?.role !== 'OWNER') return;
+    if (!isEditing || !id || !requesterIsAdminOrOwner) return;
     let mounted = true;
     const loadUser = async () => {
       setIsLoadingData(true);
@@ -86,9 +90,9 @@ export const UserFormPage: React.FC = () => {
     return () => {
       mounted = false;
     };
-  }, [id, isEditing, user, units]);
+  }, [id, isEditing, requesterIsAdminOrOwner, units]);
 
-  if (user?.role !== 'OWNER') {
+  if (!requesterIsAdminOrOwner) {
     return <ForbiddenScreen reason="owner_only" />;
   }
 
@@ -334,6 +338,27 @@ export const UserFormPage: React.FC = () => {
                   Acesso total às duas unidades, caixa, lucro e ajustes.
                 </div>
               </button>
+
+              {requesterIsSuperAdmin && (
+                <button
+                  type="button"
+                  aria-pressed={role === 'SUPER_ADMIN'}
+                  data-testid="user-form-role-SUPER_ADMIN"
+                  onClick={() => setRole('SUPER_ADMIN')}
+                  className={`min-h-[64px] rounded-xl border p-3.5 text-left transition-tactile active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent touch-manipulation ${
+                    role === 'SUPER_ADMIN'
+                      ? 'border-violet-500 bg-violet-50 text-violet-950 dark:border-violet-400 dark:bg-violet-950/60 dark:text-violet-100'
+                      : 'border-border bg-surface-card text-ink-primary'
+                  }`}
+                >
+                  <div className="text-lg font-bold">
+                    SuperAdmin {role === 'SUPER_ADMIN' ? '✓' : ''}
+                  </div>
+                  <div className="text-xs-safe text-ink-secondary">
+                    Governança total da plataforma, módulos por unidade e todos os usuários.
+                  </div>
+                </button>
+              )}
             </div>
           </div>
 
@@ -382,7 +407,9 @@ export const UserFormPage: React.FC = () => {
             </div>
           ) : (
             <p className="rounded-xl border border-border bg-surface-card p-3 text-xs-safe font-semibold text-ink-secondary">
-              ℹ️ Donos têm acesso automático às duas unidades.
+              {role === 'SUPER_ADMIN'
+                ? 'ℹ️ SuperAdmin tem acesso global automático às duas unidades e aos módulos.'
+                : 'ℹ️ Donos têm acesso automático às duas unidades.'}
             </p>
           )}
 

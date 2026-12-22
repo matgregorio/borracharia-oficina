@@ -10,9 +10,16 @@ import {
   Toast,
   type IconName,
 } from '../../design-system';
-import { formatUserRole, triggerHapticFeedback } from '../../utils/format';
+import {
+  formatUserRole,
+  isAdminOrOwner,
+  isSuperAdmin,
+  triggerHapticFeedback,
+} from '../../utils/format';
 import { useAuth } from '../auth/AuthContext';
 import { AiAssistantDrawer } from '../ai/AiAssistantDrawer';
+import { DraggableAiFab } from '../ai/DraggableAiFab';
+import { resolveAiScreenContext } from '../ai/screenContext';
 import { ThemeToggleButton } from '../theme/ThemeToggleButton';
 import {
   isModuleVisibleForUser,
@@ -102,7 +109,7 @@ const ModulesDrawerModal: React.FC<ModulesDrawerModalProps> = ({ isOpen, onClose
   const location = useLocation();
   const navigate = useNavigate();
 
-  const isOwner = user?.role === 'OWNER';
+  const isOwner = isAdminOrOwner(user?.role);
   const isBorracharia = (activeUnit?.slug || 'borracharia') === 'borracharia';
 
   const items = useMemo<NavDrawerItem[]>(() => {
@@ -253,7 +260,7 @@ const QuickActionModal: React.FC<QuickActionModalProps> = ({ isOpen, onClose }) 
   const { activeUnit, isModuleEnabledForActiveUnit } = useUnit();
   const navigate = useNavigate();
 
-  const isOwner = user?.role === 'OWNER';
+  const isOwner = isAdminOrOwner(user?.role);
   const isBorracharia = (activeUnit?.slug || 'borracharia') === 'borracharia';
 
   const actions = useMemo<QuickActionItem[]>(() => {
@@ -484,7 +491,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   const [fallbackSearchOpen, setFallbackSearchOpen] = useState(false);
   const [fallbackAiOpen, setFallbackAiOpen] = useState(false);
 
-  const isOwner = user?.role === 'OWNER';
+  const isOwner = isAdminOrOwner(user?.role);
   const activeSlug = activeUnit?.slug || 'borracharia';
   const isBorracharia = activeSlug === 'borracharia';
 
@@ -814,7 +821,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   const location = useLocation();
   const navigate = useNavigate();
 
-  const isOwner = user?.role === 'OWNER';
+  const isOwner = isAdminOrOwner(user?.role);
   const isBorracharia = (activeUnit?.slug || 'borracharia') === 'borracharia';
 
   const activeModules = useMemo(() => {
@@ -975,13 +982,14 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
               path: '/configuracoes',
               isActive: isSettingsHomeActive,
             })}
-            {renderLink({
-              id: 'settings-modules',
-              label: 'Módulos',
-              icon: 'sliders',
-              path: '/configuracoes/modulos',
-              isActive: isModulesSettingsActive,
-            })}
+            {isSuperAdmin(user?.role) &&
+              renderLink({
+                id: 'settings-modules',
+                label: 'Módulos',
+                icon: 'sliders',
+                path: '/configuracoes/modulos',
+                isActive: isModulesSettingsActive,
+              })}
             {renderLink({
               id: 'settings-users',
               label: 'Equipe',
@@ -1047,7 +1055,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   const navigate = useNavigate();
   const [fallbackModulesOpen, setFallbackModulesOpen] = useState(false);
 
-  const isOwner = user?.role === 'OWNER';
+  const isOwner = isAdminOrOwner(user?.role);
   const isBorracharia = (activeUnit?.slug || 'borracharia') === 'borracharia';
   const showWorkOrders = isModuleEnabledForActiveUnit('work_orders');
   const showInventory = isModuleEnabledForActiveUnit('inventory');
@@ -1244,6 +1252,27 @@ export const AppShell: React.FC<AppShellProps> = ({
   const [quickActionOpen, setQuickActionOpen] = useState(false);
   const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
+  const [aiAutoRecord, setAiAutoRecord] = useState(false);
+
+  const screenContext = useMemo(
+    () => resolveAiScreenContext(location.pathname, activeUnit?.slug),
+    [location.pathname, activeUnit?.slug]
+  );
+
+  const openAiChat = useCallback(() => {
+    setAiAutoRecord(false);
+    setAiDrawerOpen(true);
+  }, []);
+
+  const openAiQuickMic = useCallback(() => {
+    setAiAutoRecord(true);
+    setAiDrawerOpen(true);
+  }, []);
+
+  const closeAiDrawer = useCallback(() => {
+    setAiDrawerOpen(false);
+    setAiAutoRecord(false);
+  }, []);
 
   // Preservação de contexto ao trocar de unidade: redireciona sub-rotas de detalhe para listagem raiz
   const prevUnitIdRef = useRef<string | undefined>(activeUnit?.id);
@@ -1265,6 +1294,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       setQuickActionOpen(false);
       setGlobalSearchOpen(false);
       setAiDrawerOpen(false);
+      setAiAutoRecord(false);
 
       const redirectTo = resolveUnitSwitchRedirect(location.pathname);
       if (redirectTo && redirectTo !== location.pathname) {
@@ -1307,7 +1337,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
       <DesktopSidebar
         onOpenQuickAction={() => setQuickActionOpen(true)}
-        onOpenAiAssistant={() => setAiDrawerOpen(true)}
+        onOpenAiAssistant={openAiChat}
       />
       <OfflineBanner />
       <TopHeader
@@ -1316,7 +1346,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         onOpenModules={() => setModulesDrawerOpen(true)}
         onOpenQuickAction={() => setQuickActionOpen(true)}
         onOpenGlobalSearch={() => setGlobalSearchOpen(true)}
-        onOpenAiAssistant={() => setAiDrawerOpen(true)}
+        onOpenAiAssistant={openAiChat}
         onSwitchUnit={handleSwitchUnit}
       />
       <Toast message={toastMessage} onDismiss={dismissToast} />
@@ -1352,37 +1382,27 @@ export const AppShell: React.FC<AppShellProps> = ({
         isOpen={globalSearchOpen}
         onClose={() => setGlobalSearchOpen(false)}
       />
-      {!bottomAction && !aiDrawerOpen && (
-        <button
-          type="button"
-          data-testid="floating-ai-assistant-button"
-          aria-label="Abrir Chat com IA por texto ou áudio"
-          title="Assistente IA (Texto ou Áudio)"
-          onClick={() => {
-            triggerHapticFeedback(15);
-            setAiDrawerOpen(true);
-          }}
-          className={`fixed right-4 lg:right-6 z-30 inline-flex min-h-[48px] items-center gap-2 rounded-full border border-violet-400/50 bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(109,40,217,0.35)] hover:bg-violet-500 active:bg-violet-700 active:scale-[0.95] transition-tactile touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
-            showBottomNav
-              ? 'bottom-[calc(5.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-6'
-              : 'bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] lg:bottom-6'
-          }`}
-        >
-          <SystemIcon name="sparkles" className="h-4 w-4 shrink-0" />
-          <span>Chat IA</span>
-        </button>
-      )}
+      <DraggableAiFab
+        isDrawerOpen={aiDrawerOpen}
+        hasBottomNav={showBottomNav}
+        hasBottomAction={Boolean(bottomAction)}
+        isFormScreen={screenContext.screen_type === 'form'}
+        onOpenChat={openAiChat}
+        onOpenQuickMic={openAiQuickMic}
+      />
 
       <AiAssistantDrawer
         isOpen={aiDrawerOpen}
-        onClose={() => setAiDrawerOpen(false)}
+        onClose={closeAiDrawer}
+        autoStartRecording={aiAutoRecord}
+        onAutoStartHandled={() => setAiAutoRecord(false)}
       />
     </div>
   );
 };
 
 export interface ForbiddenScreenProps {
-  reason: 'owner_only' | 'module_disabled';
+  reason: 'owner_only' | 'super_admin_only' | 'module_disabled';
   moduleName?: string;
 }
 
@@ -1396,7 +1416,22 @@ export const ForbiddenScreen: React.FC<ForbiddenScreenProps> = ({ reason, module
         data-testid="forbidden-screen"
         className="rounded-lg border border-border bg-surface-card p-6 space-y-4 text-center shadow-[0_1px_2px_rgba(9,9,11,0.04)] max-w-lg mx-auto"
       >
-        {reason === 'owner_only' ? (
+        {reason === 'super_admin_only' ? (
+          <>
+            <div
+              className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg border border-violet-300/60 bg-violet-50 text-violet-700 dark:border-violet-500/35 dark:bg-violet-950/50 dark:text-violet-300"
+              aria-hidden="true"
+            >
+              <SystemIcon name="shield" className="h-5 w-5" />
+            </div>
+            <h2 className="text-lg font-semibold text-ink-primary tracking-tight">
+              Área exclusiva do SuperAdmin
+            </h2>
+            <p className="text-sm text-ink-secondary">
+              Apenas o SuperAdmin pode ativar, desativar ou editar módulos do sistema.
+            </p>
+          </>
+        ) : reason === 'owner_only' ? (
           <>
             <div
               className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-surface-muted text-ink-secondary"

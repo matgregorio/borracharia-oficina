@@ -7,7 +7,7 @@ import {
   ModuleSwitchCard,
   SkeletonCard,
 } from '../../design-system';
-import { triggerHapticFeedback } from '../../utils/format';
+import { isSuperAdmin, triggerHapticFeedback } from '../../utils/format';
 import { useAuth } from '../auth/AuthContext';
 import { AppShell, ForbiddenScreen } from '../layout/AppShell';
 import {
@@ -33,8 +33,8 @@ export const ModulesSettingsPage: React.FC = () => {
   const [showFiscalConfigShortcut, setShowFiscalConfigShortcut] = useState(false);
   const [togglingCode, setTogglingCode] = useState<string | null>(null);
 
-  if (user?.role !== 'OWNER') {
-    return <ForbiddenScreen reason="owner_only" />;
+  if (!isSuperAdmin(user?.role)) {
+    return <ForbiddenScreen reason="super_admin_only" />;
   }
 
   const activeSlug = activeUnit?.slug || 'borracharia';

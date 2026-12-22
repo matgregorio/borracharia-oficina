@@ -17,7 +17,7 @@ import {
   SearchInput,
   SkeletonCard,
 } from '../../../design-system';
-import { formatCurrencyBRL } from '../../../utils/format';
+import { formatCurrencyBRL, isAdminOrOwner } from '../../../utils/format';
 import { WORK_ORDER_STATUS_DEFINITIONS } from '../types';
 
 type FilterTab = 'ALL' | 'OPEN' | 'IN_PROGRESS' | 'WAITING_PARTS' | 'COMPLETED';
@@ -26,7 +26,7 @@ export const WorkOrdersListPage: React.FC = () => {
   const { user } = useAuth();
   const { activeUnit } = useUnit();
   const navigate = useNavigate();
-  const isOwner = user?.role === 'OWNER';
+  const isOwner = isAdminOrOwner(user?.role);
 
   const [orders, setOrders] = useState<WorkOrderResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);

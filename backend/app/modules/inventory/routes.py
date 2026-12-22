@@ -73,7 +73,7 @@ def get_inventory_products(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> PaginatedProductsResponse:
-    is_owner = current_user.role == UserRole.OWNER.value
+    is_owner = UserRole.is_owner_or_above(current_user.role)
     return list_products(
         db=db,
         unit_id=unit.id,
@@ -119,7 +119,7 @@ def get_inventory_product(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ProductOwnerResponse | ProductEmployeeResponse:
-    is_owner = current_user.role == UserRole.OWNER.value
+    is_owner = UserRole.is_owner_or_above(current_user.role)
     return get_product(
         db=db,
         unit_id=unit.id,
@@ -206,7 +206,7 @@ def get_inventory_movements(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> PaginatedStockMovementsResponse:
-    is_owner = current_user.role == UserRole.OWNER.value
+    is_owner = UserRole.is_owner_or_above(current_user.role)
     return list_movements(
         db=db,
         unit_id=unit.id,
@@ -287,7 +287,7 @@ def get_inventory_alerts(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> InventoryAlertsResponse:
-    is_owner = current_user.role == UserRole.OWNER.value
+    is_owner = UserRole.is_owner_or_above(current_user.role)
     return get_alerts(
         db=db,
         unit_id=unit.id,

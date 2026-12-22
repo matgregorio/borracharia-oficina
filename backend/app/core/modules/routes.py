@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.core.auth.dependencies import (
     get_current_user,
-    require_owner,
+    require_super_admin,
     require_unit_access,
 )
 from app.core.modules.schemas import UnitModuleResponse, UnitModuleUpdateRequest
@@ -30,7 +30,7 @@ def patch_unit_module(
     payload: UnitModuleUpdateRequest,
     request: Request,
     unit: Unit = Depends(require_unit_access),
-    actor: User = Depends(require_owner),
+    actor: User = Depends(require_super_admin),
     db: Session = Depends(get_db),
 ) -> UnitModuleResponse:
     ip_address = request.client.host if request.client else None

@@ -9,7 +9,11 @@ import { useAuth } from '../../../core/auth/AuthContext';
 import { AppShell } from '../../../core/layout/AppShell';
 import { useUnit } from '../../../core/units/UnitContext';
 import { AlertBanner, Card, EmptyState, SkeletonCard } from '../../../design-system';
-import { formatCurrencyBRL, formatDateBR } from '../../../utils/format';
+import {
+  formatCurrencyBRL,
+  formatDateBR,
+  isAdminOrOwner,
+} from '../../../utils/format';
 import { STOCK_MOVEMENT_TYPE_LABELS } from '../types';
 
 type MovementFilterTab = 'ALL' | StockMovementType;
@@ -20,7 +24,7 @@ export const StockMovementsPage: React.FC = () => {
 
   const { user } = useAuth();
   const { activeUnit } = useUnit();
-  const isOwner = user?.role === 'OWNER';
+  const isOwner = isAdminOrOwner(user?.role);
 
   const [movements, setMovements] = useState<StockMovementResponse[]>([]);
   const [totalMovements, setTotalMovements] = useState(0);

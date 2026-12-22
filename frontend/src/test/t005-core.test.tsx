@@ -251,13 +251,17 @@ describe('T-005 — Login, Cliente HTTP / Refresh, Unidades, Home e Configuraç�
   });
 
   it('exibe erro claro de conflito 409 ao tentar desligar módulo com dependentes ativos e atualiza menu ao desligar módulo sem dependentes', async () => {
-    saveTokens(mockOwnerToken);
+    const mockSuperAdminToken: TokenResponse = {
+      ...mockOwnerToken,
+      user: { ...mockOwnerToken.user, role: 'SUPER_ADMIN', full_name: 'Mateus SuperAdmin' },
+    };
+    saveTokens(mockSuperAdminToken);
     let currentModules = [...mockModules];
 
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.endsWith('/auth/me')) {
-        return new Response(JSON.stringify(mockOwnerToken.user), { status: 200 });
+        return new Response(JSON.stringify(mockSuperAdminToken.user), { status: 200 });
       }
       if (url.endsWith('/units')) {
         return new Response(JSON.stringify(mockUnits), { status: 200 });
@@ -322,7 +326,7 @@ describe('T-005 — Login, Cliente HTTP / Refresh, Unidades, Home e Configuraç�
   it('autentica conta Google pré-cadastrada (allowlist) com sucesso e bloqueia e-mail não autorizado com 403 EMAIL_NOT_AUTHORIZED', async () => {
     const engine = new MockApiEngine(false);
 
-    // 1. Validação direta no motor allowlist: mateusgregorio178@gmail.com entra como OWNER
+    // 1. Validação direta no motor allowlist: mateusgregorio178@gmail.com entra como SUPER_ADMIN
     const okRes = engine.handle({
       method: 'POST',
       path: '/auth/google',
@@ -330,7 +334,7 @@ describe('T-005 — Login, Cliente HTTP / Refresh, Unidades, Home e Configuraç�
     });
     expect(okRes.status).toBe(200);
     expect((okRes.body as TokenResponse).user.email).toBe('mateusgregorio178@gmail.com');
-    expect((okRes.body as TokenResponse).user.role).toBe('OWNER');
+    expect((okRes.body as TokenResponse).user.role).toBe('SUPER_ADMIN');
 
     // 2. E-mail não pré-cadastrado é bloqueado com 403 EMAIL_NOT_AUTHORIZED
     const deniedRes = engine.handle({
@@ -429,7 +433,7 @@ describe('T-005 — Login, Cliente HTTP / Refresh, Unidades, Home e Configuraç�
     });
     await waitFor(() => {
       expect(screen.getByTestId('header-user-greeting')).toHaveTextContent(
-        'Olá, Mateus Gregório (Dono)'
+        'Olá, Mateus Gregório (SuperAdmin)'
       );
     });
 

@@ -1,7 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { apiClient, ApiError } from '../../../api/client';
 import type { ClientResponse, VehicleResponse, VehicleType } from '../../../api/schema';
+import {
+  useAiFormFill,
+  type AiFormFillValues,
+} from '../../../core/ai/AiFormFillContext';
 import { useUnit } from '../../../core/units/UnitContext';
 import { AppShell } from '../../../core/layout/AppShell';
 import {
@@ -235,6 +239,115 @@ export const NewSchedulePage: React.FC = () => {
     setServiceDescription(`${trimmed} + ${preset.label}`);
     setDurationMinutes((prev) => snapDurationToOption(Math.max(prev, preset.durationMinutes) + 30));
   };
+
+  const handleAiFormFill = useCallback(
+    (values: AiFormFillValues): number => {
+      let filledCount = 0;
+
+      const rawPlate = values.license_plate;
+      let matchedVehicle = false;
+      if (rawPlate !== null && rawPlate !== undefined && String(rawPlate).trim() !== '') {
+        const normalizedPlate = normalizeLicensePlate(String(rawPlate));
+        if (normalizedPlate) {
+          const foundVehicle =
+            vehicles.find(
+              (v) => normalizeLicensePlate(v.license_plate) === normalizedPlate
+            ) ||
+            vehicles.find((v) =>
+              normalizeLicensePlate(v.license_plate).includes(normalizedPlate)
+            );
+          if (foundVehicle) {
+            setSelectedVehicleId(foundVehicle.id);
+            setSelectedClientId(foundVehicle.client_id);
+            setMismatchError(null);
+            matchedVehicle = true;
+            filledCount += 1;
+          }
+        }
+      }
+
+      if (!matchedVehicle) {
+        const rawClientName = values.client_name;
+        if (
+          rawClientName !== null &&
+          rawClientName !== undefined &&
+          String(rawClientName).trim() !== ''
+        ) {
+          const needle = String(rawClientName).trim().toLowerCase();
+          const foundClient = clients.find(
+            (c) =>
+              c.full_name.toLowerCase().includes(needle) ||
+              (c.nickname && c.nickname.toLowerCase().includes(needle))
+          );
+          if (foundClient) {
+            setSelectedClientId(foundClient.id);
+            setMismatchError(null);
+            filledCount += 1;
+          }
+        }
+      }
+
+      const rawDate = values.scheduled_date;
+      if (rawDate !== null && rawDate !== undefined && String(rawDate).trim() !== '') {
+        const dateStr = String(rawDate).trim();
+        if (isValidISODate(dateStr)) {
+          setScheduledDate(dateStr);
+          filledCount += 1;
+        }
+      }
+
+      const rawTime = values.scheduled_time;
+      if (rawTime !== null && rawTime !== undefined && String(rawTime).trim() !== '') {
+        const timeMatch = String(rawTime)
+          .trim()
+          .match(/^(\d{1,2}):(\d{2})/);
+        if (timeMatch) {
+          const hh = Number(timeMatch[1]);
+          const mm = Number(timeMatch[2]);
+          if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+            setScheduledTime(
+              `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`
+            );
+            filledCount += 1;
+          }
+        }
+      }
+
+      const rawDuration = values.estimated_duration_minutes;
+      if (
+        rawDuration !== null &&
+        rawDuration !== undefined &&
+        String(rawDuration).trim() !== ''
+      ) {
+        const parsed = Number(rawDuration);
+        if (Number.isFinite(parsed) && parsed > 0) {
+          setDurationMinutes(snapDurationToOption(parsed));
+          filledCount += 1;
+        }
+      }
+
+      const rawServiceDesc = values.service_description;
+      if (
+        rawServiceDesc !== null &&
+        rawServiceDesc !== undefined &&
+        String(rawServiceDesc).trim() !== ''
+      ) {
+        setServiceDescription(String(rawServiceDesc).trim());
+        filledCount += 1;
+      }
+
+      const rawNotes = values.notes;
+      if (rawNotes !== null && rawNotes !== undefined && String(rawNotes).trim() !== '') {
+        setNotes(String(rawNotes).trim());
+        filledCount += 1;
+      }
+
+      return filledCount;
+    },
+    [clients, vehicles]
+  );
+
+  useAiFormFill('schedule_new', handleAiFormFill);
 
   const handleOpenQuickCreate = () => {
     setQuickCreateError(null);

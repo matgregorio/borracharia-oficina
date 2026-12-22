@@ -12,7 +12,11 @@ import {
   SkeletonCard,
   TextField,
 } from '../../../design-system';
-import { formatDateBR, triggerHapticFeedback } from '../../../utils/format';
+import {
+  formatDateBR,
+  isAdminOrOwner,
+  triggerHapticFeedback,
+} from '../../../utils/format';
 import { fiscalApi } from '../api';
 import { FiscalProductionConfirmModal } from '../components/FiscalProductionConfirmModal';
 import type {
@@ -154,7 +158,7 @@ export const FiscalConfigPage: React.FC = () => {
   }, []);
 
   const loadConfig = useCallback(async () => {
-    if (!activeUnit || user?.role !== 'OWNER') return;
+    if (!activeUnit || !isAdminOrOwner(user?.role)) return;
     setIsLoading(true);
     setErrorMessage(null);
     try {
@@ -175,7 +179,7 @@ export const FiscalConfigPage: React.FC = () => {
     void loadConfig();
   }, [loadConfig]);
 
-  if (user && user.role !== 'OWNER') {
+  if (user && !isAdminOrOwner(user.role)) {
     return <ForbiddenScreen reason="owner_only" />;
   }
 

@@ -70,7 +70,7 @@ def create_receivable(
     db: Session = Depends(get_db),
     actor: User = Depends(get_current_user),
 ) -> ReceivableResponse:
-    is_owner = actor.role == UserRole.OWNER.value
+    is_owner = UserRole.is_owner_or_above(actor.role)
     return receivable_service.create_receivable(
         db=db,
         unit_id=unit_id,

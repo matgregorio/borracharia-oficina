@@ -113,7 +113,7 @@ def list_clients(
         )
         counts_by_client = {cid: int(cnt) for cid, cnt in rows}
 
-    is_owner = current_user.role == UserRole.OWNER.value
+    is_owner = UserRole.is_owner_or_above(current_user.role)
     items = [
         _to_client_response(
             c,
@@ -137,7 +137,7 @@ def create_client(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ClientResponse:
-    is_owner = current_user.role == UserRole.OWNER.value
+    is_owner = UserRole.is_owner_or_above(current_user.role)
     credit_limit = Decimal(payload.credit_limit) if payload.credit_limit else Decimal("0.00")
 
     if not is_owner and credit_limit > Decimal("0.00"):
@@ -199,7 +199,7 @@ def get_client(
             message="Cliente não encontrado.",
         )
 
-    is_owner = current_user.role == UserRole.OWNER.value
+    is_owner = UserRole.is_owner_or_above(current_user.role)
     vehicles = (
         db.query(Vehicle)
         .filter(Vehicle.client_id == client.id)
@@ -237,7 +237,7 @@ def update_client(
             message="Cliente não encontrado.",
         )
 
-    is_owner = current_user.role == UserRole.OWNER.value
+    is_owner = UserRole.is_owner_or_above(current_user.role)
     data = payload.model_dump(exclude_unset=True)
 
     if "credit_limit" in data and not is_owner:

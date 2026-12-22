@@ -50,7 +50,10 @@ export type IconName =
   | 'stop'
   | 'send'
   | 'sun'
-  | 'moon';
+  | 'moon'
+  | 'camera'
+  | 'download'
+  | 'grip';
 
 const EMOJI_TO_ICON_MAP: Record<string, IconName> = {
   '📦': 'inventory',
@@ -496,6 +499,35 @@ export const SystemIcon: React.FC<SystemIconProps> = ({
       return (
         <svg {...svgProps}>
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+      );
+
+    case 'camera':
+      return (
+        <svg {...svgProps}>
+          <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z" />
+          <circle cx="12" cy="13" r="3" />
+        </svg>
+      );
+
+    case 'download':
+      return (
+        <svg {...svgProps}>
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" y1="15" x2="12" y2="3" />
+        </svg>
+      );
+
+    case 'grip':
+      return (
+        <svg {...svgProps}>
+          <circle cx="9" cy="6" r="1" fill="currentColor" stroke="none" />
+          <circle cx="9" cy="12" r="1" fill="currentColor" stroke="none" />
+          <circle cx="9" cy="18" r="1" fill="currentColor" stroke="none" />
+          <circle cx="15" cy="6" r="1" fill="currentColor" stroke="none" />
+          <circle cx="15" cy="12" r="1" fill="currentColor" stroke="none" />
+          <circle cx="15" cy="18" r="1" fill="currentColor" stroke="none" />
         </svg>
       );
 

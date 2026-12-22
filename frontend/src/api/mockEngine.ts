@@ -27,7 +27,7 @@ interface StoredUser {
   avatar_url: string | null;
   full_name: string;
   password: string | null;
-  role: 'OWNER' | 'EMPLOYEE';
+  role: 'SUPER_ADMIN' | 'OWNER' | 'EMPLOYEE';
   unit_id: string | null;
   is_active: boolean;
   created_at: string;
@@ -181,7 +181,7 @@ function createInitialState(): MockState {
         avatar_url: null,
         full_name: 'Mateus Gregório',
         password: null,
-        role: 'OWNER',
+        role: 'SUPER_ADMIN',
         unit_id: null,
         is_active: true,
         created_at: createdAt,
@@ -1362,10 +1362,13 @@ export class MockApiEngine {
                 u.avatar_url = null;
               }
             }
-            const hasInitialOwner = parsed.users.some(
+            const mateusUser = parsed.users.find(
               (u) => (u.email || '').toLowerCase() === 'mateusgregorio178@gmail.com'
             );
-            if (!hasInitialOwner) {
+            if (mateusUser) {
+              mateusUser.role = 'SUPER_ADMIN';
+              mateusUser.unit_id = null;
+            } else {
               parsed.users.unshift({
                 id: USER_MATEUS_ID,
                 username: 'mateusgregorio178',
@@ -1373,7 +1376,7 @@ export class MockApiEngine {
                 avatar_url: null,
                 full_name: 'Mateus Gregório',
                 password: null,
-                role: 'OWNER',
+                role: 'SUPER_ADMIN',
                 unit_id: null,
                 is_active: true,
                 created_at: nowISO(),
@@ -1577,7 +1580,8 @@ export class MockApiEngine {
     if (!user) {
       return this.err(401, 'UNAUTHORIZED', 'Autenticação obrigatória.');
     }
-    const isOwner = user.role === 'OWNER';
+    const isSuperAdmin = user.role === 'SUPER_ADMIN';
+    const isOwner = user.role === 'OWNER' || isSuperAdmin;
 
     if (method === 'GET' && path === '/auth/me') {
       return { status: 200, body: this.toUserProfile(user) };
@@ -1608,7 +1612,13 @@ export class MockApiEngine {
 
     const unitModToggleMatch = /^\/units\/([^/]+)\/modules\/([^/]+)$/.exec(path);
     if (method === 'PATCH' && unitModToggleMatch) {
-      if (!isOwner) return this.err(403, 'FORBIDDEN', 'Apenas donos podem gerenciar módulos.');
+      if (!isSuperAdmin) {
+        return this.err(
+          403,
+          'SUPER_ADMIN_REQUIRED',
+          'Apenas o SuperAdmin pode ligar ou desligar módulos da unidade.'
+        );
+      }
       const [, unitId, code] = unitModToggleMatch;
       const mods = this.state.unitModules[unitId] || [];
       const target = mods.find((m) => m.module_code === code);
@@ -1643,12 +1653,22 @@ export class MockApiEngine {
     if (path === '/users') {
       if (!isOwner) return this.err(403, 'FORBIDDEN', 'Apenas donos podem gerenciar usuários.');
       if (method === 'GET') {
+        const visibleUsers = isSuperAdmin
+          ? this.state.users
+          : this.state.users.filter((u) => u.role !== 'SUPER_ADMIN');
         return {
           status: 200,
-          body: this.state.users.map(({ password: _p, ...u }) => u),
+          body: visibleUsers.map(({ password: _p, ...u }) => u),
         };
       }
       if (method === 'POST') {
+        if (body.role === 'SUPER_ADMIN' && !isSuperAdmin) {
+          return this.err(
+            403,
+            'SUPER_ADMIN_REQUIRED',
+            'Apenas o SuperAdmin pode cadastrar usuários com perfil SuperAdmin.'
+          );
+        }
         const rawEmail = body.email !== undefined && body.email !== null ? String(body.email).trim().toLowerCase() : '';
         const email = rawEmail || null;
         if (email && !email.includes('@')) {
@@ -1671,6 +1691,13 @@ export class MockApiEngine {
           return this.err(409, 'USERNAME_ALREADY_EXISTS', 'Nome de usuário já está em uso.');
         }
 
+        const nextRole: StoredUser['role'] =
+          body.role === 'SUPER_ADMIN'
+            ? 'SUPER_ADMIN'
+            : body.role === 'OWNER'
+            ? 'OWNER'
+            : 'EMPLOYEE';
+
         const created: StoredUser = {
           id: this.nextId('22222222'),
           username,
@@ -1678,8 +1705,8 @@ export class MockApiEngine {
           avatar_url: null,
           full_name: String(body.full_name || username),
           password: body.password ? String(body.password) : null,
-          role: body.role === 'OWNER' ? 'OWNER' : 'EMPLOYEE',
-          unit_id: body.role === 'OWNER' ? null : (body.unit_id || UNIT_BORRACHARIA_ID),
+          role: nextRole,
+          unit_id: nextRole === 'EMPLOYEE' ? (body.unit_id || UNIT_BORRACHARIA_ID) : null,
           is_active: body.is_active !== false,
           created_at: nowISO(),
         };
@@ -1694,12 +1721,21 @@ export class MockApiEngine {
     if (userIdMatch) {
       if (!isOwner) return this.err(403, 'FORBIDDEN', 'Apenas donos.');
       const target = this.state.users.find((u) => u.id === userIdMatch[1]);
-      if (!target) return this.err(404, 'USER_NOT_FOUND', 'Usuário não encontrado.');
+      if (!target || (target.role === 'SUPER_ADMIN' && !isSuperAdmin)) {
+        return this.err(404, 'USER_NOT_FOUND', 'Usuário não encontrado.');
+      }
       if (method === 'GET') {
         const { password: _p, ...safe } = target;
         return { status: 200, body: safe };
       }
       if (method === 'PATCH') {
+        if (body.role === 'SUPER_ADMIN' && !isSuperAdmin) {
+          return this.err(
+            403,
+            'SUPER_ADMIN_REQUIRED',
+            'Apenas o SuperAdmin pode atribuir o perfil SuperAdmin.'
+          );
+        }
         if (body.email !== undefined) {
           const normalizedEmail = body.email ? String(body.email).trim().toLowerCase() : null;
           if (
@@ -1718,7 +1754,12 @@ export class MockApiEngine {
         }
         if (body.full_name !== undefined) target.full_name = String(body.full_name);
         if (body.password) target.password = String(body.password);
-        if (body.role !== undefined) target.role = body.role;
+        if (body.role !== undefined) {
+          target.role = body.role;
+          if (body.role === 'OWNER' || body.role === 'SUPER_ADMIN') {
+            target.unit_id = null;
+          }
+        }
         if (body.unit_id !== undefined) target.unit_id = body.unit_id;
         if (body.is_active !== undefined) target.is_active = Boolean(body.is_active);
         this.saveState();
@@ -3005,21 +3046,69 @@ export class MockApiEngine {
     if (method === 'POST' && sub === '/ai/interpret') {
       const rawText = typeof body?.text === 'string' ? body.text.trim() : '';
       const hasAudio = Boolean(body?.audio_received);
+      const hasImage = Boolean(body?.image_received);
       const unitSlug = unit?.slug || 'borracharia';
 
-      if (!rawText && !hasAudio) {
+      let screenContext: Record<string, any> | null = null;
+      if (typeof body?.screen_context_json === 'string' && body.screen_context_json.trim()) {
+        try {
+          const parsedCtx = JSON.parse(body.screen_context_json);
+          if (parsedCtx && typeof parsedCtx === 'object') {
+            screenContext = parsedCtx as Record<string, any>;
+          }
+        } catch {
+          screenContext = null;
+        }
+      } else if (body?.screen_context && typeof body.screen_context === 'object') {
+        screenContext = body.screen_context as Record<string, any>;
+      }
+
+      if (!rawText && !hasAudio && !hasImage) {
         return this.err(
           400,
           'AI_EMPTY_INPUT',
-          'Envie uma mensagem de texto ou grave um áudio para o assistente interpretar.'
+          'Envie uma mensagem de texto, grave um áudio ou anexe uma foto para o assistente interpretar.'
         );
       }
 
+      const screenId = typeof screenContext?.screen_id === 'string' ? screenContext.screen_id : null;
+      const simulatedImageText =
+        screenId === 'product_new'
+          ? 'Pneu Pirelli 195/55 R15 Cinturato P1 novo custo R$ 260,00 venda R$ 390,00 estoque 4'
+          : unitSlug === 'mecanica_motos'
+          ? 'Moto Honda CG 160 placa MOT2E45 pneu 90/90-18 revisão e troca de óleo'
+          : 'Placa ABC1D23 pneu 195/55 R15 alinhamento e balanceamento';
+
       const effectiveText =
         rawText ||
-        (unitSlug === 'mecanica_motos'
+        (hasImage
+          ? simulatedImageText
+          : unitSlug === 'mecanica_motos'
           ? 'Agendar troca de óleo amanhã às 10h para moto CG 160'
           : 'Agendar alinhamento amanhã às 10h');
+
+      if (screenContext?.screen_type === 'form') {
+        const { form_fill, assistant_message } = extractFormFillFromCommand(
+          effectiveText,
+          screenContext,
+          unitSlug,
+          hasImage,
+          this.state.clients,
+          this.state.vehicles
+        );
+        return {
+          status: 200,
+          body: {
+            transcript: effectiveText,
+            assistant_message,
+            actions: [],
+            needs_clarification: Object.keys(form_fill).length === 0,
+            provider: 'local_nlp',
+            form_fill,
+            screen_id: screenId,
+          },
+        };
+      }
 
       const parsed = parsePortugueseAiCommand(
         effectiveText,
@@ -3038,6 +3127,8 @@ export class MockApiEngine {
           actions: parsed.actions,
           needs_clarification: parsed.needs_clarification,
           provider: 'local_nlp',
+          form_fill: null,
+          screen_id: screenId,
         },
       };
     }
@@ -3489,6 +3580,261 @@ function parsePortugueseAmount(text: string): number | null {
   return Number.isFinite(val) && val > 0 ? val : null;
 }
 
+function parseFuelLevel(lower: string): string | null {
+  if (/\b(tanque\s+cheio|combust[ií]vel\s+cheio|\bcheio\b)\b/.test(lower)) return 'FULL';
+  if (/\b(3\/4|tr[eê]s\s+quartos)\b/.test(lower)) return 'THREE_QUARTERS';
+  if (/\b(meio\s+tanque|tanque\s+meio|metade|1\/2)\b/.test(lower)) return 'HALF';
+  if (/\b(1\/4|um\s+quarto)\b/.test(lower)) return 'ONE_QUARTER';
+  if (/\b(vazio|na\s+reserva|reserva)\b/.test(lower)) return 'EMPTY';
+  return null;
+}
+
+function parseOdometer(text: string): number | null {
+  const match =
+    /(?:od[oô]metro|km|quilometragem)\s*[:=]?\s*(\d{1,3}(?:[.,]\d{3})+|\d{2,7})/i.exec(text) ||
+    /\b(\d{1,3}(?:[.,]\d{3})+|\d{3,7})\s*km\b/i.exec(text);
+  if (!match) return null;
+  const digits = match[1].replace(/[.,]/g, '');
+  const val = Number(digits);
+  return Number.isFinite(val) && val > 0 ? val : null;
+}
+
+function extractFormFillFromCommand(
+  text: string,
+  screenContext: Record<string, any>,
+  unitSlug: string,
+  hasImage: boolean,
+  clients: any[],
+  vehicles: any[]
+): { form_fill: Record<string, unknown>; assistant_message: string } {
+  const lower = text.toLowerCase();
+  const screenId = String(screenContext?.screen_id || '');
+  const isMotoUnit = unitSlug === 'mecanica_motos';
+
+  const plateMatch = /\b([A-Za-z]{3})[-\s]?([0-9][A-Za-z0-9][0-9]{2})\b/.exec(text);
+  const licensePlate = plateMatch
+    ? `${plateMatch[1]}${plateMatch[2]}`.toUpperCase()
+    : hasImage
+    ? isMotoUnit
+      ? 'MOT2E45'
+      : 'ABC1D23'
+    : null;
+
+  const phoneMatch = /(?:\(?\d{2}\)?\s*)?9?\d{4}[-\s]?\d{4}\b/.exec(text);
+  const phone = phoneMatch ? phoneMatch[0].trim() : null;
+
+  const cpfCnpjMatch = /\b(\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2})\b/.exec(text);
+  const cpfCnpj = cpfCnpjMatch ? cpfCnpjMatch[1] : null;
+
+  const amount = parsePortugueseAmount(text);
+  const odometer = parseOdometer(text);
+  const fuelLevel = parseFuelLevel(lower);
+
+  const tireMeasureMatch =
+    /\b(\d{2,3}\s*\/\s*\d{2,3}\s*(?:[rR]|-)\s*\d{2}(?:\.\d)?)\b/.exec(text);
+  const tireMeasure = tireMeasureMatch
+    ? tireMeasureMatch[1].replace(/\s+/g, ' ').replace(/\s*\/\s*/g, '/').toUpperCase()
+    : hasImage
+    ? isMotoUnit
+      ? '90/90-18'
+      : '195/55 R15'
+    : null;
+
+  const tireBrandMatch =
+    /\b(pirelli|michelin|goodyear|bridgestone|continental|dunlop|firestone|levorin|metzeler|vipal|maggion|hankook)\b/i.exec(
+      text
+    );
+  const tireBrand = tireBrandMatch
+    ? tireBrandMatch[1].charAt(0).toUpperCase() + tireBrandMatch[1].slice(1).toLowerCase()
+    : null;
+
+  const motoModelMatch =
+    /\b(cg\s*160(?:\s*titan)?|cg\s*150|cg\s*125|titan\s*\d*|fan\s*\d*|biz\s*\d*|fazer\s*\d*|factor\s*\d*|xre\s*\d*|bros\s*\d*|cb\s*\d+|twister|mt-?03|pcx|nmax|lander|crosser|sahara)\b/i.exec(
+      text
+    );
+  const carModelMatch =
+    /\b(gol|onix|hb20|corolla|civic|strada|saveiro|hilux|palio|uno|argo|mobi|compass|renegade|polo|virtus|kwid|sandero|s10|ranger|fh\s*540|mf\s*4275)\b/i.exec(
+      text
+    );
+
+  let matchedClient = clients.find(
+    (c) =>
+      lower.includes(c.full_name.toLowerCase()) ||
+      (c.nickname && lower.includes(c.nickname.toLowerCase()))
+  );
+  if (!matchedClient && licensePlate) {
+    const matchedVeh = vehicles.find((v) => v.license_plate === licensePlate);
+    if (matchedVeh) {
+      matchedClient = clients.find((c) => c.id === matchedVeh.client_id);
+    }
+  }
+
+  let extractedClientName = matchedClient?.full_name || '';
+  if (!extractedClientName) {
+    const nameMatch =
+      /(?:cliente|para\s+o|para\s+a|para|pro|pra)\s+([A-ZÀ-Ú][a-zà-ú]+(?:\s+[A-ZÀ-Ú][a-zà-ú]+)?)/.exec(
+        text
+      ) || /^([A-ZÀ-Ú][a-zà-ú]+\s+[A-ZÀ-Ú][a-zà-ú]+)\b/.exec(text);
+    if (nameMatch) {
+      extractedClientName = nameMatch[1].trim();
+    }
+  }
+
+  const formFill: Record<string, unknown> = {};
+
+  if (screenId === 'work_order_new') {
+    if (extractedClientName) formFill.client_name = extractedClientName;
+    if (licensePlate) formFill.license_plate = licensePlate;
+    formFill.description = text;
+    if (fuelLevel) formFill.fuel_level = fuelLevel;
+    if (odometer) formFill.odometer = odometer;
+    if (hasImage) {
+      formFill.internal_notes = `Leitura automática via foto${tireMeasure ? ` (medida ${tireMeasure})` : ''}.`;
+    }
+  } else if (screenId === 'schedule_new') {
+    if (extractedClientName) formFill.client_name = extractedClientName;
+    if (licensePlate) formFill.license_plate = licensePlate;
+    formFill.scheduled_date = parsePortugueseDateISO(lower);
+    formFill.scheduled_time = parsePortugueseTime(lower);
+    const durMatch = /\b(\d{2,3})\s*(?:min|minutos?)\b/i.exec(text);
+    if (durMatch) {
+      formFill.estimated_duration_minutes = Number(durMatch[1]);
+    }
+    formFill.service_description = text;
+  } else if (screenId === 'client_new') {
+    if (extractedClientName) formFill.full_name = extractedClientName;
+    const nickMatch = /apelido\s+([A-ZÀ-Úa-zà-ú0-9\s]{2,25}?)(?:,|\.|;|$|\bfone\b|\bwhatsapp\b|\blimite\b)/i.exec(text);
+    if (nickMatch) formFill.nickname = nickMatch[1].trim();
+    if (phone) formFill.phone = phone;
+    if (cpfCnpj) formFill.cpf_cnpj = cpfCnpj;
+    const creditMatch = /limite(?:\s+de)?(?:\s+fiado)?\s*(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)/i.exec(text);
+    if (creditMatch) {
+      formFill.credit_limit = creditMatch[1].replace(',', '.');
+    } else if (amount) {
+      formFill.credit_limit = toDec(amount);
+    }
+    formFill.notes = text;
+  } else if (screenId === 'vehicle_new') {
+    if (extractedClientName) formFill.client_name = extractedClientName;
+    if (licensePlate) formFill.license_plate = licensePlate;
+    const isTruck = /\b(caminh[aã]o|[oô]nibus|volvo|scania|mercedes)\b/.test(lower);
+    const isTractor = /\b(trator|agr[ií]cola|massey|john\s*deere)\b/.test(lower);
+    const isMoto = isMotoUnit || /\bmoto\b|\bmotocicleta\b/.test(lower) || Boolean(motoModelMatch);
+    formFill.vehicle_type = isTractor
+      ? 'TRACTOR_AGRI'
+      : isTruck
+      ? 'TRUCK_BUS'
+      : isMoto
+      ? 'MOTORCYCLE'
+      : 'CAR';
+    const brandMatch =
+      /\b(honda|yamaha|suzuki|kawasaki|bmw|fiat|volkswagen|vw|chevrolet|ford|toyota|hyundai|volvo|scania|renault|jeep|massey\s*ferguson)\b/i.exec(
+        text
+      );
+    if (brandMatch) {
+      formFill.brand = brandMatch[1].charAt(0).toUpperCase() + brandMatch[1].slice(1).toLowerCase();
+    } else if (motoModelMatch) {
+      formFill.brand = /fazer|factor|mt|nmax|lander|crosser/i.test(motoModelMatch[0]) ? 'Yamaha' : 'Honda';
+    }
+    if (motoModelMatch) {
+      formFill.model = motoModelMatch[0].toUpperCase();
+    } else if (carModelMatch) {
+      formFill.model = carModelMatch[0].charAt(0).toUpperCase() + carModelMatch[0].slice(1).toLowerCase();
+    }
+    const yearMatch = /\b(19[89]\d|20[0-3]\d)\b/.exec(text);
+    if (yearMatch) formFill.year = Number(yearMatch[1]);
+    const colorMatch =
+      /\b(branc[oa]|pret[oa]|prat[oa]|vermelh[oa]|azul|cinza|verde|amarel[oa]|grafite|dourad[oa])\b/i.exec(
+        text
+      );
+    if (colorMatch) {
+      formFill.color = colorMatch[1].charAt(0).toUpperCase() + colorMatch[1].slice(1).toLowerCase();
+    }
+    if (tireMeasure) {
+      formFill.notes = `Pneu ${tireMeasure}`;
+    }
+  } else if (screenId === 'quote_new') {
+    if (extractedClientName) formFill.client_name = extractedClientName;
+    if (licensePlate) formFill.license_plate = licensePlate;
+    formFill.description = text;
+    const daysMatch = /v[aá]lido\s+por\s+(\d+)\s+dias?/i.exec(text);
+    if (daysMatch) {
+      formFill.valid_until = todayOffsetISO(Number(daysMatch[1]));
+    }
+    const discountMatch = /desconto\s*(?:de\s*)?(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)/i.exec(text);
+    if (discountMatch) {
+      formFill.discount = discountMatch[1].replace(',', '.');
+    }
+  } else if (screenId === 'product_new') {
+    const isTire = Boolean(tireMeasure) || /\bpneu\b/i.test(lower);
+    const isFluid = /\b([oó]leo|fluido|lubrificante|aditivo)\b/i.test(lower);
+    const isAccessory = /\b(bico|v[aá]lvula|calota|acess[oó]rio|capacete|bauleto)\b/i.test(lower);
+    const category = isTire ? 'TIRE' : isFluid ? 'FLUID' : isAccessory ? 'ACCESSORY' : 'PART';
+    formFill.category = category;
+    formFill.is_tire = isTire;
+    if (tireMeasure) formFill.tire_measure = tireMeasure;
+    if (tireBrand) formFill.tire_brand = tireBrand;
+    if (isTire) {
+      formFill.tire_condition = /\b(usado|meia\s*vida|remold)\b/i.test(lower) ? 'USED' : 'NEW';
+      const modelMatch = /\b(cinturato\s*p\d+|x\s*multi|matrix|scorpion|pilot|sport\s*demon|primacy)\b/i.exec(text);
+      if (modelMatch) formFill.tire_model = modelMatch[1];
+    }
+    formFill.name = isTire
+      ? `Pneu ${tireBrand || ''} ${tireMeasure || ''}`.replace(/\s+/g, ' ').trim()
+      : text.slice(0, 80);
+    const costMatch = /custo\s*(?:de\s*)?(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)/i.exec(text);
+    const saleMatch = /venda\s*(?:de\s*)?(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)/i.exec(text);
+    if (costMatch) formFill.cost_price = costMatch[1].replace(',', '.');
+    if (saleMatch) {
+      formFill.sale_price = saleMatch[1].replace(',', '.');
+    } else if (amount && !costMatch) {
+      formFill.sale_price = toDec(amount);
+    }
+    const stockMatch = /estoque(?:\s+inicial)?\s*[:=]?\s*(\d+)/i.exec(text);
+    if (stockMatch) formFill.stock_quantity = Number(stockMatch[1]);
+    const minStockMatch = /m[ií]nimo\s*[:=]?\s*(\d+)/i.exec(text);
+    if (minStockMatch) formFill.min_stock_quantity = Number(minStockMatch[1]);
+    const locMatch = /\b(p[aá]tio\s+[a-z0-9]+|prateleira\s+[a-zà-ú0-9\s]{1,20}|gaveta\s+[a-zà-ú0-9\s]{1,20})\b/i.exec(text);
+    if (locMatch) formFill.location = locMatch[1].trim();
+  } else if (screenId === 'cash_movement_new') {
+    const isOutflow = /\b(despesa|sangria|sa[ií]da|paguei|compra|retirada)\b/.test(lower);
+    formFill.movement_type = isOutflow ? 'OUTFLOW' : 'INFLOW';
+    if (amount) formFill.amount = amount;
+    formFill.payment_method = /\bpix\b/.test(lower)
+      ? 'PIX'
+      : /\bcr[eé]dito\b/.test(lower)
+      ? 'CREDIT_CARD'
+      : /\bd[eé]bito\b/.test(lower)
+      ? 'DEBIT_CARD'
+      : 'CASH';
+    formFill.category = /\bsangria\b|\bretirada\b/.test(lower)
+      ? 'WITHDRAWAL'
+      : /\bsuprimento\b|\btroco\b/.test(lower)
+      ? 'SUPPLY'
+      : /\bdespesa\b|\bcompra\b|\bpaguei\b/.test(lower)
+      ? 'EXPENSE'
+      : /\bbalc[aã]o\b|\bvenda\b/.test(lower)
+      ? 'COUNTER_SALE'
+      : 'SERVICE_PAYMENT';
+    formFill.description = text;
+  } else {
+    if (extractedClientName) formFill.client_name = extractedClientName;
+    if (licensePlate) formFill.license_plate = licensePlate;
+    if (phone) formFill.phone = phone;
+    if (amount) formFill.amount = amount;
+    formFill.description = text;
+  }
+
+  const fieldCount = Object.keys(formFill).length;
+  const screenTitle = typeof screenContext?.title === 'string' ? screenContext.title : 'formulário';
+  const assistant_message =
+    fieldCount > 0
+      ? `Pronto! Preenchi ${fieldCount} ${fieldCount === 1 ? 'campo' : 'campos'} diretamente em "${screenTitle}"${hasImage ? ' a partir da foto' : ''}. Revise os dados na tela e salve quando estiver tudo certo.`
+      : `Não identifiquei campos suficientes para preencher "${screenTitle}". Tente dizer ou fotografar mais detalhes.`;
+
+  return { form_fill: formFill, assistant_message };
+}
+
 function parsePortugueseAiCommand(
   text: string,
   unitSlug: string,
@@ -3761,10 +4107,11 @@ export function executeBrowserMockRequest(
         formObj[key] = value;
       } else if (value && typeof value === 'object') {
         const fileLike = value as File;
+        const isImageKey = key === 'image';
         formObj[`${key}_received`] = true;
-        formObj[`${key}_filename`] = fileLike.name || 'audio.webm';
+        formObj[`${key}_filename`] = fileLike.name || (isImageKey ? 'photo.jpg' : 'audio.webm');
         formObj[`${key}_size`] = fileLike.size || 0;
-        formObj[`${key}_type`] = fileLike.type || 'audio/webm';
+        formObj[`${key}_type`] = fileLike.type || (isImageKey ? 'image/jpeg' : 'audio/webm');
       }
     });
     body = formObj;

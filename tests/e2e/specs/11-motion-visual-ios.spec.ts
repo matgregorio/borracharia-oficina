@@ -820,7 +820,8 @@ test.describe('Fase 11 — Motion Design, Safe Areas iOS e Interatividade 3D/Dat
     expect(scheduleFormAudit.smallInputs).toEqual([]);
     expect(scheduleFormAudit.transitionAll).toBe(0);
 
-    // 15c. Assistente IA via ícone no header -> interpreta -> prévia -> confirma cadastro
+    // 15c. Assistente IA a partir da Agenda (/agendamentos) -> interpreta -> prévia -> confirma cadastro direto
+    await page.goto('/agendamentos');
     await page.getByTestId('header-ai-assistant-button').click();
     const aiModal = page.getByTestId('ai-assistant-modal');
     await expect(aiModal).toBeVisible();
@@ -1056,5 +1057,57 @@ test.describe('Fase 11 — Motion Design, Safe Areas iOS e Interatividade 3D/Dat
       .toBe(true);
     await page.waitForTimeout(280);
     await page.screenshot({ path: `${screenshotsDir}/dark_login.png` });
+  });
+
+  test('17. SuperAdmin RBAC (oculto do Dono + módulos exclusivos), Instalar App em Ajustes, FAB Arrastável + 1-toque Mic e Auto-Fill por Tela', async ({
+    page,
+  }) => {
+    await loginViaUI(page, SEED_USERS.owner1, SEED_PASSWORD);
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    // 17a. Como DONO: Ajustes mostra Instalar App e OCULTA Módulos
+    await page.goto('/configuracoes');
+    await expect(page.getByTestId('settings-install-app-card')).toBeVisible();
+    await expect(page.getByTestId('settings-link-modules')).toHaveCount(0);
+
+    // Botão Instalar App abre guia no modal (quando beforeinstallprompt não disparou)
+    await page.getByTestId('settings-install-app-button').click();
+    await expect(page.getByTestId('ios-install-guide-modal')).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    // 17b. Como DONO: acesso direto a /configuracoes/modulos exibe bloqueio SuperAdmin
+    await page.goto('/configuracoes/modulos');
+    await expect(page.getByTestId('forbidden-screen')).toBeVisible();
+    await expect(page.getByTestId('forbidden-screen')).toContainText(/SuperAdmin/i);
+
+    // 17c. Como DONO: /configuracoes/usuarios NÃO exibe nenhum SuperAdmin
+    await page.goto('/configuracoes/usuarios');
+    await expect(page.locator('main')).not.toContainText('mateusgregorio178@gmail.com');
+    await expect(page.locator('main')).not.toContainText('SuperAdmin');
+
+    // 17d. FAB Arrastável + 1-toque Mic presente mesmo em formulário com bottomAction (/ordens-servico/nova)
+    await page.goto('/ordens-servico/nova');
+    await expect(page.getByTestId('draggable-ai-fab')).toBeVisible();
+    await expect(page.getByTestId('floating-ai-assistant-button')).toBeVisible();
+    await expect(page.getByTestId('floating-ai-quick-mic-button')).toBeVisible();
+
+    // Abre IA na tela de Nova OS -> vê contexto da tela + câmera -> envia comando -> aplica Auto-Fill ao vivo!
+    await page.getByTestId('floating-ai-assistant-button').click();
+    const aiModal = page.getByTestId('ai-assistant-modal');
+    await expect(aiModal).toBeVisible();
+    await expect(page.getByTestId('ai-screen-context-badge')).toContainText(/Auto-preenchimento|Nova Ordem/i);
+    await expect(page.getByTestId('ai-camera-button')).toBeVisible();
+
+    await page.getByTestId('ai-chat-input').fill('Placa ABC1D23 troca de dois pneus dianteiros odômetro 45000');
+    await page.getByTestId('ai-send-button').click();
+
+    const applyBtn = page.getByTestId('ai-apply-form-fill-button');
+    await expect(applyBtn).toBeVisible({ timeout: 8000 });
+    await applyBtn.click();
+
+    // Drawer fecha e os campos da Nova OS ficam preenchidos na tela!
+    await expect(aiModal).toBeHidden();
+    await expect(page.getByTestId('work-order-description-input')).toHaveValue(/pneus dianteiros/i);
+    await expect(page.getByTestId('work-order-form-vehicle-select')).not.toHaveValue('');
   });
 });

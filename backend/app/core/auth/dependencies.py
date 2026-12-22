@@ -64,9 +64,20 @@ def get_current_user(
     return user
 
 
+def require_super_admin(current_user: User = Depends(get_current_user)) -> User:
+    """Restringe o acesso exclusivamente a usuários com perfil SUPER_ADMIN."""
+    if current_user.role != UserRole.SUPER_ADMIN.value:
+        raise AppException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="SUPER_ADMIN_REQUIRED",
+            message="Apenas SuperAdmin pode executar esta ação.",
+        )
+    return current_user
+
+
 def require_owner(current_user: User = Depends(get_current_user)) -> User:
-    """Restringe o acesso exclusivamente a usuários com perfil OWNER."""
-    if current_user.role != UserRole.OWNER.value:
+    """Restringe o acesso a usuários com perfil OWNER ou SUPER_ADMIN."""
+    if not UserRole.is_owner_or_above(current_user.role):
         raise AppException(
             status_code=status.HTTP_403_FORBIDDEN,
             code="FORBIDDEN",
@@ -90,7 +101,7 @@ def require_unit_access(
         )
 
     if (
-        current_user.role == UserRole.EMPLOYEE.value
+        not UserRole.is_owner_or_above(current_user.role)
         and current_user.unit_id != unit.id
     ):
         raise AppException(

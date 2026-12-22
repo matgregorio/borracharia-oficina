@@ -15,6 +15,7 @@ import {
 import {
   buildWhatsAppLink,
   formatPhoneBR,
+  isAdminOrOwner,
   triggerHapticFeedback,
 } from '../../../utils/format';
 
@@ -36,7 +37,7 @@ export const SuppliersListPage: React.FC = () => {
   const [formError, setFormError] = useState<string | null>(null);
 
   const loadSuppliers = useCallback(async () => {
-    if (!activeUnit || (user && user.role !== 'OWNER')) return;
+    if (!activeUnit || (user && !isAdminOrOwner(user.role))) return;
     setIsLoading(true);
     setErrorMessage(null);
     try {
@@ -54,12 +55,12 @@ export const SuppliersListPage: React.FC = () => {
   }, [activeUnit, user]);
 
   useEffect(() => {
-    if (user && user.role !== 'OWNER') return;
+    if (user && !isAdminOrOwner(user.role)) return;
     void loadSuppliers();
   }, [loadSuppliers, user]);
 
-  // Somente OWNER pode acessar (após todos os hooks)
-  if (user && user.role !== 'OWNER') {
+  // Somente OWNER/SUPER_ADMIN pode acessar (após todos os hooks)
+  if (user && !isAdminOrOwner(user.role)) {
     return <ForbiddenScreen reason="owner_only" />;
   }
 

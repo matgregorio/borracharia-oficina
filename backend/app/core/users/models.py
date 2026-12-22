@@ -10,17 +10,23 @@ from app.database import Base
 
 
 class UserRole(str, enum.Enum):
+    SUPER_ADMIN = "SUPER_ADMIN"
     OWNER = "OWNER"
     EMPLOYEE = "EMPLOYEE"
 
+    @classmethod
+    def is_owner_or_above(cls, role: str | "UserRole") -> bool:
+        value = role.value if isinstance(role, cls) else str(role)
+        return value in {cls.SUPER_ADMIN.value, cls.OWNER.value}
+
 
 class User(Base):
-    """Usuário do sistema (dono ou funcionário vinculado a uma unidade)."""
+    """Usuário do sistema (super admin, dono ou funcionário vinculado a uma unidade)."""
 
     __tablename__ = "users"
     __table_args__ = (
         CheckConstraint(
-            "(role = 'OWNER') OR (role = 'EMPLOYEE' AND unit_id IS NOT NULL)",
+            "(role IN ('SUPER_ADMIN', 'OWNER')) OR (role = 'EMPLOYEE' AND unit_id IS NOT NULL)",
             name="ck_users_employee_unit",
         ),
     )

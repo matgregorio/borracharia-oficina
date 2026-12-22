@@ -142,8 +142,18 @@ export function formatVehicleType(type: VehicleType): string {
   return item ? `${item.icon} ${item.label}` : type;
 }
 
+export function isSuperAdmin(role?: string | null): boolean {
+  return role === 'SUPER_ADMIN';
+}
+
+export function isAdminOrOwner(role?: string | null): boolean {
+  return role === 'SUPER_ADMIN' || role === 'OWNER';
+}
+
 export function formatUserRole(role: UserRole): string {
-  return role === 'OWNER' ? 'Dono' : 'Funcionário';
+  if (role === 'SUPER_ADMIN') return 'SuperAdmin';
+  if (role === 'OWNER') return 'Dono';
+  return 'Funcionário';
 }
 
 const PAYMENT_METHOD_BR_LABELS: Record<string, string> = {

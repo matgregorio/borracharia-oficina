@@ -203,7 +203,8 @@ describe('T-041 — Assistente IA (Texto/Áudio) & Fluxo de Agendamento de Motos
     const modal = await screen.findByTestId('ai-assistant-modal');
     expect(modal).toBeInTheDocument();
     expect(screen.getByTestId('ai-unit-badge')).toHaveTextContent('Mecânica de Motos');
-    expect(screen.getByText('Agendar troca de óleo sexta às 14h')).toBeInTheDocument();
+    expect(screen.getByTestId('ai-screen-context-badge')).toBeInTheDocument();
+    expect(screen.getByTestId('ai-suggestion-chip-0')).toBeInTheDocument();
 
     // 2. Digitar comando de agendamento de moto e enviar
     const input = screen.getByTestId('ai-chat-input');
@@ -323,5 +324,79 @@ describe('T-041 — Assistente IA (Texto/Áudio) & Fluxo de Agendamento de Motos
     expect(executeData.created.length).toBe(1);
     expect(executeData.created[0].action_type).toBe('CREATE_SCHEDULE');
     expect(executeData.created[0].route).toBe('/agendamentos');
+  });
+
+  it('MockApiEngine aplica hierarquia SUPER_ADMIN (oculta SuperAdmin do Dono e restringe edição de módulos) e gera form_fill contextual', () => {
+    const engine = new MockApiEngine(false);
+
+    // Owner login
+    const ownerLogin = engine.handle({
+      method: 'POST',
+      path: '/auth/login',
+      body: { username: 'dono1', password: 'Borracharia@2026' },
+    });
+    const ownerToken = (ownerLogin.body as TokenResponse).access_token;
+
+    // Owner NÃO vê SuperAdmin em GET /users
+    const ownerUsers = engine.handle({
+      method: 'GET',
+      path: '/users',
+      headers: { Authorization: `Bearer ${ownerToken}` },
+    });
+    expect(ownerUsers.status).toBe(200);
+    const ownerUserList = Array.isArray(ownerUsers.body)
+      ? (ownerUsers.body as Array<{ role: string }>)
+      : (ownerUsers.body as { items: Array<{ role: string }> }).items;
+    expect(ownerUserList.some((u) => u.role === 'SUPER_ADMIN')).toBe(false);
+
+    // Owner NÃO pode editar módulos (403 SUPER_ADMIN_REQUIRED)
+    const ownerPatchMod = engine.handle({
+      method: 'PATCH',
+      path: `/units/${UNIT_MOTOS_ID}/modules/scheduling`,
+      headers: { Authorization: `Bearer ${ownerToken}` },
+      body: { is_enabled: false },
+    });
+    expect(ownerPatchMod.status).toBe(403);
+
+    // SuperAdmin vê todos os usuários e pode editar módulos
+    const saLogin = engine.handle({
+      method: 'POST',
+      path: '/auth/google',
+      body: { credential: 'mock-google:mateusgregorio178@gmail.com' },
+    });
+    const saToken = (saLogin.body as TokenResponse).access_token;
+    const saUsers = engine.handle({
+      method: 'GET',
+      path: '/users',
+      headers: { Authorization: `Bearer ${saToken}` },
+    });
+    const saUserList = Array.isArray(saUsers.body)
+      ? (saUsers.body as Array<{ role: string }>)
+      : (saUsers.body as { items: Array<{ role: string }> }).items;
+    expect(saUserList.some((u) => u.role === 'SUPER_ADMIN')).toBe(true);
+
+    // Interpretação contextual em tela de formulário retorna form_fill
+    const formInterpret = engine.handle({
+      method: 'POST',
+      path: `/units/${UNIT_MOTOS_ID}/ai/interpret`,
+      headers: { Authorization: `Bearer ${saToken}` },
+      body: {
+        text: 'Placa ABC1D23 troca de óleo e kit relação odômetro 32000',
+        screen_context_json: JSON.stringify({
+          screen_id: 'work_order_new',
+          screen_type: 'form',
+          screen_title: 'Nova Ordem de Serviço',
+          form_fields: [
+            { key: 'license_plate', label: 'Placa', type: 'plate' },
+            { key: 'description', label: 'Descrição', type: 'text' },
+            { key: 'odometer', label: 'Odômetro', type: 'number' },
+          ],
+        }),
+      },
+    });
+    expect(formInterpret.status).toBe(200);
+    const formBody = formInterpret.body as AiInterpretResponse;
+    expect(formBody.form_fill).toBeTruthy();
+    expect(formBody.form_fill?.license_plate).toBe('ABC1D23');
   });
 });

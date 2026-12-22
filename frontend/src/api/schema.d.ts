@@ -219,7 +219,7 @@ export interface paths {
 
 export interface components {
   schemas: {
-    UserRole: 'OWNER' | 'EMPLOYEE';
+    UserRole: 'SUPER_ADMIN' | 'OWNER' | 'EMPLOYEE';
     VehicleType: 'CAR' | 'MOTORCYCLE' | 'TRUCK_BUS' | 'TRACTOR_AGRI';
     FieldError: {
       field: string;

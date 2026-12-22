@@ -6,7 +6,7 @@ import { useAuth } from '../../../core/auth/AuthContext';
 import { AppShell, ForbiddenScreen } from '../../../core/layout/AppShell';
 import { useUnit } from '../../../core/units/UnitContext';
 import { AlertBanner, Button, Card, TextField } from '../../../design-system';
-import { triggerHapticFeedback } from '../../../utils/format';
+import { isAdminOrOwner, triggerHapticFeedback } from '../../../utils/format';
 import { ADJUSTMENT_REASON_SUGGESTIONS } from '../types';
 
 type AdjustmentMode = 'SUBTRACTION' | 'ADDITION' | 'EXACT_COUNT';
@@ -30,7 +30,7 @@ export const AdjustmentFormPage: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    if (user && user.role !== 'OWNER') return;
+    if (user && !isAdminOrOwner(user.role)) return;
     let mounted = true;
     const loadProducts = async () => {
       if (!activeUnit) return;
@@ -61,8 +61,8 @@ export const AdjustmentFormPage: React.FC = () => {
     };
   }, [activeUnit, preselectedProductId, user]);
 
-  // Somente OWNER pode acessar (após todos os hooks)
-  if (user && user.role !== 'OWNER') {
+  // Somente OWNER/SUPER_ADMIN pode acessar (após todos os hooks)
+  if (user && !isAdminOrOwner(user.role)) {
     return <ForbiddenScreen reason="owner_only" />;
   }
 

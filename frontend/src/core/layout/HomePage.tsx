@@ -25,6 +25,7 @@ import { WORK_ORDER_STATUS_DEFINITIONS } from '../../modules/work_orders/types';
 import {
   formatCurrencyBRL,
   getLocalISODate,
+  isAdminOrOwner,
   parseCurrencyBRLToNumber,
   triggerHapticFeedback,
 } from '../../utils/format';
@@ -47,7 +48,7 @@ export const HomePage: React.FC = () => {
   const navigate = useNavigate();
   const [quickSearch, setQuickSearch] = useState('');
 
-  const isOwner = user?.role === 'OWNER';
+  const isOwner = isAdminOrOwner(user?.role);
 
   // Estado do Dashboard Interativo
   const [period, setPeriod] = useState<DashboardPeriod>('MONTH');

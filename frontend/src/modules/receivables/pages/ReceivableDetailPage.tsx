@@ -9,6 +9,7 @@ import { AlertBanner, Button, Card, SkeletonCard } from '../../../design-system'
 import {
   formatCurrencyBRL,
   formatDateBR,
+  isAdminOrOwner,
   parseCurrencyBRLToNumber,
 } from '../../../utils/format';
 import { DebtPaymentModal } from '../components/DebtPaymentModal';
@@ -25,7 +26,7 @@ export const ReceivableDetailPage: React.FC = () => {
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState<boolean>(false);
   const [creditOverrideAllowed, setCreditOverrideAllowed] = useState<boolean>(false);
 
-  const isOwner = user?.role === 'OWNER';
+  const isOwner = isAdminOrOwner(user?.role);
 
   const fetchData = useCallback(async () => {
     if (!activeUnit || !clientId) return;

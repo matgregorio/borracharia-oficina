@@ -1,11 +1,29 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { apiClient } from '../../../api/client';
 import { CashMovementType } from '../../../api/schema';
+import {
+  useAiFormFill,
+  type AiFormFillValues,
+} from '../../../core/ai/AiFormFillContext';
 import { useUnit } from '../../../core/units/UnitContext';
 import { AppShell } from '../../../core/layout/AppShell';
 import { AlertBanner, Button, Card } from '../../../design-system';
 import { parseCurrencyBRLToNumber } from '../../../utils/format';
+
+const PAYMENT_METHOD_ALIASES: Record<string, string> = {
+  CASH: 'CASH',
+  DINHEIRO: 'CASH',
+  PIX: 'PIX',
+  DEBIT_CARD: 'DEBIT_CARD',
+  DEBIT: 'DEBIT_CARD',
+  CARTAO_DEBITO: 'DEBIT_CARD',
+  DEBITO: 'DEBIT_CARD',
+  CREDIT_CARD: 'CREDIT_CARD',
+  CREDIT: 'CREDIT_CARD',
+  CARTAO_CREDITO: 'CREDIT_CARD',
+  CREDITO: 'CREDIT_CARD',
+};
 
 const OUTFLOW_CATEGORIES = [
   'Marmita / Almoço',
@@ -42,6 +60,97 @@ export const NewMovementPage: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const categories = type === 'OUTFLOW' ? OUTFLOW_CATEGORIES : INFLOW_CATEGORIES;
+
+  const handleAiFormFill = useCallback(
+    (values: AiFormFillValues): number => {
+      let filledCount = 0;
+      let effectiveType: CashMovementType = type;
+
+      const rawType = values.movement_type ?? values.type;
+      if (rawType !== null && rawType !== undefined && String(rawType).trim() !== '') {
+        const normalizedType = String(rawType).trim().toUpperCase();
+        if (normalizedType === 'INFLOW' || normalizedType === 'OUTFLOW') {
+          effectiveType = normalizedType;
+          setType(normalizedType);
+          filledCount += 1;
+        }
+      }
+
+      const targetCategories =
+        effectiveType === 'OUTFLOW' ? OUTFLOW_CATEGORIES : INFLOW_CATEGORIES;
+
+      const rawAmount = values.amount;
+      if (
+        rawAmount !== null &&
+        rawAmount !== undefined &&
+        String(rawAmount).trim() !== ''
+      ) {
+        const cleaned = String(rawAmount).replace(/R\$/gi, '').trim();
+        const num =
+          typeof rawAmount === 'number'
+            ? rawAmount
+            : parseCurrencyBRLToNumber(cleaned);
+        if (Number.isFinite(num) && num > 0) {
+          setAmount(num.toFixed(2).replace('.', ','));
+          filledCount += 1;
+        }
+      }
+
+      const rawPaymentMethod = values.payment_method;
+      if (
+        rawPaymentMethod !== null &&
+        rawPaymentMethod !== undefined &&
+        String(rawPaymentMethod).trim() !== ''
+      ) {
+        const key = String(rawPaymentMethod)
+          .trim()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toUpperCase()
+          .replace(/[\s-]+/g, '_');
+        const mapped = PAYMENT_METHOD_ALIASES[key];
+        if (mapped) {
+          setPaymentMethod(mapped);
+          filledCount += 1;
+        }
+      }
+
+      const rawCategory = values.category;
+      if (
+        rawCategory !== null &&
+        rawCategory !== undefined &&
+        String(rawCategory).trim() !== ''
+      ) {
+        const catStr = String(rawCategory).trim();
+        const catLower = catStr.toLowerCase();
+        const matchedChip = targetCategories.find(
+          (c) =>
+            c.toLowerCase() === catLower ||
+            c.toLowerCase().includes(catLower) ||
+            catLower.includes(c.toLowerCase())
+        );
+        setCategory(matchedChip || catStr);
+        filledCount += 1;
+      } else if (effectiveType !== type) {
+        setCategory(targetCategories[0]);
+      }
+
+      const rawDescription = values.description;
+      if (
+        rawDescription !== null &&
+        rawDescription !== undefined &&
+        String(rawDescription).trim() !== ''
+      ) {
+        setDescription(String(rawDescription).trim());
+        filledCount += 1;
+      }
+
+      return filledCount;
+    },
+    [type]
+  );
+
+  useAiFormFill('cash_movement_new', handleAiFormFill);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

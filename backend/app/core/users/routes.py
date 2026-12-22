@@ -65,10 +65,13 @@ def _validate_role_unit(db: Session, role: UserRole, unit_id: uuid.UUID | None) 
 
 @router.get("", response_model=list[UserResponse])
 def list_users(
-    _: User = Depends(require_owner),
+    actor: User = Depends(require_owner),
     db: Session = Depends(get_db),
 ) -> list[UserResponse]:
-    users = db.query(User).order_by(User.created_at.asc()).all()
+    query = db.query(User)
+    if actor.role != UserRole.SUPER_ADMIN.value:
+        query = query.filter(User.role != UserRole.SUPER_ADMIN.value)
+    users = query.order_by(User.created_at.asc()).all()
     return [UserResponse.model_validate(user) for user in users]
 
 
@@ -79,6 +82,16 @@ def create_user(
     actor: User = Depends(require_owner),
     db: Session = Depends(get_db),
 ) -> UserResponse:
+    if (
+        payload.role == UserRole.SUPER_ADMIN
+        and actor.role != UserRole.SUPER_ADMIN.value
+    ):
+        raise AppException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="FORBIDDEN",
+            message="Apenas SuperAdmin pode criar usuários com perfil SuperAdmin.",
+        )
+
     if payload.email is not None:
         existing_email = (
             db.query(User)
@@ -138,11 +151,14 @@ def create_user(
 @router.get("/{user_id}", response_model=UserResponse)
 def get_user(
     user_id: uuid.UUID,
-    _: User = Depends(require_owner),
+    actor: User = Depends(require_owner),
     db: Session = Depends(get_db),
 ) -> UserResponse:
     user = db.get(User, user_id)
-    if user is None:
+    if user is None or (
+        user.role == UserRole.SUPER_ADMIN.value
+        and actor.role != UserRole.SUPER_ADMIN.value
+    ):
         raise AppException(
             status_code=status.HTTP_404_NOT_FOUND,
             code="USER_NOT_FOUND",
@@ -160,7 +176,10 @@ def update_user(
     db: Session = Depends(get_db),
 ) -> UserResponse:
     user = db.get(User, user_id)
-    if user is None:
+    if user is None or (
+        user.role == UserRole.SUPER_ADMIN.value
+        and actor.role != UserRole.SUPER_ADMIN.value
+    ):
         raise AppException(
             status_code=status.HTTP_404_NOT_FOUND,
             code="USER_NOT_FOUND",
@@ -169,6 +188,42 @@ def update_user(
 
     data = payload.model_dump(exclude_unset=True)
     target_role = UserRole(data.get("role", user.role))
+    if (
+        target_role == UserRole.SUPER_ADMIN
+        and actor.role != UserRole.SUPER_ADMIN.value
+    ):
+        raise AppException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="FORBIDDEN",
+            message="Apenas SuperAdmin pode atribuir o perfil SuperAdmin.",
+        )
+
+    target_is_active = (
+        data["is_active"]
+        if "is_active" in data and data["is_active"] is not None
+        else user.is_active
+    )
+    if (
+        user.role == UserRole.SUPER_ADMIN.value
+        and user.is_active
+        and (target_role != UserRole.SUPER_ADMIN or not target_is_active)
+    ):
+        other_active_super_admins = (
+            db.query(User)
+            .filter(
+                User.role == UserRole.SUPER_ADMIN.value,
+                User.is_active.is_(True),
+                User.id != user.id,
+            )
+            .count()
+        )
+        if other_active_super_admins == 0:
+            raise AppException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                code="LAST_SUPER_ADMIN",
+                message="Não é possível desativar ou rebaixar o último SuperAdmin ativo do sistema.",
+            )
+
     target_unit_id = data["unit_id"] if "unit_id" in data else user.unit_id
     _validate_role_unit(db, target_role, target_unit_id)
 

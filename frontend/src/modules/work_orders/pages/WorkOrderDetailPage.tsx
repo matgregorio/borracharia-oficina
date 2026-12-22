@@ -26,6 +26,7 @@ import {
 } from '../../../design-system';
 import {
   formatCurrencyBRL,
+  isAdminOrOwner,
   parseCurrencyBRLToNumber,
   triggerHapticFeedback,
 } from '../../../utils/format';
@@ -37,7 +38,7 @@ export const WorkOrderDetailPage: React.FC = () => {
   const { user } = useAuth();
   const { activeUnit, enabledModuleCodes } = useUnit();
   const navigate = useNavigate();
-  const isOwner = user?.role === 'OWNER';
+  const isOwner = isAdminOrOwner(user?.role);
   const isFiscalEnabled = enabledModuleCodes.has('fiscal');
   const FiscalSectionComponent = getWorkOrderFiscalSection();
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { apiClient, ApiError } from '../../../api/client';
 import type {
@@ -7,6 +7,10 @@ import type {
   SupplierResponse,
   TireCondition,
 } from '../../../api/schema';
+import {
+  useAiFormFill,
+  type AiFormFillValues,
+} from '../../../core/ai/AiFormFillContext';
 import { useAuth } from '../../../core/auth/AuthContext';
 import { AppShell, ForbiddenScreen } from '../../../core/layout/AppShell';
 import { useUnit } from '../../../core/units/UnitContext';
@@ -19,6 +23,7 @@ import {
   TextField,
 } from '../../../design-system';
 import {
+  isAdminOrOwner,
   parseCurrencyBRLToNumber,
   toApiDecimalString,
   triggerHapticFeedback,
@@ -29,6 +34,16 @@ import {
   COMMON_TIRE_MEASURES_MOTOS,
   calculateProfitAndMargin,
 } from '../types';
+
+const VALID_PRODUCT_CATEGORIES: readonly ProductCategory[] = [
+  'TIRE',
+  'PART',
+  'FLUID',
+  'ACCESSORY',
+  'OTHER',
+];
+
+const VALID_TIRE_CONDITIONS: readonly TireCondition[] = ['NEW', 'USED'];
 
 export const ProductFormPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -79,7 +94,7 @@ export const ProductFormPage: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    if (user && user.role !== 'OWNER') return;
+    if (user && !isAdminOrOwner(user.role)) return;
     let mounted = true;
     const init = async () => {
       if (!activeUnit) return;
@@ -136,8 +151,172 @@ export const ProductFormPage: React.FC = () => {
     };
   }, [activeUnit, id, isEditing, user]);
 
-  // Somente OWNER pode acessar (após todos os hooks)
-  if (user && user.role !== 'OWNER') {
+  const handleAiFormFill = useCallback(
+    (values: AiFormFillValues): number => {
+      let filledCount = 0;
+
+      const parseMoney = (raw: unknown): string | null => {
+        if (raw === null || raw === undefined || String(raw).trim() === '') return null;
+        const cleaned = String(raw).replace(/R\$/gi, '').trim();
+        const num =
+          typeof raw === 'number' ? raw : parseCurrencyBRLToNumber(cleaned);
+        if (!Number.isFinite(num) || num < 0) return null;
+        if (num === 0 && !/^0([.,]0+)?$/.test(cleaned)) return null;
+        return num.toFixed(2).replace('.', ',');
+      };
+
+      const rawCategory = values.category;
+      let explicitIsTire = false;
+      if (
+        rawCategory !== null &&
+        rawCategory !== undefined &&
+        String(rawCategory).trim() !== ''
+      ) {
+        const normalizedCat = String(rawCategory)
+          .trim()
+          .toUpperCase() as ProductCategory;
+        if (VALID_PRODUCT_CATEGORIES.includes(normalizedCat)) {
+          setCategory(normalizedCat);
+          setIsTire(normalizedCat === 'TIRE');
+          filledCount += 1;
+        }
+      }
+
+      const rawIsTire = values.is_tire;
+      if (rawIsTire !== null && rawIsTire !== undefined && rawIsTire !== '') {
+        if (typeof rawIsTire === 'boolean') {
+          setIsTire(rawIsTire);
+          explicitIsTire = true;
+          filledCount += 1;
+        } else {
+          const normalizedBool = String(rawIsTire).trim().toLowerCase();
+          if (normalizedBool === 'true' || normalizedBool === 'false') {
+            setIsTire(normalizedBool === 'true');
+            explicitIsTire = true;
+            filledCount += 1;
+          }
+        }
+      }
+
+      const rawName = values.name;
+      if (rawName !== null && rawName !== undefined && String(rawName).trim() !== '') {
+        setName(String(rawName).trim());
+        filledCount += 1;
+      }
+
+      const rawSku = values.sku;
+      if (rawSku !== null && rawSku !== undefined && String(rawSku).trim() !== '') {
+        setSku(String(rawSku).trim().toUpperCase());
+        filledCount += 1;
+      }
+
+      const rawMeasure = values.tire_measure;
+      if (
+        rawMeasure !== null &&
+        rawMeasure !== undefined &&
+        String(rawMeasure).trim() !== ''
+      ) {
+        setTireMeasure(String(rawMeasure).trim());
+        if (!explicitIsTire) {
+          setIsTire(true);
+        }
+        filledCount += 1;
+      }
+
+      const rawTireBrand = values.tire_brand;
+      if (
+        rawTireBrand !== null &&
+        rawTireBrand !== undefined &&
+        String(rawTireBrand).trim() !== ''
+      ) {
+        setTireBrand(String(rawTireBrand).trim());
+        filledCount += 1;
+      }
+
+      const rawTireModel = values.tire_model;
+      if (
+        rawTireModel !== null &&
+        rawTireModel !== undefined &&
+        String(rawTireModel).trim() !== ''
+      ) {
+        setTireModel(String(rawTireModel).trim());
+        filledCount += 1;
+      }
+
+      const rawCondition = values.tire_condition;
+      if (
+        rawCondition !== null &&
+        rawCondition !== undefined &&
+        String(rawCondition).trim() !== ''
+      ) {
+        const normalizedCond = String(rawCondition)
+          .trim()
+          .toUpperCase() as TireCondition;
+        if (VALID_TIRE_CONDITIONS.includes(normalizedCond)) {
+          setTireCondition(normalizedCond);
+          filledCount += 1;
+        }
+      }
+
+      const parsedCost = parseMoney(values.cost_price);
+      if (parsedCost !== null) {
+        setCostPrice(parsedCost);
+        filledCount += 1;
+      }
+
+      const parsedSale = parseMoney(values.sale_price);
+      if (parsedSale !== null) {
+        setSalePrice(parsedSale);
+        filledCount += 1;
+      }
+
+      if (!isEditing) {
+        const rawStock = values.stock_quantity ?? values.initial_stock;
+        if (
+          rawStock !== null &&
+          rawStock !== undefined &&
+          String(rawStock).trim() !== ''
+        ) {
+          const digits = String(rawStock).replace(/\D/g, '');
+          if (digits) {
+            setInitialStock(digits);
+            filledCount += 1;
+          }
+        }
+      }
+
+      const rawMinStock = values.min_stock_quantity;
+      if (
+        rawMinStock !== null &&
+        rawMinStock !== undefined &&
+        String(rawMinStock).trim() !== ''
+      ) {
+        const digits = String(rawMinStock).replace(/\D/g, '');
+        if (digits) {
+          setMinStock(digits);
+          filledCount += 1;
+        }
+      }
+
+      const rawLocation = values.location;
+      if (
+        rawLocation !== null &&
+        rawLocation !== undefined &&
+        String(rawLocation).trim() !== ''
+      ) {
+        setLocation(String(rawLocation).trim());
+        filledCount += 1;
+      }
+
+      return filledCount;
+    },
+    [isEditing]
+  );
+
+  useAiFormFill('product_new', handleAiFormFill);
+
+  // Somente OWNER/SUPER_ADMIN pode acessar (após todos os hooks)
+  if (user && !isAdminOrOwner(user.role)) {
     return <ForbiddenScreen reason="owner_only" />;
   }
 

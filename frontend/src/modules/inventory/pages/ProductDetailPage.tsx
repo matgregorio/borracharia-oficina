@@ -10,7 +10,11 @@ import { useAuth } from '../../../core/auth/AuthContext';
 import { AppShell } from '../../../core/layout/AppShell';
 import { useUnit } from '../../../core/units/UnitContext';
 import { AlertBanner, Button, Card, SkeletonCard } from '../../../design-system';
-import { formatCurrencyBRL, formatDateBR } from '../../../utils/format';
+import {
+  formatCurrencyBRL,
+  formatDateBR,
+  isAdminOrOwner,
+} from '../../../utils/format';
 import {
   CATEGORY_DEFINITIONS,
   STOCK_MOVEMENT_TYPE_LABELS,
@@ -22,7 +26,7 @@ export const ProductDetailPage: React.FC = () => {
   const { user } = useAuth();
   const { activeUnit, enabledModuleCodes } = useUnit();
   const navigate = useNavigate();
-  const isOwner = user?.role === 'OWNER';
+  const isOwner = isAdminOrOwner(user?.role);
   const isFiscalEnabled = enabledModuleCodes.has('fiscal');
 
   const [product, setProduct] = useState<ProductResponse | null>(null);

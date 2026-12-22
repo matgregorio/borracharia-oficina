@@ -448,6 +448,89 @@ def _parse_history(history_json: str | None) -> list[dict[str, str]]:
     return result
 
 
+def _parse_screen_context(screen_context_json: str | None) -> dict[str, Any] | None:
+    if not screen_context_json or not screen_context_json.strip():
+        return None
+    try:
+        parsed = json.loads(screen_context_json)
+    except (json.JSONDecodeError, TypeError):
+        return None
+    if not isinstance(parsed, dict):
+        return None
+
+    raw_type = str(parsed.get("screen_type") or "free").strip().lower()
+    screen_type = raw_type if raw_type in {"free", "form", "list", "detail"} else "free"
+    screen_id_raw = parsed.get("screen_id")
+    screen_id = str(screen_id_raw).strip()[:100] if screen_id_raw else None
+    screen_title = str(parsed.get("screen_title") or "").strip()[:150]
+    route_raw = parsed.get("route")
+    route = str(route_raw).strip()[:200] if route_raw else None
+
+    raw_fields = parsed.get("form_fields")
+    form_field_keys: list[str] = []
+    form_fields_meta: list[dict[str, Any]] = []
+    if isinstance(raw_fields, list):
+        for entry in raw_fields:
+            if isinstance(entry, str) and entry.strip():
+                key = entry.strip()
+                if key not in form_field_keys:
+                    form_field_keys.append(key)
+                    form_fields_meta.append({"name": key})
+            elif isinstance(entry, dict):
+                key = str(
+                    entry.get("name") or entry.get("key") or entry.get("id") or ""
+                ).strip()
+                if key and key not in form_field_keys:
+                    form_field_keys.append(key)
+                    meta: dict[str, Any] = {"name": key}
+                    if entry.get("label"):
+                        meta["label"] = str(entry["label"]).strip()[:120]
+                    if entry.get("type"):
+                        meta["type"] = str(entry["type"]).strip()[:40]
+                    if isinstance(entry.get("options"), list):
+                        meta["options"] = entry["options"][:30]
+                    if entry.get("description"):
+                        meta["description"] = str(entry["description"]).strip()[:200]
+                    form_fields_meta.append(meta)
+    elif isinstance(raw_fields, dict):
+        for k, v in raw_fields.items():
+            key = str(k).strip()
+            if key and key not in form_field_keys:
+                form_field_keys.append(key)
+                meta = {"name": key}
+                if isinstance(v, str) and v.strip():
+                    meta["label"] = v.strip()[:120]
+                elif isinstance(v, dict):
+                    meta.update(v)
+                    meta["name"] = key
+                form_fields_meta.append(meta)
+
+    allowed_actions: list[str] = []
+    raw_allowed = parsed.get("allowed_actions")
+    if isinstance(raw_allowed, list):
+        for act in raw_allowed:
+            norm_act = str(act or "").strip().upper()
+            if norm_act and norm_act not in allowed_actions:
+                allowed_actions.append(norm_act)
+
+    current_values = (
+        parsed.get("current_values")
+        if isinstance(parsed.get("current_values"), dict)
+        else None
+    )
+
+    return {
+        "screen_id": screen_id,
+        "screen_type": screen_type,
+        "screen_title": screen_title,
+        "route": route,
+        "form_field_keys": form_field_keys,
+        "form_fields_meta": form_fields_meta,
+        "allowed_actions": allowed_actions,
+        "current_values": current_values,
+    }
+
+
 def _strip_json_fences(raw_text: str) -> str:
     cleaned = raw_text.strip()
     if cleaned.startswith("```"):
@@ -508,10 +591,14 @@ class AiAssistantService:
         text: str | None = None,
         audio_bytes: bytes | None = None,
         audio_mime: str | None = None,
+        image_bytes: bytes | None = None,
+        image_mime: str | None = None,
         history_json: str | None = None,
+        screen_context_json: str | None = None,
     ) -> AiInterpretResponse:
         clean_text = (text or "").strip()
         history = _parse_history(history_json)
+        screen_context = _parse_screen_context(screen_context_json)
         ctx = self._load_unit_context(db, unit)
         settings = get_settings()
 
@@ -522,7 +609,10 @@ class AiAssistantService:
                 text=clean_text,
                 audio_bytes=audio_bytes,
                 audio_mime=audio_mime,
+                image_bytes=image_bytes,
+                image_mime=image_mime,
                 history=history,
+                screen_context=screen_context,
                 api_key=settings.gemini_api_key.strip(),
                 model=settings.gemini_model.strip() or "gemini-3.5-flash-lite",
             )
@@ -534,17 +624,78 @@ class AiAssistantService:
             current_user=current_user,
             text=clean_text,
             has_audio=bool(audio_bytes),
+            has_image=bool(image_bytes),
             history=history,
+            screen_context=screen_context,
         )
 
     # -------------------------------------------------------------------------
     # Interpretação via Gemini REST API
     # -------------------------------------------------------------------------
-    def _build_gemini_system_prompt(self, ctx: _UnitContext, current_user: User) -> str:
+    def _build_screen_context_prompt(
+        self, screen_context: dict[str, Any] | None
+    ) -> str:
+        if not screen_context or screen_context.get("screen_type") == "free":
+            return (
+                "CONTEXTO DA TELA ATUAL: MODO LIVRE (Home / Painel Principal).\n"
+                "O usuário pode solicitar qualquer ação suportada na unidade "
+                "(cadastrar cliente, veículo, agendamento, OS, orçamento ou movimentação de caixa). "
+                "Defina \"form_fill\": null neste modo.\n"
+            )
+
+        screen_type = screen_context["screen_type"]
+        screen_id = screen_context.get("screen_id") or ""
+        screen_title = screen_context.get("screen_title") or screen_id or "Tela atual"
+        allowed_actions = screen_context.get("allowed_actions") or []
+
+        if screen_type == "form":
+            fields_meta = screen_context.get("form_fields_meta") or []
+            field_keys = screen_context.get("form_field_keys") or []
+            current_values = screen_context.get("current_values")
+            lines = [
+                f"CONTEXTO DA TELA ATUAL: MODO FORMULÁRIO (Auto-Preenchimento) — '{screen_title}' (screen_id='{screen_id}').",
+                "INSTRUÇÕES DE AUTO-PREENCHIMENTO:",
+                "- Foque EXCLUSIVAMENTE nos dados relevantes para esta tela de formulário.",
+                "- Extraia um objeto JSON limpo no campo \"form_fill\" utilizando EXCLUSIVAMENTE as chaves exatas listadas em form_fields abaixo.",
+                "- Omita chaves que não puderem ser inferidas da mensagem, áudio ou imagem.",
+                "- Cruze os valores com os clientes e veículos já cadastrados abaixo (ex.: preencher client_id, client_name, vehicle_id, license_plate, datas em YYYY-MM-DD, horários em HH:MM, preços numéricos, medidas de pneu como '195/55 R15').",
+                "- Se houver IMAGEM anexada (foto de placa veicular, lateral de pneu/medida, documento, nota fiscal ou peça), extraia placa, medida de pneu, marca/modelo, valores ou dados visíveis diretamente para 'form_fill' e descreva brevemente o que leu em 'transcript'.",
+                "- Inclua 'actions' SOMENTE se o usuário pedir explicitamente para salvar/cadastrar/registrar imediatamente (ex.: 'salva agora', 'já pode cadastrar', 'registra direto'). Caso contrário, retorne \"actions\": [] e \"needs_clarification\": false sempre que pelo menos 1 campo útil for preenchido em 'form_fill'.",
+                f"CHAVES EXATAS PERMITIDAS EM form_fill: {json.dumps(field_keys, ensure_ascii=False)}",
+                f"DETALHES DOS CAMPOS (form_fields): {json.dumps(fields_meta, ensure_ascii=False)}",
+            ]
+            if allowed_actions:
+                lines.append(
+                    f"Ações associadas a este formulário (somente se pedido para salvar direto): {json.dumps(allowed_actions, ensure_ascii=False)}"
+                )
+            if current_values:
+                lines.append(
+                    f"Valores atualmente preenchidos no formulário: {json.dumps(current_values, ensure_ascii=False)}"
+                )
+            return "\n".join(lines) + "\n"
+
+        # list ou detail
+        lines = [
+            f"CONTEXTO DA TELA ATUAL: MODO {screen_type.upper()} — '{screen_title}' (screen_id='{screen_id}').",
+            "Defina \"form_fill\": null neste modo.",
+        ]
+        if allowed_actions:
+            lines.append(
+                f"PRIORIZE as ações relevantes para esta tela (allowed_actions): {json.dumps(allowed_actions, ensure_ascii=False)}. "
+                "Ainda assim, encadeie CREATE_CLIENT e/ou CREATE_VEHICLE antes quando necessário para concluir a ação."
+            )
+        return "\n".join(lines) + "\n"
+
+    def _build_gemini_system_prompt(
+        self,
+        ctx: _UnitContext,
+        current_user: User,
+        screen_context: dict[str, Any] | None = None,
+    ) -> str:
         now = ctx.now_local
         weekday_pt = _WEEKDAY_NAMES_PT[now.weekday()]
         default_vtype = _default_vehicle_type_for_unit(ctx.unit)
-        is_owner = current_user.role == UserRole.OWNER.value
+        is_owner = UserRole.is_owner_or_above(current_user.role)
 
         clients_brief = [
             {
@@ -570,22 +721,25 @@ class AiAssistantService:
         ]
 
         cash_rule = (
-            "O usuário é OWNER e PODE criar movimentações de caixa (CREATE_CASH_MOVEMENT)."
+            "O usuário é proprietário/administrador (OWNER ou SUPER_ADMIN) e PODE criar movimentações de caixa (CREATE_CASH_MOVEMENT)."
             if is_owner
             else (
-                "REGRA DE SEGURANÇA CRÍTICA: O usuário é EMPLOYEE (não é OWNER). "
+                "REGRA DE SEGURANÇA CRÍTICA: O usuário é EMPLOYEE (não é OWNER/SUPER_ADMIN). "
                 "NUNCA proponha CREATE_CASH_MOVEMENT! Se ele pedir para lançar no caixa, "
                 "retorne actions=[] e needs_clarification=true explicando que movimentações "
                 "de caixa são exclusivas do proprietário."
             )
         )
 
+        screen_prompt = self._build_screen_context_prompt(screen_context)
+
         return (
-            "Você é o Assistente de IA operacional do sistema de gestão para Borracharia e Mecânica de Motos.\n"
+            "Você é o Assistente de IA operacional multimodal (texto, áudio e imagem) do sistema de gestão para Borracharia e Mecânica de Motos.\n"
             f"Unidade ativa: {ctx.unit.name} (slug: {ctx.unit.slug}).\n"
             f"Data e hora atual (America/Sao_Paulo): {now.strftime('%Y-%m-%d %H:%M')} ({weekday_pt}).\n"
             f"Usuário atual: {current_user.full_name} (perfil: {current_user.role}).\n"
             f"{cash_rule}\n\n"
+            f"{screen_prompt}\n"
             "REGRAS DE NEGÓCIO:\n"
             f"1. Na unidade '{ctx.unit.slug}', o tipo padrão para veículos novos é vehicle_type='{default_vtype}'. "
             "Na 'mecanica_motos', veículos novos devem ter vehicle_type='MOTORCYCLE' (a menos que especificado carro/caminhão). "
@@ -603,7 +757,9 @@ class AiAssistantService:
             "'Venda Balcão', 'Marmita / Almoço', 'Café / Água', 'Peça no Concorrente', 'Combustível', 'Outro').\n"
             "7. Para CREATE_WORK_ORDER e CREATE_QUOTE, quando valores/serviços/peças forem citados, inclua o array 'items' "
             "com objetos {item_type: 'SERVICE'|'PRODUCT', name, quantity, unit_price}.\n"
-            "8. Se faltarem informações indispensáveis para executar com segurança (por exemplo, nenhum cliente/serviço identificável), "
+            "8. Quando houver IMAGEM anexada, leia placas veiculares (padrão Mercosul ou antigo), medidas de pneu "
+            "(ex.: 195/55 R15, 295/80 R22.5, 90/90-18), marca/modelo do veículo/pneu, valores ou dados de nota/documento.\n"
+            "9. Se faltarem informações indispensáveis para executar com segurança (e não houver campos úteis para form_fill), "
             "defina needs_clarification=true, actions=[] e faça uma pergunta curta e objetiva em PT-BR.\n\n"
             "AÇÕES PERMITIDAS (action_type):\n"
             "- CREATE_CLIENT: {full_name, phone, nickname?, cpf_cnpj?, notes?}\n"
@@ -614,9 +770,10 @@ class AiAssistantService:
             "- CREATE_CASH_MOVEMENT: {type ('INFLOW'|'OUTFLOW'), amount, payment_method, category, description}\n\n"
             "RESPONDA EXCLUSIVAMENTE EM JSON VÁLIDO no formato:\n"
             "{\n"
-            '  "transcript": "texto transcrito fielmente em PT-BR (ou o texto digitado)",\n'
+            '  "transcript": "texto transcrito fielmente em PT-BR (ou resumo do que foi lido na imagem/texto digitado)",\n'
             '  "assistant_message": "mensagem curta, clara e profissional em PT-BR resumindo o que foi entendido",\n'
             '  "needs_clarification": false,\n'
+            '  "form_fill": null,\n'
             '  "actions": [\n'
             '    {"action_type": "CREATE_SCHEDULE", "summary": "resumo curto para o card de confirmação", "data": {}}\n'
             "  ]\n"
@@ -633,7 +790,10 @@ class AiAssistantService:
         text: str,
         audio_bytes: bytes | None,
         audio_mime: str | None,
+        image_bytes: bytes | None,
+        image_mime: str | None,
         history: list[dict[str, str]],
+        screen_context: dict[str, Any] | None,
         api_key: str,
         model: str,
     ) -> AiInterpretResponse | None:
@@ -664,21 +824,60 @@ class AiAssistantService:
                     }
                 }
             )
-            prompt_text = (
-                f"Contexto adicional digitado pelo usuário: {text}\n"
-                "Transcreva fielmente o áudio em PT-BR no campo 'transcript' e gere as ações estruturadas."
-                if text
-                else "Transcreva fielmente o áudio em PT-BR no campo 'transcript' e gere as ações estruturadas."
+
+        if image_bytes:
+            clean_img_mime = (image_mime or "image/jpeg").split(";")[0].strip().lower()
+            if clean_img_mime == "image/jpg":
+                clean_img_mime = "image/jpeg"
+            if not clean_img_mime.startswith("image/"):
+                clean_img_mime = "image/jpeg"
+            user_parts.append(
+                {
+                    "inline_data": {
+                        "mime_type": clean_img_mime,
+                        "data": base64.b64encode(image_bytes).decode("ascii"),
+                    }
+                }
             )
-            user_parts.append({"text": prompt_text})
+
+        instruction_chunks: list[str] = []
+        if text:
+            if audio_bytes or image_bytes:
+                instruction_chunks.append(f"Contexto adicional digitado pelo usuário: {text}")
+            else:
+                instruction_chunks.append(text)
+        if audio_bytes:
+            instruction_chunks.append(
+                "Transcreva fielmente o áudio em PT-BR no campo 'transcript'."
+            )
+        if image_bytes:
+            instruction_chunks.append(
+                "Analise a imagem enviada (placa, medida de pneu, veículo, documento, etiqueta ou comprovante) "
+                "e extraia todas as informações relevantes."
+            )
+        if screen_context and screen_context.get("screen_type") == "form":
+            instruction_chunks.append(
+                "Preencha o objeto 'form_fill' usando apenas as chaves exatas do formulário atual."
+            )
+        elif audio_bytes or image_bytes:
+            instruction_chunks.append("Gere as ações estruturadas correspondentes.")
+
+        if instruction_chunks:
+            user_parts.append({"text": "\n".join(instruction_chunks)})
         else:
-            user_parts.append({"text": text})
+            user_parts.append({"text": "Interprete a solicitação."})
 
         contents.append({"role": "user", "parts": user_parts})
 
         payload = {
             "system_instruction": {
-                "parts": [{"text": self._build_gemini_system_prompt(ctx, current_user)}]
+                "parts": [
+                    {
+                        "text": self._build_gemini_system_prompt(
+                            ctx, current_user, screen_context=screen_context
+                        )
+                    }
+                ]
             },
             "contents": contents,
             "generationConfig": {
@@ -718,6 +917,7 @@ class AiAssistantService:
                 ctx=ctx,
                 current_user=current_user,
                 fallback_text=text,
+                screen_context=screen_context,
             )
         except Exception:
             logger.warning(
@@ -726,6 +926,42 @@ class AiAssistantService:
             )
             return None
 
+    def _sanitize_form_fill(
+        self,
+        raw_form_fill: Any,
+        screen_context: dict[str, Any] | None,
+    ) -> dict[str, Any] | None:
+        if not isinstance(raw_form_fill, dict) or not raw_form_fill:
+            return None
+
+        allowed_keys = (
+            set(screen_context.get("form_field_keys") or [])
+            if screen_context
+            else set()
+        )
+        cleaned: dict[str, Any] = {}
+        for key, value in raw_form_fill.items():
+            k = str(key).strip()
+            if not k:
+                continue
+            if allowed_keys and k not in allowed_keys:
+                continue
+            if value is None:
+                continue
+            if isinstance(value, str):
+                v_str = value.strip()
+                if not v_str:
+                    continue
+                if k in {"license_plate", "vehicle_plate"}:
+                    v_str = _normalize_plate(v_str)
+                    if not v_str:
+                        continue
+                cleaned[k] = v_str
+            else:
+                cleaned[k] = value
+
+        return cleaned or None
+
     def _sanitize_gemini_response(
         self,
         *,
@@ -733,6 +969,7 @@ class AiAssistantService:
         ctx: _UnitContext,
         current_user: User,
         fallback_text: str,
+        screen_context: dict[str, Any] | None = None,
     ) -> AiInterpretResponse:
         transcript = str(parsed.get("transcript") or fallback_text or "").strip()
         assistant_message = str(
@@ -741,8 +978,10 @@ class AiAssistantService:
         ).strip()
         needs_clarification = bool(parsed.get("needs_clarification", False))
         raw_actions = parsed.get("actions") or []
+        form_fill = self._sanitize_form_fill(parsed.get("form_fill"), screen_context)
+        screen_id = screen_context.get("screen_id") if screen_context else None
 
-        is_owner = current_user.role == UserRole.OWNER.value
+        is_owner = UserRole.is_owner_or_above(current_user.role)
         blocked_cash = False
         sanitized_actions: list[AiProposedAction] = []
 
@@ -777,14 +1016,14 @@ class AiAssistantService:
                     )
                 )
 
-        if blocked_cash and not sanitized_actions:
+        if blocked_cash and not sanitized_actions and not form_fill:
             assistant_message = (
                 "Movimentações de caixa são restritas ao perfil Proprietário (OWNER). "
                 "Peça a um proprietário para registrar esse lançamento."
             )
             needs_clarification = True
 
-        if not sanitized_actions and not needs_clarification:
+        if not sanitized_actions and not form_fill and not needs_clarification:
             needs_clarification = True
 
         return AiInterpretResponse(
@@ -793,6 +1032,8 @@ class AiAssistantService:
             actions=sanitized_actions,
             needs_clarification=needs_clarification,
             provider="gemini",
+            form_fill=form_fill,
+            screen_id=screen_id,
         )
 
     def _normalize_proposed_action_data(
@@ -886,9 +1127,48 @@ class AiAssistantService:
         current_user: User,
         text: str,
         has_audio: bool,
+        has_image: bool = False,
         history: list[dict[str, str]],
+        screen_context: dict[str, Any] | None = None,
     ) -> AiInterpretResponse:
+        screen_id = screen_context.get("screen_id") if screen_context else None
+        screen_type = (
+            screen_context.get("screen_type", "free") if screen_context else "free"
+        )
+        screen_title = (
+            (screen_context.get("screen_title") or screen_id or "formulário")
+            if screen_context
+            else ""
+        )
+
         if not text:
+            if has_image and has_audio:
+                return AiInterpretResponse(
+                    transcript="",
+                    assistant_message=(
+                        "Áudio e imagem recebidos! Para transcrever áudios e ler imagens "
+                        "(placas, medidas de pneus, notas) diretamente no servidor, configure "
+                        "a variável GEMINI_API_KEY (Google AI Studio). Enquanto isso, digite "
+                        "os dados para auto-preenchimento."
+                    ),
+                    actions=[],
+                    needs_clarification=True,
+                    provider="local_nlp",
+                    screen_id=screen_id,
+                )
+            if has_image:
+                return AiInterpretResponse(
+                    transcript="",
+                    assistant_message=(
+                        "Imagem recebida! Para ler placas, medidas de pneu ou documentos "
+                        "automaticamente a partir da foto, configure a variável GEMINI_API_KEY "
+                        "(Google AI Studio) no servidor. Enquanto isso, você pode digitar os dados."
+                    ),
+                    actions=[],
+                    needs_clarification=True,
+                    provider="local_nlp",
+                    screen_id=screen_id,
+                )
             if has_audio:
                 return AiInterpretResponse(
                     transcript="",
@@ -900,6 +1180,19 @@ class AiAssistantService:
                     actions=[],
                     needs_clarification=True,
                     provider="local_nlp",
+                    screen_id=screen_id,
+                )
+            if screen_type == "form":
+                return AiInterpretResponse(
+                    transcript="",
+                    assistant_message=(
+                        f"Estou pronto para preencher '{screen_title}'. "
+                        "Digite, fale ou envie uma foto com os dados para auto-preencher o formulário."
+                    ),
+                    actions=[],
+                    needs_clarification=True,
+                    provider="local_nlp",
+                    screen_id=screen_id,
                 )
             return AiInterpretResponse(
                 transcript="",
@@ -910,6 +1203,7 @@ class AiAssistantService:
                 actions=[],
                 needs_clarification=True,
                 provider="local_nlp",
+                screen_id=screen_id,
             )
 
         combined_text = text
@@ -928,7 +1222,11 @@ class AiAssistantService:
         phone = self._extract_phone(combined_text)
         amount = self._extract_amount(combined_text)
         payment_method = self._extract_payment_method(norm)
+        explicit_payment_method = self._extract_explicit_payment_method(norm)
         vehicle_info = self._extract_vehicle_info(combined_text, norm, ctx.unit)
+        tire_measure = self._extract_tire_measure(combined_text)
+        cpf_cnpj = self._extract_cpf_cnpj(combined_text)
+        duration_minutes = self._extract_duration_minutes(norm)
 
         # 2. Cruza placa e cliente contra o banco real
         matched_vehicle: Vehicle | None = ctx.vehicles_by_plate.get(plate) if plate else None
@@ -961,8 +1259,71 @@ class AiAssistantService:
             if matched_client is not None
             else self._extract_new_client_name(combined_text)
         )
+        service_desc = self._extract_service_description(combined_text, ctx.unit)
+
+        # 2b. Se a tela atual for um formulário ('form'), gera form_fill para Auto-Preenchimento ao vivo
+        local_form_fill: dict[str, Any] | None = None
+        if screen_type == "form" and screen_context is not None:
+            local_form_fill = self._build_local_form_fill(
+                screen_context=screen_context,
+                original_text=combined_text,
+                norm=norm,
+                matched_client=matched_client,
+                matched_vehicle=matched_vehicle,
+                extracted_client_name=extracted_client_name,
+                plate=plate,
+                phone=phone,
+                cpf_cnpj=cpf_cnpj,
+                extracted_date=extracted_date,
+                explicit_date_found=explicit_date_found,
+                extracted_time=extracted_time,
+                explicit_time_found=explicit_time_found,
+                duration_minutes=duration_minutes,
+                service_desc=service_desc,
+                amount=amount,
+                explicit_payment_method=explicit_payment_method,
+                vehicle_info=vehicle_info,
+                tire_measure=tire_measure,
+            )
+            wants_immediate_save = bool(
+                re.search(
+                    r"\b(salva(?:r)?\s+(?:agora|direto|ja)|ja\s+pode\s+salvar|"
+                    r"registra(?:r)?\s+(?:agora|direto)|confirma(?:r)?\s+e\s+salva(?:r)?)\b",
+                    norm,
+                )
+            )
+            if local_form_fill and not wants_immediate_save:
+                count = len(local_form_fill)
+                return AiInterpretResponse(
+                    transcript=text,
+                    assistant_message=(
+                        f"Preenchi {count} campo{'s' if count != 1 else ''} em {screen_title}. "
+                        "Confira os dados no formulário e salve quando estiver pronto."
+                    ),
+                    actions=[],
+                    needs_clarification=False,
+                    provider="local_nlp",
+                    form_fill=local_form_fill,
+                    screen_id=screen_id,
+                )
+            if not local_form_fill and not wants_immediate_save:
+                return AiInterpretResponse(
+                    transcript=text,
+                    assistant_message=(
+                        f"Não consegui extrair campos para '{screen_title}'. "
+                        "Informe os dados (ex.: nome, telefone, placa, data/horário, valor ou medida de pneu)."
+                    ),
+                    actions=[],
+                    needs_clarification=True,
+                    provider="local_nlp",
+                    form_fill=None,
+                    screen_id=screen_id,
+                )
 
         # 3. Classifica intenção principal
+        allowed_actions = (
+            screen_context.get("allowed_actions") if screen_context else None
+        )
         intent = self._classify_intent(
             norm=norm,
             explicit_date_found=explicit_date_found,
@@ -970,11 +1331,12 @@ class AiAssistantService:
             amount=amount,
             has_vehicle_info=bool(plate or vehicle_info),
             has_client_name=bool(extracted_client_name),
+            allowed_actions=allowed_actions,
         )
 
         # 4. Regra de segurança para movimentação de caixa
         if intent == AiActionType.CREATE_CASH_MOVEMENT:
-            if current_user.role != UserRole.OWNER.value:
+            if not UserRole.is_owner_or_above(current_user.role):
                 return AiInterpretResponse(
                     transcript=text,
                     assistant_message=(
@@ -984,12 +1346,16 @@ class AiAssistantService:
                     actions=[],
                     needs_clarification=True,
                     provider="local_nlp",
+                    form_fill=local_form_fill,
+                    screen_id=screen_id,
                 )
             return self._build_cash_movement_response(
                 original_text=text,
                 norm=norm,
                 amount=amount,
                 payment_method=payment_method,
+                form_fill=local_form_fill,
+                screen_id=screen_id,
             )
 
         actions: list[AiProposedAction] = []
@@ -1057,8 +1423,6 @@ class AiAssistantService:
                 will_create_vehicle = True
 
         # 7. Monta ação principal conforme intenção
-        service_desc = self._extract_service_description(combined_text, ctx.unit)
-
         if intent == AiActionType.CREATE_CLIENT:
             if not actions:
                 return AiInterpretResponse(
@@ -1069,6 +1433,8 @@ class AiAssistantService:
                     actions=[],
                     needs_clarification=True,
                     provider="local_nlp",
+                    form_fill=local_form_fill,
+                    screen_id=screen_id,
                 )
             return AiInterpretResponse(
                 transcript=text,
@@ -1076,6 +1442,8 @@ class AiAssistantService:
                 actions=actions,
                 needs_clarification=False,
                 provider="local_nlp",
+                form_fill=local_form_fill,
+                screen_id=screen_id,
             )
 
         if intent == AiActionType.CREATE_VEHICLE:
@@ -1089,6 +1457,8 @@ class AiAssistantService:
                     actions=[],
                     needs_clarification=True,
                     provider="local_nlp",
+                    form_fill=local_form_fill,
+                    screen_id=screen_id,
                 )
             if not will_create_vehicle and matched_vehicle is not None:
                 return AiInterpretResponse(
@@ -1101,6 +1471,8 @@ class AiAssistantService:
                     actions=[],
                     needs_clarification=True,
                     provider="local_nlp",
+                    form_fill=local_form_fill,
+                    screen_id=screen_id,
                 )
             if not actions:
                 return AiInterpretResponse(
@@ -1109,6 +1481,8 @@ class AiAssistantService:
                     actions=[],
                     needs_clarification=True,
                     provider="local_nlp",
+                    form_fill=local_form_fill,
+                    screen_id=screen_id,
                 )
             return AiInterpretResponse(
                 transcript=text,
@@ -1116,6 +1490,8 @@ class AiAssistantService:
                 actions=actions,
                 needs_clarification=False,
                 provider="local_nlp",
+                form_fill=local_form_fill,
+                screen_id=screen_id,
             )
 
         if intent == AiActionType.CREATE_SCHEDULE:
@@ -1129,12 +1505,14 @@ class AiAssistantService:
                     actions=[],
                     needs_clarification=True,
                     provider="local_nlp",
+                    form_fill=local_form_fill,
+                    screen_id=screen_id,
                 )
             sched_data: dict[str, Any] = {
                 "scheduled_date": extracted_date.isoformat(),
                 "scheduled_time": extracted_time,
                 "service_description": service_desc,
-                "estimated_duration_minutes": 30,
+                "estimated_duration_minutes": duration_minutes or 30,
             }
             if matched_client is not None:
                 sched_data["client_id"] = str(matched_client.id)
@@ -1160,6 +1538,8 @@ class AiAssistantService:
                 actions=actions,
                 needs_clarification=False,
                 provider="local_nlp",
+                form_fill=local_form_fill,
+                screen_id=screen_id,
             )
 
         if intent in (AiActionType.CREATE_WORK_ORDER, AiActionType.CREATE_QUOTE):
@@ -1174,6 +1554,8 @@ class AiAssistantService:
                     actions=[],
                     needs_clarification=True,
                     provider="local_nlp",
+                    form_fill=local_form_fill,
+                    screen_id=screen_id,
                 )
             if matched_vehicle is None and not will_create_vehicle:
                 return AiInterpretResponse(
@@ -1185,6 +1567,8 @@ class AiAssistantService:
                     actions=[],
                     needs_clarification=True,
                     provider="local_nlp",
+                    form_fill=local_form_fill,
+                    screen_id=screen_id,
                 )
 
             items = self._extract_line_items(combined_text, service_desc, amount)
@@ -1222,6 +1606,8 @@ class AiAssistantService:
                 actions=actions,
                 needs_clarification=False,
                 provider="local_nlp",
+                form_fill=local_form_fill,
+                screen_id=screen_id,
             )
 
         return AiInterpretResponse(
@@ -1234,6 +1620,8 @@ class AiAssistantService:
             actions=[],
             needs_clarification=True,
             provider="local_nlp",
+            form_fill=local_form_fill,
+            screen_id=screen_id,
         )
 
     def _build_cash_movement_response(
@@ -1243,6 +1631,8 @@ class AiAssistantService:
         norm: str,
         amount: Decimal | None,
         payment_method: str,
+        form_fill: dict[str, Any] | None = None,
+        screen_id: str | None = None,
     ) -> AiInterpretResponse:
         if amount is None or amount <= Decimal("0.00"):
             return AiInterpretResponse(
@@ -1254,8 +1644,36 @@ class AiAssistantService:
                 actions=[],
                 needs_clarification=True,
                 provider="local_nlp",
+                form_fill=form_fill,
+                screen_id=screen_id,
             )
 
+        mtype, category = self._classify_cash_movement(norm)
+
+        description = original_text.strip()[:255]
+        data = {
+            "type": mtype,
+            "amount": float(amount),
+            "payment_method": payment_method,
+            "category": category,
+            "description": description,
+        }
+        action = AiProposedAction(
+            action_type=AiActionType.CREATE_CASH_MOVEMENT,
+            summary=self._build_action_summary(AiActionType.CREATE_CASH_MOVEMENT, data),
+            data=data,
+        )
+        return AiInterpretResponse(
+            transcript=original_text,
+            assistant_message=self._build_confirmation_message([action]),
+            actions=[action],
+            needs_clarification=False,
+            provider="local_nlp",
+            form_fill=form_fill,
+            screen_id=screen_id,
+        )
+
+    def _classify_cash_movement(self, norm: str) -> tuple[str, str]:
         outflow_cues = (
             "saida",
             "despesa",
@@ -1304,26 +1722,172 @@ class AiAssistantService:
             else:
                 category = "Serviço Rápido Avulso"
 
-        description = original_text.strip()[:255]
-        data = {
-            "type": mtype,
-            "amount": float(amount),
-            "payment_method": payment_method,
-            "category": category,
-            "description": description,
+        return mtype, category
+
+    def _build_local_form_fill(
+        self,
+        *,
+        screen_context: dict[str, Any],
+        original_text: str,
+        norm: str,
+        matched_client: Client | None,
+        matched_vehicle: Vehicle | None,
+        extracted_client_name: str | None,
+        plate: str | None,
+        phone: str | None,
+        cpf_cnpj: str | None,
+        extracted_date: date,
+        explicit_date_found: bool,
+        extracted_time: str,
+        explicit_time_found: bool,
+        duration_minutes: int | None,
+        service_desc: str,
+        amount: Decimal | None,
+        explicit_payment_method: str | None,
+        vehicle_info: dict[str, Any] | None,
+        tire_measure: str | None,
+    ) -> dict[str, Any] | None:
+        resolved_plate = (
+            matched_vehicle.license_plate if matched_vehicle is not None else plate
+        )
+        resolved_brand = (
+            vehicle_info.get("brand")
+            if vehicle_info
+            else (matched_vehicle.brand if matched_vehicle else None)
+        )
+        resolved_model = (
+            vehicle_info.get("model")
+            if vehicle_info
+            else (matched_vehicle.model if matched_vehicle else None)
+        )
+        resolved_vtype = (
+            vehicle_info.get("vehicle_type")
+            if vehicle_info
+            else (matched_vehicle.vehicle_type if matched_vehicle else None)
+        )
+        resolved_year = (
+            vehicle_info.get("year")
+            if vehicle_info and vehicle_info.get("year")
+            else (matched_vehicle.year if matched_vehicle else None)
+        )
+        resolved_color = (
+            vehicle_info.get("color")
+            if vehicle_info and vehicle_info.get("color")
+            else (matched_vehicle.color if matched_vehicle else None)
+        )
+
+        mtype, cash_category = self._classify_cash_movement(norm)
+        has_cash_cue = any(
+            cue in norm
+            for cue in (
+                "saida",
+                "entrada",
+                "despesa",
+                "gasto",
+                "gastei",
+                "paguei",
+                "recebi",
+                "sangria",
+                "suprimento",
+                "marmita",
+                "almoco",
+                "combustivel",
+                "venda",
+            )
+        )
+
+        candidates: dict[str, Any] = {}
+        if matched_client is not None:
+            candidates["client_id"] = str(matched_client.id)
+        if extracted_client_name:
+            candidates["client_name"] = extracted_client_name
+            candidates["full_name"] = extracted_client_name
+        if phone or (matched_client and matched_client.phone):
+            candidates["phone"] = phone or (matched_client.phone if matched_client else None)
+        if cpf_cnpj or (matched_client and matched_client.cpf_cnpj):
+            candidates["cpf_cnpj"] = cpf_cnpj or (
+                matched_client.cpf_cnpj if matched_client else None
+            )
+        if matched_vehicle is not None:
+            candidates["vehicle_id"] = str(matched_vehicle.id)
+        if resolved_plate:
+            candidates["license_plate"] = resolved_plate
+            candidates["vehicle_plate"] = resolved_plate
+        if resolved_brand and resolved_brand != "Não informada":
+            candidates["brand"] = resolved_brand
+            candidates["tire_brand"] = resolved_brand
+        if resolved_model:
+            candidates["model"] = resolved_model
+            candidates["tire_model"] = resolved_model
+        if resolved_vtype:
+            candidates["vehicle_type"] = resolved_vtype
+        if resolved_year:
+            candidates["year"] = resolved_year
+        if resolved_color:
+            candidates["color"] = resolved_color
+        if explicit_date_found:
+            iso_date = extracted_date.isoformat()
+            candidates["scheduled_date"] = iso_date
+            candidates["due_date"] = iso_date
+            candidates["valid_until"] = iso_date
+        if explicit_time_found:
+            candidates["scheduled_time"] = extracted_time
+        if duration_minutes is not None:
+            candidates["estimated_duration_minutes"] = duration_minutes
+        if tire_measure:
+            candidates["tire_measure"] = tire_measure
+            candidates["is_tire"] = True
+        if amount is not None and amount > Decimal("0.00"):
+            amt_float = float(amount)
+            candidates["amount"] = amt_float
+            candidates["sale_price"] = amt_float
+            candidates["unit_price"] = amt_float
+        if explicit_payment_method:
+            candidates["payment_method"] = explicit_payment_method
+        if has_cash_cue:
+            candidates["type"] = mtype
+            candidates["movement_type"] = mtype
+            candidates["category"] = cash_category
+
+        if service_desc and len(service_desc) >= 4:
+            candidates["service_description"] = service_desc
+            candidates["description"] = original_text.strip()[:255] if has_cash_cue else service_desc
+
+        allowed_keys = screen_context.get("form_field_keys") or []
+        if allowed_keys:
+            filtered: dict[str, Any] = {}
+            for key in allowed_keys:
+                if key in candidates and candidates[key] not in (None, ""):
+                    filtered[key] = candidates[key]
+            return filtered or None
+
+        # Se a tela não listou form_fields explícitos, retorna o conjunto canônico extraído
+        canonical_keys = (
+            "client_id",
+            "client_name",
+            "phone",
+            "cpf_cnpj",
+            "vehicle_id",
+            "license_plate",
+            "brand",
+            "model",
+            "vehicle_type",
+            "year",
+            "color",
+            "scheduled_date",
+            "scheduled_time",
+            "service_description",
+            "description",
+            "amount",
+            "payment_method",
+            "tire_measure",
+        )
+        result = {
+            k: candidates[k]
+            for k in canonical_keys
+            if k in candidates and candidates[k] not in (None, "")
         }
-        action = AiProposedAction(
-            action_type=AiActionType.CREATE_CASH_MOVEMENT,
-            summary=self._build_action_summary(AiActionType.CREATE_CASH_MOVEMENT, data),
-            data=data,
-        )
-        return AiInterpretResponse(
-            transcript=original_text,
-            assistant_message=self._build_confirmation_message([action]),
-            actions=[action],
-            needs_clarification=False,
-            provider="local_nlp",
-        )
+        return result or None
 
     def _classify_intent(
         self,
@@ -1334,7 +1898,16 @@ class AiAssistantService:
         amount: Decimal | None,
         has_vehicle_info: bool,
         has_client_name: bool,
+        allowed_actions: list[str] | None = None,
     ) -> AiActionType | None:
+        preferred_actions: list[AiActionType] = []
+        if allowed_actions:
+            for act in allowed_actions:
+                try:
+                    preferred_actions.append(AiActionType(act))
+                except ValueError:
+                    continue
+
         cash_keywords = (
             "caixa",
             "sangria",
@@ -1412,6 +1985,16 @@ class AiAssistantService:
             "camara de ar",
         )
         if any(kw in norm for kw in service_keywords):
+            if (
+                AiActionType.CREATE_QUOTE in preferred_actions
+                and AiActionType.CREATE_WORK_ORDER not in preferred_actions
+            ):
+                return AiActionType.CREATE_QUOTE
+            if (
+                AiActionType.CREATE_SCHEDULE in preferred_actions
+                and AiActionType.CREATE_WORK_ORDER not in preferred_actions
+            ):
+                return AiActionType.CREATE_SCHEDULE
             return AiActionType.CREATE_WORK_ORDER
 
         vehicle_keywords = (
@@ -1440,6 +2023,9 @@ class AiAssistantService:
         )
         if any(kw in norm for kw in client_keywords):
             return AiActionType.CREATE_CLIENT
+
+        if preferred_actions:
+            return preferred_actions[0]
 
         if has_vehicle_info:
             return AiActionType.CREATE_VEHICLE
@@ -1604,13 +2190,66 @@ class AiAssistantService:
         return None
 
     def _extract_payment_method(self, norm: str) -> str:
+        explicit = self._extract_explicit_payment_method(norm)
+        return explicit if explicit is not None else "CASH"
+
+    def _extract_explicit_payment_method(self, norm: str) -> str | None:
         if "pix" in norm:
             return "PIX"
         if "debito" in norm:
             return "DEBIT_CARD"
         if "credito" in norm or "cartao" in norm:
             return "CREDIT_CARD"
-        return "CASH"
+        if any(w in norm for w in ("dinheiro", "especie", "cash")):
+            return "CASH"
+        return None
+
+    def _extract_tire_measure(self, text: str) -> str | None:
+        m = re.search(
+            r"\b(\d{2,3})\s*/\s*(\d{2,3})\s*(?:[-/\s]*([Zz]?[Rr])?\s*[-]?\s*(\d{2}(?:\.\d)?))\b",
+            text,
+        )
+        if m:
+            width, aspect, radial, rim = (
+                m.group(1),
+                m.group(2),
+                m.group(3),
+                m.group(4),
+            )
+            if radial:
+                return f"{width}/{aspect} {radial.upper()}{rim}"
+            return f"{width}/{aspect}-{rim}"
+        return None
+
+    def _extract_cpf_cnpj(self, text: str) -> str | None:
+        m_cnpj = re.search(
+            r"\b(\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2})\b",
+            text,
+        )
+        if m_cnpj:
+            digits = re.sub(r"\D+", "", m_cnpj.group(1))
+            if len(digits) == 14:
+                return digits
+        m_cpf = re.search(
+            r"\b(\d{3}\.?\d{3}\.?\d{3}-?\d{2})\b",
+            text,
+        )
+        if m_cpf:
+            digits = re.sub(r"\D+", "", m_cpf.group(1))
+            if len(digits) == 11:
+                return digits
+        return None
+
+    def _extract_duration_minutes(self, norm: str) -> int | None:
+        m_min = re.search(r"\b(\d{1,3})\s*(?:min|mins|minuto|minutos)\b", norm)
+        if m_min:
+            val = int(m_min.group(1))
+            if 5 <= val <= 480:
+                return val
+        m_hr = re.search(r"\bduracao(?:\s+de)?\s+(\d)\s*(?:h|hora|horas)\b", norm)
+        if m_hr:
+            return max(5, min(480, int(m_hr.group(1)) * 60))
+        return None
 
     def _extract_vehicle_info(
         self, original_text: str, norm: str, unit: Unit
@@ -1903,8 +2542,8 @@ class AiAssistantService:
                 message="Você não tem permissão para acessar esta unidade.",
             )
 
-        # Bloqueia CREATE_CASH_MOVEMENT para não-OWNER antes de abrir escrita
-        is_owner = current_user.role == UserRole.OWNER.value
+        # Bloqueia CREATE_CASH_MOVEMENT para não-OWNER/SUPER_ADMIN antes de abrir escrita
+        is_owner = UserRole.is_owner_or_above(current_user.role)
         for action in actions:
             if action.action_type == AiActionType.CREATE_CASH_MOVEMENT and not is_owner:
                 raise AppException(
@@ -2613,7 +3252,7 @@ class AiAssistantService:
         data: dict[str, Any],
         current_user: User,
     ) -> AiExecutedItem:
-        if current_user.role != UserRole.OWNER.value:
+        if not UserRole.is_owner_or_above(current_user.role):
             raise AppException(
                 status_code=403,
                 code="FORBIDDEN",

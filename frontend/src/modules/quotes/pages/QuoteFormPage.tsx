@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiClient, ApiError } from '../../../api/client';
 import type {
@@ -7,6 +7,10 @@ import type {
   VehicleResponse,
   WorkOrderItemType,
 } from '../../../api/schema';
+import {
+  useAiFormFill,
+  type AiFormFillValues,
+} from '../../../core/ai/AiFormFillContext';
 import { AppShell } from '../../../core/layout/AppShell';
 import { useUnit } from '../../../core/units/UnitContext';
 import {
@@ -18,6 +22,7 @@ import {
 } from '../../../design-system';
 import {
   formatCurrencyBRL,
+  normalizeLicensePlate,
   parseCurrencyBRLToNumber,
   triggerHapticFeedback,
 } from '../../../utils/format';
@@ -151,6 +156,112 @@ export const QuoteFormPage: React.FC = () => {
     setItems((prev) => prev.filter((it) => it.id !== itemId));
     triggerHapticFeedback(40);
   };
+
+  const handleAiFormFill = useCallback(
+    (values: AiFormFillValues): number => {
+      let filledCount = 0;
+
+      const rawPlate = values.license_plate;
+      let matchedVehicle = false;
+      if (rawPlate !== null && rawPlate !== undefined && String(rawPlate).trim() !== '') {
+        const normalizedPlate = normalizeLicensePlate(String(rawPlate));
+        if (normalizedPlate) {
+          const foundVehicle =
+            vehicles.find(
+              (v) => normalizeLicensePlate(v.license_plate) === normalizedPlate
+            ) ||
+            vehicles.find((v) =>
+              normalizeLicensePlate(v.license_plate).includes(normalizedPlate)
+            );
+          if (foundVehicle) {
+            setVehicleId(foundVehicle.id);
+            setClientId(foundVehicle.client_id);
+            matchedVehicle = true;
+            filledCount += 1;
+          }
+        }
+      }
+
+      if (!matchedVehicle) {
+        const rawClientName = values.client_name;
+        if (
+          rawClientName !== null &&
+          rawClientName !== undefined &&
+          String(rawClientName).trim() !== ''
+        ) {
+          const needle = String(rawClientName).trim().toLowerCase();
+          const foundClient = clients.find(
+            (c) =>
+              c.full_name.toLowerCase().includes(needle) ||
+              (c.nickname && c.nickname.toLowerCase().includes(needle))
+          );
+          if (foundClient) {
+            setClientId(foundClient.id);
+            filledCount += 1;
+          }
+        }
+      }
+
+      const rawDesc = values.description;
+      const descStr =
+        rawDesc !== null && rawDesc !== undefined ? String(rawDesc).trim() : '';
+      const rawNotes = values.notes;
+      const notesStr =
+        rawNotes !== null && rawNotes !== undefined ? String(rawNotes).trim() : '';
+
+      if (descStr && notesStr) {
+        setDescription(`${descStr} — Obs.: ${notesStr}`);
+        filledCount += 2;
+      } else if (descStr) {
+        setDescription(descStr);
+        filledCount += 1;
+      } else if (notesStr) {
+        setDescription((prev) =>
+          prev.trim() ? `${prev.trim()} — Obs.: ${notesStr}` : notesStr
+        );
+        filledCount += 1;
+      }
+
+      const rawValidUntil = values.valid_until;
+      if (
+        rawValidUntil !== null &&
+        rawValidUntil !== undefined &&
+        String(rawValidUntil).trim() !== ''
+      ) {
+        const dateStr = String(rawValidUntil).trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+          setValidUntil(dateStr);
+          filledCount += 1;
+        }
+      }
+
+      const rawDiscount = values.discount;
+      if (
+        rawDiscount !== null &&
+        rawDiscount !== undefined &&
+        String(rawDiscount).trim() !== ''
+      ) {
+        const cleaned = String(rawDiscount).replace(/R\$/gi, '').trim();
+        const num =
+          typeof rawDiscount === 'number'
+            ? rawDiscount
+            : parseCurrencyBRLToNumber(cleaned);
+        if (
+          Number.isFinite(num) &&
+          num >= 0 &&
+          (num > 0 || /^0([.,]0+)?$/.test(cleaned))
+        ) {
+          setDiscount(num.toFixed(2).replace('.', ','));
+          filledCount += 1;
+        }
+      }
+
+      return filledCount;
+    },
+    [clients, vehicles]
+  );
+
+  useAiFormFill('quote_new', handleAiFormFill);
 
   const subtotal = items.reduce(
     (acc, it) => acc + it.quantity * parseFloat(it.unit_price),

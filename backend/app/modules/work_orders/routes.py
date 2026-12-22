@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.auth.dependencies import get_current_user, require_module_enabled
-from app.core.users.models import User
+from app.core.users.models import User, UserRole
 from app.database import get_db
 from app.modules.work_orders.models import WorkOrderStatus
 from app.modules.work_orders.schemas import (
@@ -39,7 +39,7 @@ def list_work_orders(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Any:
-    is_owner = current_user.role == "OWNER"
+    is_owner = UserRole.is_owner_or_above(current_user.role)
     items, total = work_order_service.list_work_orders(
         db=db,
         unit_id=unit_id,
@@ -65,7 +65,7 @@ def create_work_order(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Any:
-    is_owner = current_user.role == "OWNER"
+    is_owner = UserRole.is_owner_or_above(current_user.role)
     return work_order_service.create_work_order(
         db=db,
         unit_id=unit_id,
@@ -85,7 +85,7 @@ def get_work_order(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Any:
-    is_owner = current_user.role == "OWNER"
+    is_owner = UserRole.is_owner_or_above(current_user.role)
     return work_order_service.get_work_order(
         db=db, unit_id=unit_id, work_order_id=id, is_owner=is_owner
     )
@@ -102,7 +102,7 @@ def update_work_order(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Any:
-    is_owner = current_user.role == "OWNER"
+    is_owner = UserRole.is_owner_or_above(current_user.role)
     return work_order_service.update_work_order(
         db=db,
         unit_id=unit_id,
@@ -124,7 +124,7 @@ def update_work_order_status(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Any:
-    is_owner = current_user.role == "OWNER"
+    is_owner = UserRole.is_owner_or_above(current_user.role)
     return work_order_service.update_status(
         db=db,
         unit_id=unit_id,
@@ -147,7 +147,7 @@ def add_work_order_item(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Any:
-    is_owner = current_user.role == "OWNER"
+    is_owner = UserRole.is_owner_or_above(current_user.role)
     return work_order_service.add_item(
         db=db,
         unit_id=unit_id,
@@ -169,7 +169,7 @@ def remove_work_order_item(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Any:
-    is_owner = current_user.role == "OWNER"
+    is_owner = UserRole.is_owner_or_above(current_user.role)
     return work_order_service.remove_item(
         db=db,
         unit_id=unit_id,

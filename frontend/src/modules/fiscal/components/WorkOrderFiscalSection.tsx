@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../../../api/client';
 import { useAuth } from '../../../core/auth/AuthContext';
 import { AlertBanner, Button, Card, SkeletonCard } from '../../../design-system';
-import { formatCurrencyBRL } from '../../../utils/format';
+import { formatCurrencyBRL, isAdminOrOwner } from '../../../utils/format';
 import { fiscalApi, triggerBlobDownload } from '../api';
 import type {
   FiscalDocumentDetailResponse,
@@ -24,7 +24,7 @@ export const WorkOrderFiscalSection: React.FC<WorkOrderFiscalSectionProps> = ({
 }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const isOwner = user?.role === 'OWNER';
+  const isOwner = isAdminOrOwner(user?.role);
 
   const [docs, setDocs] = useState<FiscalDocumentResponse[]>([]);
   const [unitConfig, setUnitConfig] = useState<FiscalUnitConfigResponse | null>(null);

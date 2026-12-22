@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { apiClient, ApiError } from '../../../api/client';
 import type {
@@ -6,6 +6,10 @@ import type {
   FuelLevel,
   VehicleResponse,
 } from '../../../api/schema';
+import {
+  useAiFormFill,
+  type AiFormFillValues,
+} from '../../../core/ai/AiFormFillContext';
 import { AppShell } from '../../../core/layout/AppShell';
 import { useUnit } from '../../../core/units/UnitContext';
 import {
@@ -14,8 +18,19 @@ import {
   Card,
   TextField,
 } from '../../../design-system';
-import { triggerHapticFeedback } from '../../../utils/format';
+import {
+  normalizeLicensePlate,
+  triggerHapticFeedback,
+} from '../../../utils/format';
 import { FUEL_LEVEL_OPTIONS, QUICK_SERVICE_DESCRIPTIONS } from '../types';
+
+const VALID_FUEL_LEVELS: readonly FuelLevel[] = [
+  'EMPTY',
+  'ONE_QUARTER',
+  'HALF',
+  'THREE_QUARTERS',
+  'FULL',
+];
 
 export const WorkOrderFormPage: React.FC = () => {
   const { activeUnit } = useUnit();
@@ -83,6 +98,100 @@ export const WorkOrderFormPage: React.FC = () => {
     setDescription((prev) => (prev ? `${prev}, ${desc}` : desc));
     triggerHapticFeedback(40);
   };
+
+  const handleAiFormFill = useCallback(
+    (values: AiFormFillValues): number => {
+      let filledCount = 0;
+
+      const rawPlate = values.license_plate;
+      let matchedVehicle = false;
+      if (rawPlate !== null && rawPlate !== undefined && String(rawPlate).trim() !== '') {
+        const normalizedPlate = normalizeLicensePlate(String(rawPlate));
+        if (normalizedPlate) {
+          const foundVehicle =
+            vehicles.find(
+              (v) => normalizeLicensePlate(v.license_plate) === normalizedPlate
+            ) ||
+            vehicles.find((v) =>
+              normalizeLicensePlate(v.license_plate).includes(normalizedPlate)
+            );
+          if (foundVehicle) {
+            setVehicleId(foundVehicle.id);
+            setClientId(foundVehicle.client_id);
+            matchedVehicle = true;
+            filledCount += 1;
+          }
+        }
+      }
+
+      if (!matchedVehicle) {
+        const rawClientName = values.client_name;
+        if (
+          rawClientName !== null &&
+          rawClientName !== undefined &&
+          String(rawClientName).trim() !== ''
+        ) {
+          const needle = String(rawClientName).trim().toLowerCase();
+          const foundClient = clients.find(
+            (c) =>
+              c.full_name.toLowerCase().includes(needle) ||
+              (c.nickname && c.nickname.toLowerCase().includes(needle))
+          );
+          if (foundClient) {
+            setClientId(foundClient.id);
+            filledCount += 1;
+          }
+        }
+      }
+
+      const rawDescription = values.description;
+      if (
+        rawDescription !== null &&
+        rawDescription !== undefined &&
+        String(rawDescription).trim() !== ''
+      ) {
+        setDescription(String(rawDescription).trim());
+        filledCount += 1;
+      }
+
+      const rawFuel = values.fuel_level;
+      if (rawFuel !== null && rawFuel !== undefined && String(rawFuel).trim() !== '') {
+        const normalizedFuel = String(rawFuel).trim().toUpperCase() as FuelLevel;
+        if (VALID_FUEL_LEVELS.includes(normalizedFuel)) {
+          setFuelLevel(normalizedFuel);
+          filledCount += 1;
+        }
+      }
+
+      const rawOdometer = values.odometer;
+      if (
+        rawOdometer !== null &&
+        rawOdometer !== undefined &&
+        String(rawOdometer).trim() !== ''
+      ) {
+        const digits = String(rawOdometer).replace(/\D/g, '');
+        if (digits) {
+          setOdometer(digits);
+          filledCount += 1;
+        }
+      }
+
+      const rawNotes = values.internal_notes ?? values.notes;
+      if (
+        rawNotes !== null &&
+        rawNotes !== undefined &&
+        String(rawNotes).trim() !== ''
+      ) {
+        setChecklistNotes(String(rawNotes).trim());
+        filledCount += 1;
+      }
+
+      return filledCount;
+    },
+    [clients, vehicles]
+  );
+
+  useAiFormFill('work_order_new', handleAiFormFill);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

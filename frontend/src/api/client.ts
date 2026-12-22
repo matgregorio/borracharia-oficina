@@ -142,6 +142,8 @@ export interface AiInterpretResponse {
   actions: AiProposedAction[];
   needs_clarification: boolean;
   provider: 'gemini' | 'local_nlp';
+  form_fill?: Record<string, unknown> | null;
+  screen_id?: string | null;
 }
 
 export interface AiExecutedItem {
@@ -936,14 +938,17 @@ export const apiClient = {
   downloadFiscalDocumentPdf: (unitId: string, id: string) =>
     apiRequestBlob(`/units/${unitId}/fiscal/documents/${id}/pdf`),
 
-  // AI Assistant (Texto & Áudio)
+  // AI Assistant (Texto, Áudio & Foto)
   aiInterpret: (
     unitId: string,
     payload: {
       text?: string;
       audio?: Blob | File;
       audioFilename?: string;
+      image?: Blob | File | null;
+      imageFilename?: string;
       history?: AiChatHistoryMessage[];
+      screen_context?: Record<string, unknown> | null;
     }
   ) => {
     const formData = new FormData();
@@ -956,8 +961,17 @@ export const apiClient = {
         (payload.audio instanceof File ? payload.audio.name : 'audio.webm');
       formData.append('audio', payload.audio, filename);
     }
+    if (payload.image) {
+      const imageFilename =
+        payload.imageFilename ||
+        (payload.image instanceof File && payload.image.name ? payload.image.name : 'photo.jpg');
+      formData.append('image', payload.image, imageFilename);
+    }
     if (payload.history && payload.history.length > 0) {
       formData.append('history_json', JSON.stringify(payload.history));
+    }
+    if (payload.screen_context) {
+      formData.append('screen_context_json', JSON.stringify(payload.screen_context));
     }
     return apiRequest<AiInterpretResponse>(`/units/${unitId}/ai/interpret`, {
       method: 'POST',

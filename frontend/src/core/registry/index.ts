@@ -1,5 +1,6 @@
 import type React from 'react';
 import type { UserRole } from '../../api/schema';
+import { isAdminOrOwner } from '../../utils/format';
 
 export type CanonicalModuleCode =
   | 'inventory'
@@ -195,7 +196,7 @@ export function isModuleVisibleForUser(
 ): boolean {
   const def = MODULE_CATALOG[moduleCode as CanonicalModuleCode];
   if (!def) return false;
-  if (def.ownerOnly && role !== 'OWNER') return false;
+  if (def.ownerOnly && !isAdminOrOwner(role)) return false;
   return enabledCodes.has(moduleCode);
 }
 

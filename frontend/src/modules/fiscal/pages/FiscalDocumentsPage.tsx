@@ -14,6 +14,7 @@ import {
 import {
   formatCurrencyBRL,
   formatDateTimeBR,
+  isAdminOrOwner,
   triggerHapticFeedback,
 } from '../../../utils/format';
 import { fiscalApi, triggerBlobDownload } from '../api';
@@ -37,7 +38,7 @@ export const FiscalDocumentsPage: React.FC = () => {
   const { user, showToast } = useAuth();
   const { activeUnit } = useUnit();
   const navigate = useNavigate();
-  const isOwner = user?.role === 'OWNER';
+  const isOwner = isAdminOrOwner(user?.role);
 
   const [documents, setDocuments] = useState<FiscalDocumentResponse[]>([]);
   const [unitEnv, setUnitEnv] = useState<FiscalEnvironment>('HOMOLOGATION');

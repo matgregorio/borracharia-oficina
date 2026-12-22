@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError, apiClient } from '../../api/client';
 import type { ClientResponse, VehicleType } from '../../api/schema';
@@ -10,9 +10,17 @@ import {
   TextField,
 } from '../../design-system';
 import { normalizeLicensePlate, triggerHapticFeedback } from '../../utils/format';
+import { useAiFormFill, type AiFormFillValues } from '../ai/AiFormFillContext';
 import { useAuth } from '../auth/AuthContext';
 import { AppShell } from '../layout/AppShell';
 import { useUnit } from '../units/UnitContext';
+
+const VALID_VEHICLE_TYPES: readonly VehicleType[] = [
+  'CAR',
+  'MOTORCYCLE',
+  'TRUCK_BUS',
+  'TRACTOR_AGRI',
+];
 
 const VEHICLE_TYPES: { type: VehicleType; icon: string; label: string }[] = [
   { type: 'CAR', icon: '', label: 'Carro' },
@@ -97,6 +105,90 @@ export const VehicleFormPage: React.FC = () => {
       mounted = false;
     };
   }, [id, isEditing, preselectedClientId]);
+
+  const handleAiFormFill = useCallback(
+    (values: AiFormFillValues): number => {
+      let filledCount = 0;
+
+      const rawClientName = values.client_name;
+      if (
+        rawClientName !== null &&
+        rawClientName !== undefined &&
+        String(rawClientName).trim() !== ''
+      ) {
+        const needle = String(rawClientName).trim().toLowerCase();
+        const foundClient = clientsList.find(
+          (c) =>
+            c.full_name.toLowerCase().includes(needle) ||
+            (c.nickname && c.nickname.toLowerCase().includes(needle))
+        );
+        if (foundClient) {
+          setClientId(foundClient.id);
+          filledCount += 1;
+        }
+      }
+
+      const rawPlate = values.license_plate;
+      if (rawPlate !== null && rawPlate !== undefined && String(rawPlate).trim() !== '') {
+        const normalizedPlate = normalizeLicensePlate(String(rawPlate));
+        if (normalizedPlate) {
+          setLicensePlate(normalizedPlate);
+          filledCount += 1;
+        }
+      }
+
+      const rawVehicleType = values.vehicle_type;
+      if (
+        rawVehicleType !== null &&
+        rawVehicleType !== undefined &&
+        String(rawVehicleType).trim() !== ''
+      ) {
+        const normalizedType = String(rawVehicleType).trim().toUpperCase() as VehicleType;
+        if (VALID_VEHICLE_TYPES.includes(normalizedType)) {
+          setVehicleType(normalizedType);
+          filledCount += 1;
+        }
+      }
+
+      const rawBrand = values.brand;
+      if (rawBrand !== null && rawBrand !== undefined && String(rawBrand).trim() !== '') {
+        setBrand(String(rawBrand).trim());
+        filledCount += 1;
+      }
+
+      const rawModel = values.model;
+      if (rawModel !== null && rawModel !== undefined && String(rawModel).trim() !== '') {
+        setModel(String(rawModel).trim());
+        filledCount += 1;
+      }
+
+      const rawYear = values.year;
+      if (rawYear !== null && rawYear !== undefined && String(rawYear).trim() !== '') {
+        const digits = String(rawYear).replace(/\D/g, '').slice(0, 4);
+        if (digits) {
+          setYear(digits);
+          filledCount += 1;
+        }
+      }
+
+      const rawColor = values.color;
+      if (rawColor !== null && rawColor !== undefined && String(rawColor).trim() !== '') {
+        setColor(String(rawColor).trim());
+        filledCount += 1;
+      }
+
+      const rawNotes = values.notes;
+      if (rawNotes !== null && rawNotes !== undefined && String(rawNotes).trim() !== '') {
+        setNotes(String(rawNotes).trim());
+        filledCount += 1;
+      }
+
+      return filledCount;
+    },
+    [clientsList]
+  );
+
+  useAiFormFill('vehicle_new', handleAiFormFill);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

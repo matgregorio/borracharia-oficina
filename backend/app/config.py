@@ -43,6 +43,7 @@ class Settings(BaseSettings):
 
     google_client_id: str = Field(default="")
     auth_google_only: bool = Field(default=False)
+    initial_super_admin_emails: str = Field(default="mateusgregorio178@gmail.com")
     initial_owner_emails: str = Field(default="mateusgregorio178@gmail.com")
 
     gemini_api_key: str = Field(default="")
@@ -77,6 +78,14 @@ class Settings(BaseSettings):
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def initial_super_admin_emails_list(self) -> list[str]:
+        return [
+            email.strip().lower()
+            for email in self.initial_super_admin_emails.split(",")
+            if email.strip()
+        ]
 
     @property
     def initial_owner_emails_list(self) -> list[str]:

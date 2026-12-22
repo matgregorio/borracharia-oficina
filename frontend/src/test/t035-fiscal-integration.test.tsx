@@ -355,12 +355,16 @@ describe('T-035 — Integração Frontend do Módulo Nota Fiscal (fiscal) — Fa
     expect(screen.getByText(/Área exclusiva dos donos/i)).toBeInTheDocument();
     empView.unmount();
 
-    // 2. OWNER tenta ligar fiscal com config incompleta -> 409 FISCAL_CONFIG_INCOMPLETE -> mostra atalho module-fiscal-configure-shortcut
-    saveTokens(mockOwnerToken);
+    // 2. SUPER_ADMIN tenta ligar fiscal com config incompleta -> 409 FISCAL_CONFIG_INCOMPLETE -> mostra atalho module-fiscal-configure-shortcut
+    const mockSuperAdminToken: TokenResponse = {
+      ...mockOwnerToken,
+      user: { ...mockOwnerToken.user, role: 'SUPER_ADMIN' },
+    };
+    saveTokens(mockSuperAdminToken);
     const ownerFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       if (url.endsWith('/auth/me')) {
-        return new Response(JSON.stringify(mockOwnerToken.user), { status: 200 });
+        return new Response(JSON.stringify(mockSuperAdminToken.user), { status: 200 });
       }
       if (url.endsWith('/units')) {
         return new Response(JSON.stringify(mockUnits), { status: 200 });

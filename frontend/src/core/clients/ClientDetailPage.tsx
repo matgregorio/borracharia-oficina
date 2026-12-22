@@ -8,6 +8,7 @@ import {
   formatDateBR,
   formatPhoneBR,
   formatVehicleType,
+  isAdminOrOwner,
 } from '../../utils/format';
 import { useAuth } from '../auth/AuthContext';
 import { AppShell } from '../layout/AppShell';
@@ -21,7 +22,7 @@ export const ClientDetailPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const isOwner = user?.role === 'OWNER';
+  const isOwner = isAdminOrOwner(user?.role);
 
   const loadClient = useCallback(async () => {
     if (!id) return;

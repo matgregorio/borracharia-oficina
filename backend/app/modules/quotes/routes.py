@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.auth.dependencies import get_current_user, require_module_enabled
-from app.core.users.models import User
+from app.core.users.models import User, UserRole
 from app.database import get_db
 from app.modules.quotes.models import QuoteStatus
 from app.modules.quotes.schemas import (
@@ -111,7 +111,7 @@ def convert_quote_to_work_order(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Any:
-    is_owner = current_user.role == "OWNER"
+    is_owner = UserRole.is_owner_or_above(current_user.role)
     return quote_service.convert_to_work_order(
         db=db,
         unit_id=unit_id,

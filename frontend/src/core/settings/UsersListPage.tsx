@@ -10,6 +10,7 @@ import {
   EmptyState,
   SkeletonCard,
 } from '../../design-system';
+import { isAdminOrOwner, isSuperAdmin } from '../../utils/format';
 import { useAuth } from '../auth/AuthContext';
 import { AppShell, ForbiddenScreen } from '../layout/AppShell';
 import { useUnit } from '../units/UnitContext';
@@ -46,12 +47,18 @@ export const UsersListPage: React.FC = () => {
   const [targetDeactivateUser, setTargetDeactivateUser] = useState<UserResponse | null>(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
+  const requesterIsAdminOrOwner = isAdminOrOwner(user?.role);
+  const requesterIsSuperAdmin = isSuperAdmin(user?.role);
+
   const loadUsers = useCallback(async () => {
     setIsLoading(true);
     setErrorMessage(null);
     try {
       const list = await apiClient.listUsers();
-      setUsers(list);
+      const filtered = requesterIsSuperAdmin
+        ? list
+        : list.filter((u) => u.role !== 'SUPER_ADMIN');
+      setUsers(filtered);
     } catch (err) {
       if (err instanceof ApiError) {
         setErrorMessage(err.message);
@@ -61,17 +68,21 @@ export const UsersListPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [requesterIsSuperAdmin]);
 
   useEffect(() => {
-    if (user?.role === 'OWNER') {
+    if (requesterIsAdminOrOwner) {
       void loadUsers();
     }
-  }, [user, loadUsers]);
+  }, [requesterIsAdminOrOwner, loadUsers]);
 
-  if (user?.role !== 'OWNER') {
+  if (!requesterIsAdminOrOwner) {
     return <ForbiddenScreen reason="owner_only" />;
   }
+
+  const visibleUsers = requesterIsSuperAdmin
+    ? users
+    : users.filter((u) => u.role !== 'SUPER_ADMIN');
 
   const getUnitName = (unitId?: string | null) => {
     if (!unitId) return 'Acesso às 2 unidades';
@@ -150,7 +161,7 @@ export const UsersListPage: React.FC = () => {
             <SkeletonCard />
             <SkeletonCard />
           </div>
-        ) : users.length === 0 ? (
+        ) : visibleUsers.length === 0 ? (
           <EmptyState
             icon=""
             title="Nenhum usuário cadastrado"
@@ -170,7 +181,7 @@ export const UsersListPage: React.FC = () => {
             data-testid="users-list"
             className="space-y-3 md:space-y-0 md:grid md:grid-cols-2 md:gap-4"
           >
-            {users.map((u) => (
+            {visibleUsers.map((u) => (
               <Card
                 key={u.id}
                 data-testid={`user-card-${u.username}`}
@@ -209,11 +220,23 @@ export const UsersListPage: React.FC = () => {
                   </div>
 
                   <div className="flex flex-wrap gap-2">
-                    <span className="inline-flex items-center rounded-lg bg-surface-bg border border-border px-3 py-1 text-xs-safe font-bold text-ink-primary">
-                      {u.role === 'OWNER'
-                        ? 'Dono — Acesso Total'
-                        : `Funcionário — ${getUnitName(u.unit_id)}`}
-                    </span>
+                    {u.role === 'SUPER_ADMIN' ? (
+                      <span
+                        data-testid={`user-role-badge-${u.username}`}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-violet-300 bg-violet-50 px-3 py-1 text-xs-safe font-bold text-violet-800 dark:border-violet-500/40 dark:bg-violet-950/60 dark:text-violet-200"
+                      >
+                        SuperAdmin — Acesso Global
+                      </span>
+                    ) : (
+                      <span
+                        data-testid={`user-role-badge-${u.username}`}
+                        className="inline-flex items-center rounded-lg bg-surface-bg border border-border px-3 py-1 text-xs-safe font-bold text-ink-primary"
+                      >
+                        {u.role === 'OWNER'
+                          ? 'Dono — Acesso Total'
+                          : `Funcionário — ${getUnitName(u.unit_id)}`}
+                      </span>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-2 gap-3 pt-2">
@@ -231,7 +254,7 @@ export const UsersListPage: React.FC = () => {
                         variant="secondary"
                         size="default"
                         data-testid={`user-deactivate-button-${u.username}`}
-                        disabled={u.id === user.id}
+                        disabled={u.id === user?.id}
                         onClick={() => setTargetDeactivateUser(u)}
                       >
                         × Desativar

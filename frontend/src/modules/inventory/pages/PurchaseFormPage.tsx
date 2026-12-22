@@ -14,6 +14,7 @@ import {
 } from '../../../design-system';
 import {
   formatCurrencyBRL,
+  isAdminOrOwner,
   parseCurrencyBRLToNumber,
   toApiDecimalString,
   triggerHapticFeedback,
@@ -44,7 +45,7 @@ export const PurchaseFormPage: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    if (user && user.role !== 'OWNER') return;
+    if (user && !isAdminOrOwner(user.role)) return;
     let mounted = true;
     const loadDependencies = async () => {
       if (!activeUnit) return;
@@ -89,8 +90,8 @@ export const PurchaseFormPage: React.FC = () => {
     };
   }, [activeUnit, preselectedProductId, user]);
 
-  // Somente OWNER pode acessar (após todos os hooks)
-  if (user && user.role !== 'OWNER') {
+  // Somente OWNER/SUPER_ADMIN pode acessar (após todos os hooks)
+  if (user && !isAdminOrOwner(user.role)) {
     return <ForbiddenScreen reason="owner_only" />;
   }
 
