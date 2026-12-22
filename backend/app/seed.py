@@ -1,5 +1,6 @@
 from datetime import date, time, timedelta
 from decimal import Decimal
+import os
 import re
 import uuid
 
@@ -59,7 +60,7 @@ from app.modules.scheduling.models import (
 
 
 def _ensure_unit(
-    db: Session, *, slug: str, name: str, phone: str, address: str
+    db: Session, *, slug: str, name: str, phone: str | None, address: str | None
 ) -> Unit:
     unit = db.query(Unit).filter(Unit.slug == slug).first()
     if unit is None:
@@ -681,23 +682,28 @@ def _ensure_schedule(
 
 
 def seed_data(db: Session) -> None:
-    """Popula dados fictícios idempotentes para as duas unidades."""
+    """Garante estrutura essencial (unidades, módulos, formas de pagamento e donos iniciais).
+    Dados fictícios de demonstração são populados apenas fora de produção.
+    """
     settings = get_settings()
+    is_production = settings.app_env.strip().lower() == "production"
+    seed_demo_env = os.getenv("SEED_DEMO_DATA", "").strip().lower()
+    should_seed_demo = (not is_production) and (seed_demo_env not in {"0", "false", "no"})
     default_password = settings.seed_default_password
 
     borracharia = _ensure_unit(
         db,
         slug="borracharia",
         name="Borracharia",
-        phone="(11) 99999-0001",
-        address="Av. Principal, 100 - Box 1",
+        phone=None if is_production else "(11) 99999-0001",
+        address=None if is_production else "Av. Principal, 100 - Box 1",
     )
     mecanica = _ensure_unit(
         db,
         slug="mecanica_motos",
         name="Mecânica de Motos",
-        phone="(11) 99999-0002",
-        address="Av. Principal, 100 - Box 2",
+        phone=None if is_production else "(11) 99999-0002",
+        address=None if is_production else "Av. Principal, 100 - Box 2",
     )
 
     _ensure_payment_method(db, code="pix", name="Pix")
@@ -723,6 +729,10 @@ def seed_data(db: Session) -> None:
             role=UserRole.OWNER,
             unit_id=None,
         )
+
+    if not should_seed_demo:
+        db.commit()
+        return
 
     dono1 = _ensure_user(
         db,
