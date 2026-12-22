@@ -643,10 +643,10 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               aria-label="Assistente IA por texto ou áudio"
               title="Assistente IA por texto ou áudio"
               onClick={handleOpenAiAssistant}
-              className="min-h-[36px] min-w-[34px] sm:min-w-[36px] inline-flex items-center justify-center gap-1.5 rounded-md border border-violet-400/50 bg-violet-500/20 px-2 sm:px-2.5 text-xs font-semibold text-violet-100 hover:bg-violet-500/30 hover:text-white active:bg-violet-500/35 active:scale-[0.96] transition-tactile touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+              className="min-h-[36px] min-w-[34px] sm:min-w-[36px] inline-flex items-center justify-center gap-1.5 rounded-md border border-violet-400/70 bg-violet-600 px-2 sm:px-2.5 text-xs font-semibold text-white hover:bg-violet-500 active:bg-violet-700 active:scale-[0.96] transition-tactile touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
             >
-              <SystemIcon name="sparkles" className="h-4 w-4 shrink-0 text-violet-300" />
-              <span className="hidden md:inline">IA</span>
+              <SystemIcon name="sparkles" className="h-4 w-4 shrink-0 text-white" />
+              <span className="hidden min-[380px]:inline">IA</span>
             </button>
 
             <button
@@ -1324,6 +1324,27 @@ export const AppShell: React.FC<AppShellProps> = ({
         isOpen={globalSearchOpen}
         onClose={() => setGlobalSearchOpen(false)}
       />
+      {!bottomAction && !aiDrawerOpen && (
+        <button
+          type="button"
+          data-testid="floating-ai-assistant-button"
+          aria-label="Abrir Chat com IA por texto ou áudio"
+          title="Assistente IA (Texto ou Áudio)"
+          onClick={() => {
+            triggerHapticFeedback(15);
+            setAiDrawerOpen(true);
+          }}
+          className={`fixed right-4 lg:right-6 z-30 inline-flex min-h-[48px] items-center gap-2 rounded-full border border-violet-400/50 bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(109,40,217,0.35)] hover:bg-violet-500 active:bg-violet-700 active:scale-[0.95] transition-tactile touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
+            showBottomNav
+              ? 'bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-6'
+              : 'bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] lg:bottom-6'
+          }`}
+        >
+          <SystemIcon name="sparkles" className="h-4 w-4 shrink-0" />
+          <span>Chat IA</span>
+        </button>
+      )}
+
       <AiAssistantDrawer
         isOpen={aiDrawerOpen}
         onClose={() => setAiDrawerOpen(false)}

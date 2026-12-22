@@ -8,6 +8,27 @@ import './index.css';
 // Ativa o feedback imediato do pseudo-seletor :active no Safari Mobile (WebKit)
 if (typeof window !== 'undefined') {
   document.addEventListener('touchstart', () => {}, { passive: true });
+
+  // Garante que abas abertas e PWA no iOS atualizem automaticamente após novo deploy
+  if ('serviceWorker' in navigator) {
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let isRefreshing = false;
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || isRefreshing) return;
+      isRefreshing = true;
+      window.location.reload();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        navigator.serviceWorker
+          .getRegistration()
+          .then((reg) => reg?.update())
+          .catch(() => {});
+      }
+    });
+  }
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
