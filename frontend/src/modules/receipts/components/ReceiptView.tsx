@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button } from '../../../design-system';
-import { formatCurrencyBRL, formatPaymentMethodBR } from '../../../utils/format';
+import { formatCurrencyBRL, formatDateBR, formatPaymentMethodBR } from '../../../utils/format';
 
 export interface ReceiptItem {
   name: string;
@@ -23,6 +23,10 @@ export interface ReceiptViewProps {
   totalAmount: number;
   paymentMethod: string;
   remainingBalance?: number | null;
+  warrantyDays?: number | null;
+  warrantyExpiresAt?: string | null;
+  nextRevisionDate?: string | null;
+  nextRevisionNote?: string | null;
   notes?: string | null;
 }
 
@@ -40,6 +44,10 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({
   totalAmount,
   paymentMethod,
   remainingBalance,
+  warrantyDays,
+  warrantyExpiresAt,
+  nextRevisionDate,
+  nextRevisionNote,
   notes,
 }) => {
   return (
@@ -135,6 +143,27 @@ export const ReceiptView: React.FC<ReceiptViewProps> = ({
           </div>
         )}
       </div>
+
+      {/* Garantia e Próxima Revisão (quando informadas) */}
+      {(Boolean(warrantyDays && warrantyDays > 0) || Boolean(nextRevisionDate)) && (
+        <div
+          data-testid="receipt-warranty-section"
+          className="py-2 border-b border-dashed border-border print:border-zinc-300 space-y-1 text-xs print:text-[10px]"
+        >
+          {warrantyDays && warrantyDays > 0 && (
+            <p className="font-bold text-ink-primary print:text-black">
+              Garantia: {warrantyDays} dias
+              {warrantyExpiresAt ? ` (válida até ${formatDateBR(warrantyExpiresAt)})` : ''}
+            </p>
+          )}
+          {nextRevisionDate && (
+            <p className="text-ink-secondary print:text-black">
+              Próxima revisão recomendada: <strong>{formatDateBR(nextRevisionDate)}</strong>
+              {nextRevisionNote ? ` — ${nextRevisionNote}` : ''}
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Rodapé / Mensagem */}
       <div className="pt-3 text-center space-y-1 text-sm text-ink-secondary print:text-[10px] print:text-black">

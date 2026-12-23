@@ -13,7 +13,7 @@ from app.core.contracts.work_orders import WorkOrderServiceContract
 from app.core.exceptions import AppException
 from app.core.units.models import Unit
 from app.core.vehicles.models import Vehicle
-from app.modules.scheduling.models import Schedule, ScheduleStatus
+from app.modules.scheduling.models import Schedule, SchedulePickupMode, ScheduleStatus
 from app.modules.scheduling.schemas import (
     ScheduleConvertToWorkOrderResponse,
     ScheduleCreateRequest,
@@ -80,6 +80,10 @@ class ScheduleService:
             estimated_duration_minutes=sched.estimated_duration_minutes,
             service_description=sched.service_description,
             notes=sched.notes,
+            pickup_mode=SchedulePickupMode(
+                getattr(sched, "pickup_mode", None) or SchedulePickupMode.CLIENT_BRINGS.value
+            ),
+            pickup_address=getattr(sched, "pickup_address", None),
             status=ScheduleStatus(sched.status),
             work_order_id=sched.work_order_id,
             work_order_number=wo_number,
@@ -189,6 +193,14 @@ class ScheduleService:
             estimated_duration_minutes=payload.estimated_duration_minutes,
             service_description=payload.service_description,
             notes=payload.notes,
+            pickup_mode=payload.pickup_mode.value,
+            pickup_address=(
+                payload.pickup_address.strip()
+                if payload.pickup_mode == SchedulePickupMode.WORKSHOP_PICKUP
+                and payload.pickup_address
+                and payload.pickup_address.strip()
+                else None
+            ),
             status=ScheduleStatus.SCHEDULED.value,
             created_by=created_by,
         )
@@ -287,6 +299,12 @@ class ScheduleService:
             sched.service_description = payload.service_description
         if payload.notes is not None:
             sched.notes = payload.notes
+        if payload.pickup_mode is not None:
+            sched.pickup_mode = payload.pickup_mode.value
+            if payload.pickup_mode == SchedulePickupMode.CLIENT_BRINGS:
+                sched.pickup_address = None
+        if payload.pickup_address is not None:
+            sched.pickup_address = payload.pickup_address.strip() or None
         if payload.status is not None:
             sched.status = payload.status.value
 

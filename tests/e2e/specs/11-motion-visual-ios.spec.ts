@@ -1244,4 +1244,67 @@ test.describe('Fase 11 — Motion Design, Safe Areas iOS e Interatividade 3D/Dat
     await expect(page.getByTestId('cash-open-button')).toHaveCount(0);
     await expect(page.getByTestId('cash-close-button')).toHaveCount(0);
   });
+
+  test('19. Foto de Produto e Compatibilidade Multi-Motos (Base FIPE Brasil) no Mockup Local', async ({
+    page,
+  }) => {
+    await loginViaUI(page, SEED_USERS.owner1, SEED_PASSWORD);
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    // Alterna para Mecânica de Motos e abre cadastro de peça
+    await page.getByTestId('unit-switch-mecanica_motos').click();
+    await page.goto('/estoque/produtos/novo');
+
+    // 19a. Upload de foto do produto (PNG válido 1x1)
+    const pngBase64 =
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    await page.getByTestId('product-photo-input').setInputFiles({
+      name: 'pastilha-freio.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from(pngBase64, 'base64'),
+    });
+    await expect(page.getByTestId('product-photo-preview')).toBeVisible({ timeout: 5000 });
+
+    // 19b. Seleciona 2 motos diferentes na base FIPE com faixa de anos
+    await expect(page.getByTestId('motorcycle-compatibility-selector')).toBeVisible();
+    await page.getByTestId('moto-compat-year-start').selectOption('2016');
+    await page.getByTestId('moto-compat-year-end').selectOption('2025');
+
+    await page.getByTestId('moto-compat-search-input').fill('CG 160 TITAN');
+    await expect(page.getByTestId('moto-compat-results')).toBeVisible();
+    await page.getByTestId('moto-compat-results').locator('button').first().click();
+
+    await page.getByTestId('moto-compat-search-input').fill('CG 160 FAN');
+    await expect(page.getByTestId('moto-compat-results')).toBeVisible();
+    await page.getByTestId('moto-compat-results').locator('button').first().click();
+
+    const selectedList = page.getByTestId('moto-compat-selected-list');
+    await expect(selectedList).toContainText(/Honda.*CG 160.*2016–2025/i);
+    await expect(selectedList.locator('button')).toHaveCount(2);
+
+    // 19c. Preenche dados da peça e salva
+    await page.getByTestId('product-form-name-input').fill('Pastilha de Freio Dianteira Cobreq');
+    await page.getByTestId('product-form-cost-price-input').fill('2200');
+    await page.getByTestId('product-form-sale-price-input').fill('4800');
+    await page.getByTestId('product-form-submit-button').click();
+
+    // 19d. Detalhe do produto exibe foto e as 2 motos compatíveis
+    await expect(page).toHaveURL(/\/estoque\/produtos\/.+/);
+    await expect(page.getByTestId('product-detail-photo')).toBeVisible();
+    await expect(page.getByTestId('product-detail-compatible-motorcycles')).toBeVisible();
+    await expect(page.getByTestId('product-detail-compatible-motorcycles')).toContainText(/2016–2025/);
+
+    // 19e. Listagem do estoque permite buscar pela moto e exibe miniatura + badges
+    await page.goto('/estoque');
+    await page.getByTestId('inventory-search-input').fill('CG 160');
+    const card = page
+      .getByTestId('inventory-product-card')
+      .filter({
+        hasText: 'Pastilha de Freio Dianteira Cobreq',
+      })
+      .first();
+    await expect(card).toBeVisible();
+    await expect(card.locator('[data-testid^="inventory-card-photo-"]')).toBeVisible();
+    await expect(card.locator('[data-testid^="inventory-card-motos-"]')).toContainText(/CG 160/i);
+  });
 });

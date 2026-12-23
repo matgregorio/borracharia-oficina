@@ -17,6 +17,11 @@ class ScheduleStatus(str, Enum):
     NO_SHOW = "NO_SHOW"
 
 
+class SchedulePickupMode(str, Enum):
+    CLIENT_BRINGS = "CLIENT_BRINGS"
+    WORKSHOP_PICKUP = "WORKSHOP_PICKUP"
+
+
 class Schedule(Base):
     __tablename__ = "schedules"
 
@@ -55,6 +60,15 @@ class Schedule(Base):
     )
     notes: Mapped[str | None] = mapped_column(
         sa.Text, nullable=True
+    )
+    pickup_mode: Mapped[str] = mapped_column(
+        sa.String(30),
+        nullable=False,
+        default=SchedulePickupMode.CLIENT_BRINGS.value,
+        server_default=sa.text("'CLIENT_BRINGS'"),
+    )
+    pickup_address: Mapped[str | None] = mapped_column(
+        sa.String(255), nullable=True
     )
     status: Mapped[str] = mapped_column(
         sa.String(30),

@@ -7,6 +7,7 @@ import { AppShell } from '../../../core/layout/AppShell';
 import { AlertBanner, SkeletonCard } from '../../../design-system';
 import {
   formatCurrencyBRL,
+  formatDateBR,
   formatDateTimeBR,
   formatPaymentMethodBR,
 } from '../../../utils/format';
@@ -48,14 +49,27 @@ export const WorkOrderReceiptPage: React.FC = () => {
     if (!receipt) return;
     const phone = receipt.client_phone ? receipt.client_phone.replace(/\D/g, '') : '';
     const fullPhone = phone ? (phone.startsWith('55') ? phone : `55${phone}`) : '';
+    const warrantyLine =
+      receipt.warranty_days && receipt.warranty_days > 0
+        ? `Garantia: ${receipt.warranty_days} dias${
+            receipt.warranty_expires_at ? ` (até ${formatDateBR(receipt.warranty_expires_at)})` : ''
+          }\n`
+        : '';
+    const revisionLine = receipt.next_revision_date
+      ? `Próxima revisão: ${formatDateBR(receipt.next_revision_date)}${
+          receipt.next_revision_note ? ` (${receipt.next_revision_note})` : ''
+        }\n`
+      : '';
     const text = encodeURIComponent(
       `*RECIBO DE SERVIÇO #${receipt.order_number}*\n` +
         `Oficina: ${receipt.unit_name}\n` +
         `Cliente: ${receipt.client_name}\n` +
         `Veículo: ${receipt.vehicle_model || ''} (${receipt.vehicle_plate})\n` +
         `Total Pago: ${formatCurrencyBRL(receipt.total_amount)} via ${formatPaymentMethodBR(receipt.payment_method)}\n` +
-        `Data: ${formatDateTimeBR(receipt.completed_at)}\n\n` +
-        `Agradecemos a preferência!`
+        `Data: ${formatDateTimeBR(receipt.completed_at)}\n` +
+        warrantyLine +
+        revisionLine +
+        `\nAgradecemos a preferência!`
     );
     window.open(
       `https://wa.me/${fullPhone}?text=${text}`,
@@ -102,6 +116,10 @@ export const WorkOrderReceiptPage: React.FC = () => {
             items={receipt.items}
             totalAmount={receipt.total_amount}
             paymentMethod={formatPaymentMethodBR(receipt.payment_method)}
+            warrantyDays={receipt.warranty_days}
+            warrantyExpiresAt={receipt.warranty_expires_at}
+            nextRevisionDate={receipt.next_revision_date}
+            nextRevisionNote={receipt.next_revision_note}
           />
         ) : null}
       </div>

@@ -277,6 +277,24 @@ export const DailyAgendaPopupModal: React.FC = () => {
                             {item.client_name}
                             {item.vehicle_model ? ` · ${item.vehicle_model}` : ''}
                           </p>
+                          <div className="pt-0.5 flex flex-wrap items-center gap-1.5">
+                            <span
+                              className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${
+                                item.pickup_mode === 'WORKSHOP_PICKUP'
+                                  ? 'border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/20 text-amber-900 dark:text-amber-200'
+                                  : 'border-border bg-surface-muted text-ink-secondary'
+                              }`}
+                            >
+                              {item.pickup_mode === 'WORKSHOP_PICKUP'
+                                ? 'Oficina busca o veículo'
+                                : 'Cliente leva à oficina'}
+                            </span>
+                            {item.pickup_mode === 'WORKSHOP_PICKUP' && item.pickup_address && (
+                              <span className="text-[11px] text-amber-900 dark:text-amber-200 truncate">
+                                {item.pickup_address}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       ))}
                     </div>

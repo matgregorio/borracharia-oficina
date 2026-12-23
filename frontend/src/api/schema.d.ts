@@ -434,6 +434,13 @@ export interface components {
       is_active?: boolean;
     };
 
+    MotorcycleCompatibilityItem: {
+      brand: string;
+      model: string;
+      year_start?: number | null;
+      year_end?: number | null;
+    };
+
     ProductEmployeeResponse: {
       id: string;
       unit_id: string;
@@ -456,6 +463,8 @@ export interface components {
       ncm: string | null;
       cfop: string | null;
       cest: string | null;
+      photo_url?: string | null;
+      compatible_motorcycles?: components['schemas']['MotorcycleCompatibilityItem'][];
       is_active: boolean;
       created_at: string;
     };
@@ -487,6 +496,8 @@ export interface components {
       ncm?: string | null;
       cfop?: string | null;
       cest?: string | null;
+      photo_url?: string | null;
+      compatible_motorcycles?: components['schemas']['MotorcycleCompatibilityItem'][];
     };
 
     ProductUpdateRequest: {
@@ -507,6 +518,8 @@ export interface components {
       ncm?: string | null;
       cfop?: string | null;
       cest?: string | null;
+      photo_url?: string | null;
+      compatible_motorcycles?: components['schemas']['MotorcycleCompatibilityItem'][];
       is_active?: boolean;
     };
 
@@ -624,6 +637,7 @@ export interface components {
       fuel_level?: components['schemas']['FuelLevel'] | null;
       odometer?: number | null;
       notes?: string | null;
+      damage_photos?: string[];
       created_at: string;
     };
 
@@ -631,6 +645,7 @@ export interface components {
       fuel_level?: components['schemas']['FuelLevel'];
       odometer?: number;
       notes?: string;
+      damage_photos?: string[];
     };
 
     WorkOrderItemEmployeeResponse: {
@@ -671,6 +686,11 @@ export interface components {
       total_amount: string;
       opened_at: string;
       completed_at?: string | null;
+      warranty_days?: number | null;
+      warranty_expires_at?: string | null;
+      next_revision_days?: number | null;
+      next_revision_date?: string | null;
+      next_revision_note?: string | null;
       created_by: string;
       assigned_to?: string | null;
       created_at: string;
@@ -700,11 +720,17 @@ export interface components {
       internal_notes?: string | null;
       assigned_to?: string | null;
       discount?: string;
+      warranty_days?: number | null;
+      next_revision_days?: number | null;
+      next_revision_note?: string | null;
     };
 
     WorkOrderStatusUpdateRequest: {
       status: components['schemas']['WorkOrderStatus'];
       cancellation_reason?: string | null;
+      warranty_days?: number | null;
+      next_revision_days?: number | null;
+      next_revision_note?: string | null;
     };
 
     WorkOrderItemCreateRequest: {
@@ -929,6 +955,10 @@ export interface components {
       total_amount: number;
       payment_method: string;
       completed_at: string;
+      warranty_days?: number | null;
+      warranty_expires_at?: string | null;
+      next_revision_date?: string | null;
+      next_revision_note?: string | null;
       receipt_url?: string | null;
     };
     ReceivablePaymentReceiptResponse: {
@@ -978,6 +1008,7 @@ export interface components {
     };
 
     ScheduleStatus: 'SCHEDULED' | 'CONFIRMED' | 'IN_ATTENDANCE' | 'COMPLETED' | 'CANCELED' | 'NO_SHOW';
+    SchedulePickupMode: 'CLIENT_BRINGS' | 'WORKSHOP_PICKUP';
     ScheduleCreateRequest: {
       client_id: string;
       vehicle_id?: string | null;
@@ -986,6 +1017,8 @@ export interface components {
       estimated_duration_minutes?: number;
       service_description: string;
       notes?: string | null;
+      pickup_mode?: components['schemas']['SchedulePickupMode'];
+      pickup_address?: string | null;
     };
     ScheduleUpdateRequest: {
       scheduled_date?: string;
@@ -993,6 +1026,8 @@ export interface components {
       estimated_duration_minutes?: number;
       service_description?: string;
       notes?: string | null;
+      pickup_mode?: components['schemas']['SchedulePickupMode'];
+      pickup_address?: string | null;
       status?: components['schemas']['ScheduleStatus'];
     };
     ScheduleResponse: {
@@ -1009,6 +1044,8 @@ export interface components {
       estimated_duration_minutes: number;
       service_description: string;
       notes?: string | null;
+      pickup_mode?: components['schemas']['SchedulePickupMode'];
+      pickup_address?: string | null;
       status: components['schemas']['ScheduleStatus'];
       work_order_id?: string | null;
       work_order_number?: number | null;
@@ -2273,11 +2310,13 @@ export type CashSummaryReportResponse = components['schemas']['CashSummaryReport
 export type DreReportResponse = components['schemas']['DreReportResponse'];
 export type ReceivablesReportResponse = components['schemas']['ReceivablesReportResponse'];
 export type ProductPriceHistoryResponse = components['schemas']['ProductPriceHistoryResponse'];
+export type MotorcycleCompatibilityItem = components['schemas']['MotorcycleCompatibilityItem'];
 export type AiPurchaseForecastItem = components['schemas']['AiPurchaseForecastItem'];
 export type AiPurchaseForecastResponse = components['schemas']['AiPurchaseForecastResponse'];
 export type TopReportItem = components['schemas']['TopReportItem'];
 
 export type ScheduleStatus = components['schemas']['ScheduleStatus'];
+export type SchedulePickupMode = components['schemas']['SchedulePickupMode'];
 export type ScheduleCreateRequest = components['schemas']['ScheduleCreateRequest'];
 export type ScheduleUpdateRequest = components['schemas']['ScheduleUpdateRequest'];
 export type ScheduleResponse = components['schemas']['ScheduleResponse'];

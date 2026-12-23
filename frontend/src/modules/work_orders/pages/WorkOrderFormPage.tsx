@@ -23,6 +23,7 @@ import {
   triggerHapticFeedback,
 } from '../../../utils/format';
 import { FUEL_LEVEL_OPTIONS, QUICK_SERVICE_DESCRIPTIONS } from '../types';
+import { DamagePhotosPicker } from '../components/DamagePhotosPicker';
 
 const VALID_FUEL_LEVELS: readonly FuelLevel[] = [
   'EMPTY',
@@ -51,6 +52,7 @@ export const WorkOrderFormPage: React.FC = () => {
   const [fuelLevel, setFuelLevel] = useState<FuelLevel>('HALF');
   const [odometer, setOdometer] = useState<string>('');
   const [checklistNotes, setChecklistNotes] = useState('');
+  const [damagePhotos, setDamagePhotos] = useState<string[]>([]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -227,6 +229,7 @@ export const WorkOrderFormPage: React.FC = () => {
         fuel_level: fuelLevel,
         odometer: !isNaN(odoNumber as number) ? odoNumber : undefined,
         notes: checklistNotes.trim() || undefined,
+        damage_photos: damagePhotos,
       }).catch(() => null);
 
       triggerHapticFeedback(40);
@@ -472,6 +475,13 @@ export const WorkOrderFormPage: React.FC = () => {
               className="w-full rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm font-medium text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
             />
           </div>
+
+          {/* Fotos de Entrada / Avarias Prévias */}
+          <DamagePhotosPicker
+            value={damagePhotos}
+            onChange={setDamagePhotos}
+            disabled={isSubmitting}
+          />
         </Card>
       </form>
     </AppShell>

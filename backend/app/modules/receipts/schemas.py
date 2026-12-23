@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 import uuid
 
@@ -26,6 +26,10 @@ class WorkOrderReceiptResponse(BaseModel):
     total_amount: str
     payment_method: str
     completed_at: datetime
+    warranty_days: int | None = None
+    warranty_expires_at: date | None = None
+    next_revision_date: date | None = None
+    next_revision_note: str | None = None
     receipt_url: str | None = None
 
 

@@ -1280,6 +1280,8 @@ function decorateProduct(p: any, isOwner: boolean) {
     ncm: p.ncm,
     cfop: p.cfop,
     cest: p.cest,
+    photo_url: p.photo_url ?? null,
+    compatible_motorcycles: Array.isArray(p.compatible_motorcycles) ? p.compatible_motorcycles : [],
     is_active: p.is_active,
     created_at: p.created_at,
   };
@@ -1953,13 +1955,29 @@ export class MockApiEngine {
         if (q.tire_condition) list = list.filter((p) => p.tire_condition === q.tire_condition);
         if (q.low_stock_only === 'true') list = list.filter((p) => p.stock_quantity <= p.min_stock_quantity);
         if (search) {
-          list = list.filter(
-            (p) =>
+          list = list.filter((p) => {
+            const compatText = Array.isArray((p as any).compatible_motorcycles)
+              ? ((p as any).compatible_motorcycles as Array<{
+                  brand?: string;
+                  model?: string;
+                  year_start?: number | null;
+                  year_end?: number | null;
+                }>)
+                  .map(
+                    (m) =>
+                      `${m.brand || ''} ${m.model || ''} ${m.year_start || ''} ${m.year_end || ''}`
+                  )
+                  .join(' ')
+                  .toLowerCase()
+              : '';
+            return (
               p.name.toLowerCase().includes(search) ||
               (p.sku || '').toLowerCase().includes(search) ||
               (p.tire_measure || '').toLowerCase().includes(search) ||
-              (p.tire_brand || '').toLowerCase().includes(search)
-          );
+              (p.tire_brand || '').toLowerCase().includes(search) ||
+              compatText.includes(search)
+            );
+          });
         }
         const items = list.map((p) => decorateProduct(p, isOwner));
         return { status: 200, body: { items, total: items.length, page: 1, page_size: 50 } };
@@ -1988,6 +2006,10 @@ export class MockApiEngine {
           ncm: body.ncm || null,
           cfop: body.cfop || null,
           cest: body.cest || null,
+          photo_url: body.photo_url || null,
+          compatible_motorcycles: Array.isArray(body.compatible_motorcycles)
+            ? body.compatible_motorcycles
+            : [],
           is_active: true,
           created_at: nowISO(),
         };
@@ -2242,7 +2264,27 @@ export class MockApiEngine {
       const wo = this.state.workOrders.find((w) => w.unit_id === unitId && w.id === woStatusMatch[1]);
       if (!wo) return this.err(404, 'WO_NOT_FOUND', 'Ordem de serviço não encontrada.');
       wo.status = body.status || wo.status;
-      if (wo.status === 'COMPLETED' && !wo.completed_at) wo.completed_at = nowISO();
+      if (wo.status === 'COMPLETED') {
+        if (!wo.completed_at) wo.completed_at = nowISO();
+        const addDaysISO = (days: number) => {
+          const d = new Date();
+          d.setDate(d.getDate() + days);
+          return d.toISOString().slice(0, 10);
+        };
+        if (body.warranty_days !== undefined) {
+          const wd = Number(body.warranty_days) || 0;
+          (wo as any).warranty_days = wd > 0 ? wd : null;
+          (wo as any).warranty_expires_at = wd > 0 ? addDaysISO(wd) : null;
+        }
+        if (body.next_revision_days !== undefined) {
+          const rd = Number(body.next_revision_days) || 0;
+          (wo as any).next_revision_days = rd > 0 ? rd : null;
+          (wo as any).next_revision_date = rd > 0 ? addDaysISO(rd) : null;
+        }
+        if (body.next_revision_note !== undefined) {
+          (wo as any).next_revision_note = body.next_revision_note || null;
+        }
+      }
       this.saveState();
       return { status: 200, body: decorateWorkOrder(wo, isOwner) };
     }
@@ -2298,6 +2340,9 @@ export class MockApiEngine {
         fuel_level: body.fuel_level || null,
         odometer: body.odometer !== undefined ? Number(body.odometer) : null,
         notes: body.notes || null,
+        damage_photos: Array.isArray(body.damage_photos)
+          ? body.damage_photos
+          : wo.checklist?.damage_photos || [],
         created_at: nowISO(),
       };
       this.saveState();
@@ -2880,6 +2925,12 @@ export class MockApiEngine {
           estimated_duration_minutes: Number(body.estimated_duration_minutes || 30),
           service_description: String(body.service_description || 'Serviço agendado'),
           notes: body.notes || null,
+          pickup_mode:
+            body.pickup_mode === 'WORKSHOP_PICKUP' ? 'WORKSHOP_PICKUP' : 'CLIENT_BRINGS',
+          pickup_address:
+            body.pickup_mode === 'WORKSHOP_PICKUP' && body.pickup_address
+              ? String(body.pickup_address).trim()
+              : null,
           status: 'SCHEDULED',
           work_order_id: null,
           work_order_number: null,

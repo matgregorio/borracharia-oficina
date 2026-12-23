@@ -1,5 +1,5 @@
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 import uuid
 import sqlalchemy as sa
@@ -92,6 +92,7 @@ class WorkOrderService:
                 else None,
                 odometer=wo.checklist.odometer,
                 notes=wo.checklist.notes,
+                damage_photos=list(getattr(wo.checklist, "damage_photos", None) or []),
                 created_at=wo.checklist.created_at,
             )
 
@@ -149,6 +150,11 @@ class WorkOrderService:
                 total_amount=format_decimal(wo.total_amount) or "0.00",
                 opened_at=wo.opened_at,
                 completed_at=wo.completed_at,
+                warranty_days=getattr(wo, "warranty_days", None),
+                warranty_expires_at=getattr(wo, "warranty_expires_at", None),
+                next_revision_days=getattr(wo, "next_revision_days", None),
+                next_revision_date=getattr(wo, "next_revision_date", None),
+                next_revision_note=getattr(wo, "next_revision_note", None),
                 created_by=wo.created_by,
                 assigned_to=wo.assigned_to,
                 created_at=wo.created_at,
@@ -195,6 +201,11 @@ class WorkOrderService:
             total_amount=format_decimal(wo.total_amount) or "0.00",
             opened_at=wo.opened_at,
             completed_at=wo.completed_at,
+            warranty_days=getattr(wo, "warranty_days", None),
+            warranty_expires_at=getattr(wo, "warranty_expires_at", None),
+            next_revision_days=getattr(wo, "next_revision_days", None),
+            next_revision_date=getattr(wo, "next_revision_date", None),
+            next_revision_note=getattr(wo, "next_revision_note", None),
             created_by=wo.created_by,
             assigned_to=wo.assigned_to,
             created_at=wo.created_at,
@@ -400,6 +411,12 @@ class WorkOrderService:
         if payload.discount is not None:
             wo.discount = Decimal(payload.discount)
             self._recalculate_totals(wo)
+        if payload.warranty_days is not None:
+            wo.warranty_days = payload.warranty_days if payload.warranty_days > 0 else None
+        if payload.next_revision_days is not None:
+            wo.next_revision_days = payload.next_revision_days if payload.next_revision_days > 0 else None
+        if payload.next_revision_note is not None:
+            wo.next_revision_note = payload.next_revision_note.strip() or None
 
         log_audit(
             db,
@@ -495,7 +512,26 @@ class WorkOrderService:
                         item.cost_price = frozen_costs[item.product_id]
 
             wo.status = WorkOrderStatus.COMPLETED.value
-            wo.completed_at = datetime.now(timezone.utc)
+            completed_now = datetime.now(timezone.utc)
+            wo.completed_at = completed_now
+
+            if payload.warranty_days is not None:
+                wo.warranty_days = payload.warranty_days if payload.warranty_days > 0 else None
+            if wo.warranty_days and wo.warranty_days > 0:
+                wo.warranty_expires_at = (completed_now + timedelta(days=wo.warranty_days)).date()
+            else:
+                wo.warranty_expires_at = None
+
+            if payload.next_revision_days is not None:
+                wo.next_revision_days = (
+                    payload.next_revision_days if payload.next_revision_days > 0 else None
+                )
+            if payload.next_revision_note is not None:
+                wo.next_revision_note = payload.next_revision_note.strip() or None
+            if wo.next_revision_days and wo.next_revision_days > 0:
+                wo.next_revision_date = (completed_now + timedelta(days=wo.next_revision_days)).date()
+            else:
+                wo.next_revision_date = None
 
             event_bus.publish(
                 db,
@@ -808,6 +844,8 @@ class WorkOrderService:
             wo.checklist.fuel_level = fuel_val
             wo.checklist.odometer = payload.odometer
             wo.checklist.notes = payload.notes
+            if payload.damage_photos is not None:
+                wo.checklist.damage_photos = payload.damage_photos
             checklist = wo.checklist
         else:
             checklist = WorkOrderChecklist(
@@ -815,6 +853,7 @@ class WorkOrderService:
                 fuel_level=fuel_val,
                 odometer=payload.odometer,
                 notes=payload.notes,
+                damage_photos=payload.damage_photos or [],
             )
             db.add(checklist)
 
@@ -837,6 +876,7 @@ class WorkOrderService:
             fuel_level=FuelLevel(checklist.fuel_level) if checklist.fuel_level else None,
             odometer=checklist.odometer,
             notes=checklist.notes,
+            damage_photos=list(getattr(checklist, "damage_photos", None) or []),
             created_at=checklist.created_at,
         )
 

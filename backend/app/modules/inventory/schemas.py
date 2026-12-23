@@ -28,6 +28,37 @@ def calculate_margins(cost_price: Decimal, sale_price: Decimal) -> tuple[str, st
     return format_decimal(margin_amount), format_decimal(margin_percent)
 
 
+def _validate_photo_url(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    if not cleaned:
+        return None
+    if len(cleaned) > 650_000:
+        raise ValueError("A foto do produto excede o limite máximo permitido (~450KB).")
+    lower = cleaned.lower()
+    if lower.startswith(("data:image/jpeg;base64,", "data:image/jpg;base64,", "data:image/png;base64,", "data:image/webp;base64,")):
+        return cleaned
+    if lower.startswith(("https://", "http://")):
+        return cleaned
+    raise ValueError("Formato de imagem inválido. Envie JPG, PNG ou WebP.")
+
+
+class MotorcycleCompatibilityItem(BaseModel):
+    brand: str = Field(..., min_length=1, max_length=80)
+    model: str = Field(..., min_length=1, max_length=120)
+    year_start: int | None = Field(default=None, ge=1960, le=2035)
+    year_end: int | None = Field(default=None, ge=1960, le=2035)
+
+    @field_validator("brand", "model")
+    @classmethod
+    def strip_text(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Marca e modelo são obrigatórios.")
+        return cleaned
+
+
 # --- Suppliers ---
 
 class SupplierResponse(BaseModel):
@@ -110,6 +141,8 @@ class ProductEmployeeResponse(BaseModel):
     ncm: str | None = None
     cfop: str | None = None
     cest: str | None = None
+    photo_url: str | None = None
+    compatible_motorcycles: list[MotorcycleCompatibilityItem] = Field(default_factory=list)
     is_active: bool
     created_at: datetime
 
@@ -139,6 +172,13 @@ class ProductCreateRequest(BaseModel):
     ncm: str | None = Field(default=None, max_length=10)
     cfop: str | None = Field(default=None, max_length=10)
     cest: str | None = Field(default=None, max_length=10)
+    photo_url: str | None = None
+    compatible_motorcycles: list[MotorcycleCompatibilityItem] = Field(default_factory=list)
+
+    @field_validator("photo_url")
+    @classmethod
+    def validate_photo(cls, value: str | None) -> str | None:
+        return _validate_photo_url(value)
 
     @field_validator("name")
     @classmethod
@@ -175,7 +215,14 @@ class ProductUpdateRequest(BaseModel):
     ncm: str | None = Field(default=None, max_length=10)
     cfop: str | None = Field(default=None, max_length=10)
     cest: str | None = Field(default=None, max_length=10)
+    photo_url: str | None = None
+    compatible_motorcycles: list[MotorcycleCompatibilityItem] | None = None
     is_active: bool | None = None
+
+    @field_validator("photo_url")
+    @classmethod
+    def validate_photo(cls, value: str | None) -> str | None:
+        return _validate_photo_url(value)
 
     @field_validator("name")
     @classmethod

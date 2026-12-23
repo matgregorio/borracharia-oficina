@@ -823,6 +823,94 @@ class AiAssistantService:
             f"VEÍCULOS EXISTENTES ({len(vehicles_brief)}):\n{json.dumps(vehicles_brief, ensure_ascii=False)}"
         )
 
+    def _build_gemini_model_chain(self, configured_model: str) -> list[str]:
+        candidates = [
+            configured_model.strip() if configured_model else "",
+            "gemini-2.5-flash-lite",
+            "gemini-2.5-flash",
+        ]
+        chain: list[str] = []
+        for candidate in candidates:
+            if candidate and candidate not in chain:
+                chain.append(candidate)
+        return chain
+
+    def _normalize_gemini_contents(
+        self, raw_contents: list[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
+        """Garante alternância estrita user/model exigida pela API Gemini v1beta."""
+        normalized: list[dict[str, Any]] = []
+        for entry in raw_contents:
+            role = "model" if entry.get("role") == "model" else "user"
+            parts = entry.get("parts") or []
+            if not parts:
+                continue
+            if not normalized and role == "model":
+                continue
+            if normalized and normalized[-1]["role"] == role:
+                normalized[-1]["parts"].extend(parts)
+            else:
+                normalized.append({"role": role, "parts": list(parts)})
+        return normalized
+
+    def _post_gemini_generate_content(
+        self,
+        *,
+        api_key: str,
+        configured_model: str,
+        payload: dict[str, Any],
+        timeout: int = 25,
+    ) -> str | None:
+        headers = {
+            "Content-Type": "application/json",
+            "x-goog-api-key": api_key,
+        }
+        for candidate_model in self._build_gemini_model_chain(configured_model):
+            url = (
+                f"https://generativelanguage.googleapis.com/v1beta/models/"
+                f"{candidate_model}:generateContent"
+            )
+            req_payload = dict(payload)
+            gen_cfg = dict(req_payload.get("generationConfig") or {})
+            if "3." in candidate_model:
+                gen_cfg["thinkingConfig"] = {"thinkingLevel": "MINIMAL"}
+            elif "2.5" in candidate_model:
+                gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
+            req_payload["generationConfig"] = gen_cfg
+
+            try:
+                resp = requests.post(url, headers=headers, json=req_payload, timeout=timeout)
+                if resp.status_code != 200:
+                    logger.warning(
+                        "Gemini API (%s) retornou status %s: %s",
+                        candidate_model,
+                        resp.status_code,
+                        (resp.text or "")[:240],
+                    )
+                    continue
+
+                body = resp.json()
+                candidates = body.get("candidates") or []
+                if not candidates:
+                    logger.warning("Gemini API (%s) sem candidates.", candidate_model)
+                    continue
+
+                parts = candidates[0].get("content", {}).get("parts") or []
+                raw_text = "".join(
+                    str(part.get("text", ""))
+                    for part in parts
+                    if isinstance(part, dict) and not part.get("thought")
+                )
+                if raw_text.strip():
+                    return raw_text
+            except Exception:
+                logger.warning(
+                    "Falha na chamada ao Gemini (%s); tentando próximo modelo/fallback.",
+                    candidate_model,
+                    exc_info=True,
+                )
+        return None
+
     def _interpret_with_gemini(
         self,
         *,
@@ -838,11 +926,6 @@ class AiAssistantService:
         api_key: str,
         model: str,
     ) -> AiInterpretResponse | None:
-        url = (
-            f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{model}:generateContent?key={api_key}"
-        )
-
         contents: list[dict[str, Any]] = []
         for turn in history:
             contents.append(
@@ -909,6 +992,7 @@ class AiAssistantService:
             user_parts.append({"text": "Interprete a solicitação."})
 
         contents.append({"role": "user", "parts": user_parts})
+        normalized_contents = self._normalize_gemini_contents(contents)
 
         payload = {
             "system_instruction": {
@@ -920,7 +1004,7 @@ class AiAssistantService:
                     }
                 ]
             },
-            "contents": contents,
+            "contents": normalized_contents,
             "generationConfig": {
                 "responseMimeType": "application/json",
                 "temperature": 0.1,
@@ -928,25 +1012,13 @@ class AiAssistantService:
         }
 
         try:
-            resp = requests.post(url, json=payload, timeout=25)
-            if resp.status_code != 200:
-                logger.warning(
-                    "Gemini API retornou status %s; acionando fallback local NLP.",
-                    resp.status_code,
-                )
-                return None
-
-            body = resp.json()
-            candidates = body.get("candidates") or []
-            if not candidates:
-                logger.warning("Gemini API sem candidates; acionando fallback local NLP.")
-                return None
-
-            parts = candidates[0].get("content", {}).get("parts") or []
-            raw_text = "".join(
-                str(part.get("text", "")) for part in parts if isinstance(part, dict)
+            raw_text = self._post_gemini_generate_content(
+                api_key=api_key,
+                configured_model=model,
+                payload=payload,
+                timeout=25,
             )
-            if not raw_text.strip():
+            if not raw_text:
                 return None
 
             parsed = json.loads(_strip_json_fences(raw_text))
@@ -962,7 +1034,7 @@ class AiAssistantService:
             )
         except Exception:
             logger.warning(
-                "Falha na chamada ao Gemini; acionando fallback local NLP.",
+                "Falha ao interpretar JSON retornado pelo Gemini; acionando fallback local NLP.",
                 exc_info=True,
             )
             return None
@@ -3502,11 +3574,10 @@ class AiAssistantService:
                     )
                 )
 
-        # Tenta enriquecer com Gemini 3.5 Flash Lite quando configurado
+        # Tenta enriquecer com Gemini (cadeia automática de modelos) quando configurado
         settings = get_settings()
         if settings.gemini_api_key.strip() and (products_brief or open_orders or upcoming_schedules):
             model = settings.gemini_model.strip() or "gemini-3.5-flash-lite"
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={settings.gemini_api_key.strip()}"
             prompt = (
                 f"Você é especialista em compras de oficina ({unit.name}, slug={unit.slug}).\n"
                 "Com base no estoque atual, consumo dos últimos 60 dias, OS abertas e agendamentos futuros, "
@@ -3519,9 +3590,10 @@ class AiAssistantService:
                 f"AGENDAMENTOS 14D: {json.dumps(upcoming_schedules, ensure_ascii=False)}"
             )
             try:
-                resp = requests.post(
-                    url,
-                    json={
+                raw_text = self._post_gemini_generate_content(
+                    api_key=settings.gemini_api_key.strip(),
+                    configured_model=model,
+                    payload={
                         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
                         "generationConfig": {
                             "responseMimeType": "application/json",
@@ -3530,10 +3602,7 @@ class AiAssistantService:
                     },
                     timeout=25,
                 )
-                if resp.status_code == 200:
-                    body = resp.json()
-                    parts = (body.get("candidates") or [{}])[0].get("content", {}).get("parts") or []
-                    raw_text = "".join(p.get("text", "") for p in parts if isinstance(p, dict))
+                if raw_text:
                     parsed = json.loads(_strip_json_fences(raw_text))
                     raw_items = parsed.get("items") if isinstance(parsed, dict) else None
                     if isinstance(raw_items, list):

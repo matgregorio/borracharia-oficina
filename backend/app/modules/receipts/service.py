@@ -75,6 +75,10 @@ class ReceiptService:
             total_amount=format_decimal(wo.total_amount),
             payment_method="DINHEIRO",
             completed_at=completed_time,
+            warranty_days=getattr(wo, "warranty_days", None),
+            warranty_expires_at=getattr(wo, "warranty_expires_at", None),
+            next_revision_date=getattr(wo, "next_revision_date", None),
+            next_revision_note=getattr(wo, "next_revision_note", None),
             receipt_url=f"/api/v1/units/{unit_id}/receipts/work-order/{wo.id}",
         )
 

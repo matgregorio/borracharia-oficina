@@ -67,20 +67,27 @@ export const ScheduleCard: React.FC<ScheduleCardProps> = ({
   };
 
   const formattedShortDate = showDate ? formatShortDateDDMM(schedule.scheduled_date) : '';
+  const isWorkshopPickup = schedule.pickup_mode === 'WORKSHOP_PICKUP';
 
   const handleWhatsApp = () => {
     const cleanPhone = schedule.client_phone ? schedule.client_phone.replace(/\D/g, '') : '';
     const datePart = schedule.scheduled_date
       ? `${formatDateDDMMYYYY(schedule.scheduled_date)} às `
       : '';
+    const logisticsLine = isWorkshopPickup
+      ? `Retirada: Nossa equipe vai buscar o veículo${
+          schedule.pickup_address ? ` (${schedule.pickup_address})` : ''
+        }\n`
+      : 'Entrega: Cliente leva o veículo até a oficina\n';
     const message = encodeURIComponent(
       `Olá, ${schedule.client_name}! Lembrando do seu agendamento na ${unitName}:\n` +
         `Horário marcado: ${datePart}${schedule.scheduled_time}\n` +
         `Veículo: ${schedule.vehicle_model || 'Atendimento avulso'}${
           schedule.vehicle_plate ? ` (${schedule.vehicle_plate})` : ''
         }\n` +
+        logisticsLine +
         `Serviço: ${schedule.service_description}\n\n` +
-        `Nossa equipe já está preparada para recebê-lo. Te aguardamos!`
+        `Nossa equipe já está preparada para atendê-lo!`
     );
     window.open(
       `https://wa.me/${cleanPhone ? `55${cleanPhone}` : ''}?text=${message}`,
@@ -174,6 +181,28 @@ export const ScheduleCard: React.FC<ScheduleCardProps> = ({
         >
           {schedule.service_description}
         </p>
+
+        {/* Logística: Buscar veículo vs Cliente leva */}
+        <div className="pt-1 space-y-1">
+          <span
+            data-testid="schedule-card-pickup-badge"
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-0.5 text-[11px] font-bold ${
+              isWorkshopPickup
+                ? 'border-amber-300 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/20 text-amber-900 dark:text-amber-200'
+                : 'border-border bg-surface-muted text-ink-secondary'
+            }`}
+          >
+            <span>{isWorkshopPickup ? 'Oficina busca o veículo' : 'Cliente leva à oficina'}</span>
+          </span>
+          {isWorkshopPickup && schedule.pickup_address && (
+            <p
+              data-testid="schedule-card-pickup-address"
+              className="text-[11px] font-medium text-amber-900 dark:text-amber-200 break-words"
+            >
+              Retirar em: {schedule.pickup_address}
+            </p>
+          )}
+        </div>
 
         {schedule.notes && (
           <p className="text-[11px] text-ink-secondary italic pt-0.5 break-words">

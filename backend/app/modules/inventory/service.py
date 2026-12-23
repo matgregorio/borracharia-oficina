@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 import uuid
 from fastapi import status
-from sqlalchemy import func, or_
+from sqlalchemy import Text, cast, func, or_
 from sqlalchemy.orm import Session
 
 from app.core.audit.service import log_audit
@@ -72,6 +72,8 @@ def serialize_product(
         "ncm": product.ncm,
         "cfop": product.cfop,
         "cest": product.cest,
+        "photo_url": product.photo_url,
+        "compatible_motorcycles": product.compatible_motorcycles or [],
         "is_active": product.is_active,
         "created_at": product.created_at,
     }
@@ -271,6 +273,7 @@ def list_products(
                 Product.sku.ilike(like_term, escape="\\"),
                 Product.tire_measure.ilike(like_term, escape="\\"),
                 Product.tire_brand.ilike(like_term, escape="\\"),
+                cast(Product.compatible_motorcycles, Text).ilike(like_term, escape="\\"),
             )
         )
 
@@ -421,6 +424,10 @@ def create_product(
         ncm=payload.ncm.strip() if payload.ncm else None,
         cfop=payload.cfop.strip() if payload.cfop else None,
         cest=payload.cest.strip() if payload.cest else None,
+        photo_url=payload.photo_url,
+        compatible_motorcycles=[
+            item.model_dump() for item in (payload.compatible_motorcycles or [])
+        ],
         is_active=True,
         created_by=actor.id,
     )
@@ -577,6 +584,13 @@ def update_product(
         product.cfop = data["cfop"].strip() if data["cfop"] else None
     if "cest" in data:
         product.cest = data["cest"].strip() if data["cest"] else None
+    if "photo_url" in data:
+        product.photo_url = data["photo_url"]
+    if "compatible_motorcycles" in data and data["compatible_motorcycles"] is not None:
+        product.compatible_motorcycles = [
+            item.model_dump() if hasattr(item, "model_dump") else dict(item)
+            for item in data["compatible_motorcycles"]
+        ]
     if "is_active" in data and data["is_active"] is not None:
         product.is_active = data["is_active"]
 

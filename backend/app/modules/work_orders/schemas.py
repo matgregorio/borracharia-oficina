@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 import uuid
 from pydantic import BaseModel, Field, field_validator
@@ -18,6 +18,7 @@ class WorkOrderChecklistResponse(BaseModel):
     fuel_level: FuelLevel | None = None
     odometer: int | None = None
     notes: str | None = None
+    damage_photos: list[str] = Field(default_factory=list)
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -27,6 +28,27 @@ class WorkOrderChecklistSaveRequest(BaseModel):
     fuel_level: FuelLevel | None = None
     odometer: int | None = Field(None, ge=0)
     notes: str | None = None
+    damage_photos: list[str] | None = None
+
+    @field_validator("damage_photos")
+    @classmethod
+    def validate_damage_photos(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        if len(value) > 4:
+            raise ValueError("Máximo de 4 fotos de avarias por OS.")
+        cleaned: list[str] = []
+        for item in value:
+            url = str(item).strip()
+            if not url:
+                continue
+            if len(url) > 650_000:
+                raise ValueError("Cada foto deve ter no máximo ~450KB.")
+            low = url.lower()
+            if not low.startswith(("data:image/jpeg;base64,", "data:image/jpg;base64,", "data:image/png;base64,", "data:image/webp;base64,", "https://", "http://")):
+                raise ValueError("Formato de imagem inválido.")
+            cleaned.append(url)
+        return cleaned
 
 
 class WorkOrderItemEmployeeResponse(BaseModel):
@@ -67,6 +89,11 @@ class WorkOrderEmployeeResponse(BaseModel):
     total_amount: str
     opened_at: datetime
     completed_at: datetime | None = None
+    warranty_days: int | None = None
+    warranty_expires_at: date | None = None
+    next_revision_days: int | None = None
+    next_revision_date: date | None = None
+    next_revision_note: str | None = None
     created_by: uuid.UUID
     assigned_to: uuid.UUID | None = None
     created_at: datetime
@@ -96,11 +123,17 @@ class WorkOrderUpdateRequest(BaseModel):
     internal_notes: str | None = None
     assigned_to: uuid.UUID | None = None
     discount: str | None = Field(None, pattern=r"^\d+(\.\d{1,2})?$")
+    warranty_days: int | None = Field(default=None, ge=0, le=1825)
+    next_revision_days: int | None = Field(default=None, ge=0, le=730)
+    next_revision_note: str | None = Field(default=None, max_length=255)
 
 
 class WorkOrderStatusUpdateRequest(BaseModel):
     status: WorkOrderStatus
     cancellation_reason: str | None = None
+    warranty_days: int | None = Field(default=None, ge=0, le=1825)
+    next_revision_days: int | None = Field(default=None, ge=0, le=730)
+    next_revision_note: str | None = Field(default=None, max_length=255)
 
 
 class WorkOrderItemCreateRequest(BaseModel):

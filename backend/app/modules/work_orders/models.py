@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from enum import Enum
 import uuid
@@ -92,6 +92,11 @@ class WorkOrder(Base):
     completed_at: Mapped[datetime | None] = mapped_column(
         sa.DateTime(timezone=True), nullable=True
     )
+    warranty_days: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
+    warranty_expires_at: Mapped[date | None] = mapped_column(sa.Date, nullable=True)
+    next_revision_days: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
+    next_revision_date: Mapped[date | None] = mapped_column(sa.Date, nullable=True)
+    next_revision_note: Mapped[str | None] = mapped_column(sa.String(255), nullable=True)
     created_by: Mapped[uuid.UUID] = mapped_column(
         postgresql.UUID(as_uuid=True),
         sa.ForeignKey("users.id"),
@@ -192,6 +197,9 @@ class WorkOrderChecklist(Base):
     fuel_level: Mapped[str | None] = mapped_column(sa.String(20), nullable=True)
     odometer: Mapped[int | None] = mapped_column(sa.Integer, nullable=True)
     notes: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
+    damage_photos: Mapped[list[str] | None] = mapped_column(
+        sa.JSON, nullable=True, default=list
+    )
     created_at: Mapped[datetime] = mapped_column(
         sa.DateTime(timezone=True), nullable=False, default=utcnow
     )

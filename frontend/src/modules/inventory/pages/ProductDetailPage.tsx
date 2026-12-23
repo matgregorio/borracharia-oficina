@@ -21,6 +21,7 @@ import {
   STOCK_MOVEMENT_TYPE_LABELS,
   TIRE_CONDITION_DEFINITIONS,
 } from '../types';
+import { formatMotorcycleCompatibilityLabel } from '../components/MotorcycleCompatibilitySelector';
 
 export const ProductDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -161,6 +162,40 @@ export const ProductDetailPage: React.FC = () => {
               </Button>
             )}
           </div>
+
+          {/* Foto do Produto */}
+          {product.photo_url && (
+            <div className="overflow-hidden rounded-xl border border-border bg-surface-muted">
+              <img
+                src={product.photo_url}
+                alt={product.name}
+                data-testid="product-detail-photo"
+                className="max-h-64 w-full object-contain bg-surface-bg"
+              />
+            </div>
+          )}
+
+          {/* Motos Compatíveis (Base FIPE) */}
+          {product.compatible_motorcycles && product.compatible_motorcycles.length > 0 && (
+            <div
+              data-testid="product-detail-compatible-motorcycles"
+              className="rounded-xl border border-amber-300/70 dark:border-amber-500/35 bg-amber-50/50 dark:bg-amber-500/10 p-3 space-y-2"
+            >
+              <span className="block text-xs-safe font-bold uppercase text-amber-900 dark:text-amber-200">
+                Motos Compatíveis ({product.compatible_motorcycles.length})
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {product.compatible_motorcycles.map((m, idx) => (
+                  <span
+                    key={`${m.brand}-${m.model}-${idx}`}
+                    className="inline-flex items-center rounded-lg border border-amber-300 dark:border-amber-500/40 bg-surface-card px-2.5 py-1 text-xs font-semibold text-ink-primary"
+                  >
+                    {formatMotorcycleCompatibilityLabel(m)}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Especificação de Pneu */}
           {isTire && (

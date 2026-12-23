@@ -26,6 +26,8 @@ import {
   CATEGORY_DEFINITIONS,
   TIRE_CONDITION_DEFINITIONS,
 } from '../types';
+import { formatMotorcycleCompatibilityLabel } from '../components/MotorcycleCompatibilitySelector';
+import { BarcodeScannerModal } from '../components/BarcodeScannerModal';
 
 type FilterTab = 'ALL' | 'TIRES' | 'LOW_STOCK';
 
@@ -44,6 +46,7 @@ export const InventoryListPage: React.FC = () => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<FilterTab>('ALL');
+  const [barcodeScannerOpen, setBarcodeScannerOpen] = useState(false);
 
   const [forecastOpen, setForecastOpen] = useState(false);
   const [forecastLoading, setForecastLoading] = useState(false);
@@ -154,16 +157,31 @@ export const InventoryListPage: React.FC = () => {
       showBottomNav={true}
     >
       <div className="space-y-4">
-        {/* Campo de Busca em Destaque */}
-        <SearchInput
-          label={isMotoUnit ? 'Buscar peça, óleo ou código' : 'Buscar peça, pneu ou medida'}
-          placeholder={isMotoUnit ? 'Ex.: kit relação, pastilha, óleo 10W30' : 'Ex.: 175/70, Pirelli ou óleo'}
-          value={searchQuery}
-          onChange={setSearchQuery}
-          onClear={() => setSearchQuery('')}
-          inputTestId="inventory-search-input"
-          clearTestId="inventory-search-clear"
-        />
+        {/* Campo de Busca em Destaque + Leitor de Código de Barras */}
+        <div className="flex items-end gap-2">
+          <div className="flex-1 min-w-0">
+            <SearchInput
+              label={isMotoUnit ? 'Buscar peça, moto, óleo ou código' : 'Buscar peça, pneu ou medida'}
+              placeholder={isMotoUnit ? 'Ex.: CG 160, kit relação, pastilha, código' : 'Ex.: 175/70, Pirelli ou código'}
+              value={searchQuery}
+              onChange={setSearchQuery}
+              onClear={() => setSearchQuery('')}
+              inputTestId="inventory-search-input"
+              clearTestId="inventory-search-clear"
+            />
+          </div>
+          <button
+            type="button"
+            data-testid="inventory-barcode-scan-button"
+            aria-label="Ler código de barras pela câmera"
+            title="Ler código de barras pela câmera"
+            onClick={() => setBarcodeScannerOpen(true)}
+            className="min-h-[48px] min-w-[48px] shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-surface-card px-3 text-xs font-bold text-ink-primary hover:bg-surface-muted transition-tactile active:scale-[0.96] touch-manipulation"
+          >
+            <SystemIcon name="camera" className="h-4 w-4 text-brand-accent shrink-0" />
+            <span className="hidden sm:inline">Ler Código</span>
+          </button>
+        </div>
 
         {/* Chips de Filtros Rápidos (gap-3) */}
         <div className={`grid gap-2.5 sm:gap-3 ${isMotoUnit ? 'grid-cols-2' : 'grid-cols-3'}`}>
@@ -365,46 +383,78 @@ export const InventoryListPage: React.FC = () => {
                       onClick={() => navigate(`/estoque/produtos/${p.id}`)}
                       className="cursor-pointer space-y-2.5 focus:outline-none focus:ring-2 focus:ring-brand-primary rounded-lg"
                     >
-                      {/* Topo do cartão: Categoria/Ícone e Selo de Saldo */}
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <span aria-hidden="true" className="text-2xl">
-                              {categoryDef?.icon || ''}
-                            </span>
-                            <span className="text-xs-safe font-bold uppercase tracking-wider text-ink-secondary">
-                              {categoryDef?.label || p.category}
-                              {p.sku ? ` • SKU: ${p.sku}` : ''}
-                            </span>
-                          </div>
-
-                          <h3 className="text-xl font-bold text-ink-primary leading-tight">
-                            {isTire && p.tire_measure ? (
-                              <span>
-                                PNEU {p.tire_measure}
-                              </span>
-                            ) : (
-                              p.name
-                            )}
-                          </h3>
-
-                          {isTire && (
-                            <p className="text-base text-ink-secondary">
-                              {p.tire_brand ? `${p.tire_brand} ` : ''}
-                              {p.tire_model ? `${p.tire_model} ` : ''}
-                              {p.tire_condition && (
-                                <span
-                                  className={`inline-block ml-1 px-2 py-0.5 rounded text-xs-safe font-bold border ${
-                                    TIRE_CONDITION_DEFINITIONS[p.tire_condition]?.badgeClass ||
-                                    'bg-surface-muted text-ink-secondary border-border'
-                                  }`}
-                                >
-                                  {TIRE_CONDITION_DEFINITIONS[p.tire_condition]?.label ||
-                                    p.tire_condition}
-                                </span>
-                              )}
-                            </p>
+                      {/* Topo do cartão: Foto (se houver), Categoria/Nome e Selo de Saldo */}
+                      <div className="flex items-start justify-between gap-2.5">
+                        <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                          {p.photo_url && (
+                            <img
+                              src={p.photo_url}
+                              alt={p.name}
+                              loading="lazy"
+                              data-testid={`inventory-card-photo-${p.id}`}
+                              className="h-14 w-14 shrink-0 rounded-xl border border-border object-cover bg-surface-muted"
+                            />
                           )}
+                          <div className="space-y-1 min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                              <span aria-hidden="true" className="text-2xl">
+                                {categoryDef?.icon || ''}
+                              </span>
+                              <span className="text-xs-safe font-bold uppercase tracking-wider text-ink-secondary truncate">
+                                {categoryDef?.label || p.category}
+                                {p.sku ? ` • SKU: ${p.sku}` : ''}
+                              </span>
+                            </div>
+
+                            <h3 className="text-xl font-bold text-ink-primary leading-tight">
+                              {isTire && p.tire_measure ? (
+                                <span>
+                                  PNEU {p.tire_measure}
+                                </span>
+                              ) : (
+                                p.name
+                              )}
+                            </h3>
+
+                            {isTire && (
+                              <p className="text-base text-ink-secondary">
+                                {p.tire_brand ? `${p.tire_brand} ` : ''}
+                                {p.tire_model ? `${p.tire_model} ` : ''}
+                                {p.tire_condition && (
+                                  <span
+                                    className={`inline-block ml-1 px-2 py-0.5 rounded text-xs-safe font-bold border ${
+                                      TIRE_CONDITION_DEFINITIONS[p.tire_condition]?.badgeClass ||
+                                      'bg-surface-muted text-ink-secondary border-border'
+                                    }`}
+                                  >
+                                    {TIRE_CONDITION_DEFINITIONS[p.tire_condition]?.label ||
+                                      p.tire_condition}
+                                  </span>
+                                )}
+                              </p>
+                            )}
+
+                            {p.compatible_motorcycles && p.compatible_motorcycles.length > 0 && (
+                              <div
+                                data-testid={`inventory-card-motos-${p.id}`}
+                                className="flex flex-wrap gap-1 pt-0.5"
+                              >
+                                {p.compatible_motorcycles.slice(0, 3).map((m, idx) => (
+                                  <span
+                                    key={`${m.brand}-${m.model}-${idx}`}
+                                    className="inline-flex items-center rounded-md border border-amber-300/60 dark:border-amber-500/35 bg-amber-50 dark:bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900 dark:text-amber-200"
+                                  >
+                                    {formatMotorcycleCompatibilityLabel(m)}
+                                  </span>
+                                ))}
+                                {p.compatible_motorcycles.length > 3 && (
+                                  <span className="inline-flex items-center rounded-md border border-border bg-surface-muted px-1.5 py-0.5 text-[10px] font-semibold text-ink-secondary">
+                                    +{p.compatible_motorcycles.length - 3} motos
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
                         </div>
 
                         {/* Selo de Saldo em Estoque */}
@@ -574,6 +624,15 @@ export const InventoryListPage: React.FC = () => {
           ) : null}
         </div>
       </BottomSheetModal>
+      <BarcodeScannerModal
+        isOpen={barcodeScannerOpen}
+        onClose={() => setBarcodeScannerOpen(false)}
+        onDetected={(code) => {
+          setSearchQuery(code);
+          showToast(`Código lido: ${code}`);
+        }}
+        title="Escanear Código de Barras (Estoque)"
+      />
     </AppShell>
   );
 };

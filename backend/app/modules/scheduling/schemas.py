@@ -3,7 +3,7 @@ from typing import Literal
 import uuid
 from pydantic import BaseModel, Field
 
-from app.modules.scheduling.models import ScheduleStatus
+from app.modules.scheduling.models import SchedulePickupMode, ScheduleStatus
 
 
 def format_time_str(val: time | str) -> str:
@@ -24,6 +24,8 @@ class ScheduleCreateRequest(BaseModel):
     estimated_duration_minutes: int = Field(30, ge=5, le=480)
     service_description: str = Field(..., min_length=2)
     notes: str | None = None
+    pickup_mode: SchedulePickupMode = SchedulePickupMode.CLIENT_BRINGS
+    pickup_address: str | None = Field(default=None, max_length=255)
 
 
 class ScheduleUpdateRequest(BaseModel):
@@ -32,6 +34,8 @@ class ScheduleUpdateRequest(BaseModel):
     estimated_duration_minutes: int | None = Field(None, ge=5, le=480)
     service_description: str | None = None
     notes: str | None = None
+    pickup_mode: SchedulePickupMode | None = None
+    pickup_address: str | None = Field(default=None, max_length=255)
     status: ScheduleStatus | None = None
 
 
@@ -49,6 +53,8 @@ class ScheduleResponse(BaseModel):
     estimated_duration_minutes: int
     service_description: str
     notes: str | None = None
+    pickup_mode: SchedulePickupMode = SchedulePickupMode.CLIENT_BRINGS
+    pickup_address: str | None = None
     status: ScheduleStatus
     work_order_id: uuid.UUID | None = None
     work_order_number: int | None = None

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { apiClient, ApiError } from '../../../api/client';
 import type {
+  MotorcycleCompatibilityItem,
   ProductCategory,
   ProductOwnerResponse,
   SupplierResponse,
@@ -34,6 +35,9 @@ import {
   COMMON_TIRE_MEASURES_MOTOS,
   calculateProfitAndMargin,
 } from '../types';
+import { ProductPhotoPicker } from '../components/ProductPhotoPicker';
+import { MotorcycleCompatibilitySelector } from '../components/MotorcycleCompatibilitySelector';
+import { BarcodeScannerModal } from '../components/BarcodeScannerModal';
 
 const VALID_PRODUCT_CATEGORIES: readonly ProductCategory[] = [
   'TIRE',
@@ -80,6 +84,12 @@ export const ProductFormPage: React.FC = () => {
   const [tireModel, setTireModel] = useState('');
   const [tireCondition, setTireCondition] = useState<TireCondition>('NEW');
 
+  // Foto do produto e compatibilidade de motos (Motos)
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [compatibleMotorcycles, setCompatibleMotorcycles] = useState<
+    MotorcycleCompatibilityItem[]
+  >([]);
+
   // Valores
   const [costPrice, setCostPrice] = useState('0,00');
   const [salePrice, setSalePrice] = useState('0,00');
@@ -100,6 +110,7 @@ export const ProductFormPage: React.FC = () => {
   const [isLoadingData, setIsLoadingData] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [skuScannerOpen, setSkuScannerOpen] = useState(false);
 
   useEffect(() => {
     if (user && !isAdminOrOwner(user.role)) return;
@@ -139,6 +150,8 @@ export const ProductFormPage: React.FC = () => {
           setNcm(existingProd.ncm || '');
           setCfop(existingProd.cfop || '');
           setCest(existingProd.cest || '');
+          setPhotoUrl(existingProd.photo_url || null);
+          setCompatibleMotorcycles(existingProd.compatible_motorcycles || []);
         }
       } catch (err) {
         if (mounted) {
@@ -397,6 +410,8 @@ export const ProductFormPage: React.FC = () => {
           location: location.trim() || null,
           unit_measure: unitMeasure.trim() || 'UN',
           supplier_id: supplierId || null,
+          photo_url: photoUrl,
+          compatible_motorcycles: isMotoUnit ? compatibleMotorcycles : [],
           ...fiscalPayload,
         });
 
@@ -421,6 +436,8 @@ export const ProductFormPage: React.FC = () => {
           location: location.trim() || null,
           unit_measure: unitMeasure.trim() || 'UN',
           supplier_id: supplierId || null,
+          photo_url: photoUrl,
+          compatible_motorcycles: isMotoUnit ? compatibleMotorcycles : [],
           ...fiscalPayload,
         });
 
@@ -644,15 +661,44 @@ export const ProductFormPage: React.FC = () => {
             data-testid="product-form-name-input"
           />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <TextField
-              label="Código / SKU"
-              optionalLabel="opcional"
-              placeholder="Ex.: PN-17570-01"
-              value={sku}
-              onChange={(e) => setSku(e.target.value.toUpperCase())}
-              data-testid="product-form-sku-input"
+          {/* Foto do Produto (Câmera ou Galeria) */}
+          <ProductPhotoPicker
+            value={photoUrl}
+            onChange={setPhotoUrl}
+            disabled={isSubmitting}
+          />
+
+          {/* Compatibilidade Multi-Motos (Base FIPE — somente na Mecânica de Motos) */}
+          {isMotoUnit && (
+            <MotorcycleCompatibilitySelector
+              value={compatibleMotorcycles}
+              onChange={setCompatibleMotorcycles}
+              disabled={isSubmitting}
             />
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="flex items-end gap-2">
+              <div className="flex-1 min-w-0">
+                <TextField
+                  label="Código / SKU"
+                  optionalLabel="opcional"
+                  placeholder="Ex.: PN-17570-01"
+                  value={sku}
+                  onChange={(e) => setSku(e.target.value.toUpperCase())}
+                  data-testid="product-form-sku-input"
+                />
+              </div>
+              <button
+                type="button"
+                data-testid="product-sku-scan-button"
+                aria-label="Ler código de barras para SKU"
+                onClick={() => setSkuScannerOpen(true)}
+                className="min-h-[48px] shrink-0 rounded-xl border border-border-strong bg-surface-card px-3 text-xs font-bold text-ink-primary hover:bg-surface-muted transition-tactile active:scale-[0.96] touch-manipulation"
+              >
+                Ler Cód.
+              </button>
+            </div>
 
             <TextField
               label="Localização / Prateleira"
@@ -850,6 +896,15 @@ export const ProductFormPage: React.FC = () => {
           )}
         </form>
       )}
+      <BarcodeScannerModal
+        isOpen={skuScannerOpen}
+        onClose={() => setSkuScannerOpen(false)}
+        onDetected={(code) => {
+          setSku(code.toUpperCase());
+          showToast(`SKU preenchido: ${code.toUpperCase()}`);
+        }}
+        title="Ler Código de Barras do Produto"
+      />
     </AppShell>
   );
 };

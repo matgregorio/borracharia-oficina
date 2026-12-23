@@ -10,6 +10,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    JSON,
     Numeric,
     String,
     Text,
@@ -133,6 +134,10 @@ class Product(Base):
     ncm: Mapped[str | None] = mapped_column(String(10), nullable=True)
     cfop: Mapped[str | None] = mapped_column(String(10), nullable=True)
     cest: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    photo_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    compatible_motorcycles: Mapped[list[dict[str, object]] | None] = mapped_column(
+        JSON, nullable=True, default=list
+    )
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("true")
     )

@@ -64,6 +64,9 @@ export const WorkOrderDetailPage: React.FC = () => {
   const [confirmStatusModalOpen, setConfirmStatusModalOpen] = useState(false);
   const [pendingStatus, setPendingStatus] = useState<WorkOrderStatus | null>(null);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [completionWarrantyDays, setCompletionWarrantyDays] = useState<number>(90);
+  const [completionRevisionDays, setCompletionRevisionDays] = useState<number>(0);
+  const [completionRevisionNote, setCompletionRevisionNote] = useState<string>('');
 
   // WhatsApp modal
   const [isWhatsAppOpen, setIsWhatsAppOpen] = useState(false);
@@ -203,6 +206,13 @@ export const WorkOrderDetailPage: React.FC = () => {
   const triggerStatusChange = (newStatus: WorkOrderStatus) => {
     setActionError(null);
     setPendingStatus(newStatus);
+    if (newStatus === 'COMPLETED') {
+      setCompletionWarrantyDays(order?.warranty_days ?? 90);
+      setCompletionRevisionDays(
+        order?.next_revision_days ?? (activeUnit?.slug === 'mecanica_motos' ? 90 : 0)
+      );
+      setCompletionRevisionNote(order?.next_revision_note ?? '');
+    }
     setConfirmStatusModalOpen(true);
   };
 
@@ -213,6 +223,13 @@ export const WorkOrderDetailPage: React.FC = () => {
     try {
       const updated = await apiClient.updateWorkOrderStatus(activeUnit.id, id, {
         status: pendingStatus,
+        ...(pendingStatus === 'COMPLETED'
+          ? {
+              warranty_days: completionWarrantyDays,
+              next_revision_days: completionRevisionDays,
+              next_revision_note: completionRevisionNote.trim() || null,
+            }
+          : {}),
       });
       setOrder(updated);
       setConfirmStatusModalOpen(false);
@@ -465,6 +482,94 @@ export const WorkOrderDetailPage: React.FC = () => {
                 Avarias / Notas: {order.checklist.notes}
               </p>
             )}
+            {order.checklist.damage_photos && order.checklist.damage_photos.length > 0 && (
+              <div
+                data-testid="wo-detail-damage-photos"
+                className="pt-2 space-y-1.5 border-t border-border"
+              >
+                <span className="block text-xs font-semibold text-ink-secondary">
+                  Fotos de Entrada / Avarias ({order.checklist.damage_photos.length})
+                </span>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {order.checklist.damage_photos.map((photo, idx) => (
+                    <a
+                      key={`wo-photo-${idx}`}
+                      href={photo}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block aspect-square overflow-hidden rounded-xl border border-border bg-surface-muted"
+                    >
+                      <img
+                        src={photo}
+                        alt={`Foto de entrada ${idx + 1}`}
+                        className="h-full w-full object-cover"
+                      />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </Card>
+        )}
+
+        {/* Garantia e Lembrete de Próxima Revisão (OS Concluída) */}
+        {(Boolean(order.warranty_days && order.warranty_days > 0) || Boolean(order.next_revision_date)) && (
+          <Card
+            data-testid="wo-warranty-revision-card"
+            className="p-4 space-y-2.5 border border-emerald-300/60 dark:border-emerald-500/35 bg-emerald-50/40 dark:bg-emerald-500/10"
+          >
+            <h2 className="text-xs font-bold uppercase tracking-wider text-emerald-900 dark:text-emerald-200">
+              Garantia & Retorno Programado
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              {order.warranty_days && order.warranty_days > 0 && (
+                <div className="rounded-xl border border-border bg-surface-card p-2.5">
+                  <span className="block text-[11px] text-ink-secondary">Garantia do Serviço</span>
+                  <span className="font-bold text-ink-primary">
+                    {order.warranty_days} dias
+                    {order.warranty_expires_at
+                      ? ` (até ${order.warranty_expires_at.split('-').reverse().join('/')})`
+                      : ''}
+                  </span>
+                </div>
+              )}
+              {order.next_revision_date && (
+                <div className="rounded-xl border border-border bg-surface-card p-2.5 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="block text-[11px] text-ink-secondary">Próxima Revisão</span>
+                    <span className="font-bold text-ink-primary">
+                      {order.next_revision_date.split('-').reverse().join('/')}
+                    </span>
+                    {order.next_revision_note && (
+                      <span className="block text-[11px] text-ink-secondary truncate">
+                        {order.next_revision_note}
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="wo-revision-whatsapp-button"
+                    onClick={() => {
+                      const cleanPhone = (order.client_phone || '').replace(/\D/g, '');
+                      const fullPhone = cleanPhone
+                        ? cleanPhone.startsWith('55')
+                          ? cleanPhone
+                          : `55${cleanPhone}`
+                        : '';
+                      const revMsg = encodeURIComponent(
+                        `Olá, ${order.client_name}! Aqui é da ${activeUnit?.name || 'oficina'}. ` +
+                          `Passando para lembrar da revisão programada do veículo ${order.vehicle_model || ''} (${order.vehicle_plate})` +
+                          `${order.next_revision_note ? ` — ${order.next_revision_note}` : ''}. Vamos agendar um horário?`
+                      );
+                      window.open(`https://wa.me/${fullPhone}?text=${revMsg}`, '_blank', 'noopener,noreferrer');
+                    }}
+                    className="min-h-[38px] shrink-0 rounded-lg bg-whatsapp px-2.5 py-1 text-[11px] font-bold text-white hover:bg-whatsapp-pressed transition-tactile active:scale-[0.96] touch-manipulation"
+                  >
+                    Lembrar
+                  </button>
+                </div>
+              )}
+            </div>
           </Card>
         )}
 
@@ -798,24 +903,128 @@ export const WorkOrderDetailPage: React.FC = () => {
         </form>
       </BottomSheetModal>
 
-      {/* Modal Confirmação de Mudança de Status */}
-      <ConfirmModal
-        isOpen={confirmStatusModalOpen}
-        title={pendingStatus ? `Mudar status para ${WORK_ORDER_STATUS_DEFINITIONS[pendingStatus].label}?` : ''}
-        description={
-          pendingStatus === 'COMPLETED'
-            ? 'Ao concluir a ordem de serviço, as peças utilizadas receberão baixa atômica no estoque desta unidade.'
-            : pendingStatus === 'CANCELED'
-            ? 'Tem certeza de que deseja cancelar esta ordem de serviço?'
-            : 'Confirma a transição de status da OS?'
-        }
-        confirmLabel={pendingStatus === 'COMPLETED' ? 'Sim, concluir serviço' : 'Confirmar transição'}
-        cancelLabel="Voltar"
-        variant={pendingStatus === 'CANCELED' ? 'danger' : 'primary'}
-        isLoading={isUpdatingStatus}
-        onConfirm={() => void handleConfirmStatusChange()}
-        onCancel={() => setConfirmStatusModalOpen(false)}
-      />
+      {/* Modal Conclusão com Garantia e Retorno de Revisão */}
+      {pendingStatus === 'COMPLETED' ? (
+        <BottomSheetModal
+          isOpen={confirmStatusModalOpen}
+          onClose={() => setConfirmStatusModalOpen(false)}
+          title="Concluir Ordem de Serviço"
+          testId="wo-complete-modal"
+        >
+          <div className="space-y-4">
+            <p className="text-xs text-ink-secondary">
+              As peças utilizadas receberão baixa automática no estoque. Defina a garantia e o lembrete de retorno (opcionais):
+            </p>
+
+            {/* Garantia */}
+            <div className="space-y-1.5">
+              <span className="block text-xs font-bold uppercase tracking-wide text-ink-secondary">
+                Garantia (sai no recibo)
+              </span>
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+                {[
+                  { days: 0, label: 'Sem' },
+                  { days: 30, label: '30 dias' },
+                  { days: 90, label: '90 dias' },
+                  { days: 180, label: '6 meses' },
+                  { days: 365, label: '1 ano' },
+                ].map((opt) => (
+                  <button
+                    key={opt.days}
+                    type="button"
+                    data-testid={`wo-warranty-chip-${opt.days}`}
+                    onClick={() => setCompletionWarrantyDays(opt.days)}
+                    className={`min-h-[40px] rounded-xl border px-2 py-1 text-xs font-bold transition-tactile active:scale-[0.96] touch-manipulation ${
+                      completionWarrantyDays === opt.days
+                        ? 'border-brand-primary dark:border-brand-accent bg-brand-primary dark:bg-brand-accent text-white'
+                        : 'border-border-strong bg-surface-card text-ink-primary'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Retorno / Próxima Revisão */}
+            <div className="space-y-1.5">
+              <span className="block text-xs font-bold uppercase tracking-wide text-ink-secondary">
+                Lembrete de Próxima Revisão
+              </span>
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+                {[
+                  { days: 0, label: 'Sem' },
+                  { days: 30, label: '30d' },
+                  { days: 60, label: '60d' },
+                  { days: 90, label: '90d' },
+                  { days: 180, label: '180d' },
+                ].map((opt) => (
+                  <button
+                    key={opt.days}
+                    type="button"
+                    data-testid={`wo-revision-chip-${opt.days}`}
+                    onClick={() => setCompletionRevisionDays(opt.days)}
+                    className={`min-h-[40px] rounded-xl border px-2 py-1 text-xs font-bold transition-tactile active:scale-[0.96] touch-manipulation ${
+                      completionRevisionDays === opt.days
+                        ? 'border-amber-600 bg-amber-600 text-white'
+                        : 'border-border-strong bg-surface-card text-ink-primary'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              {completionRevisionDays > 0 && (
+                <input
+                  type="text"
+                  data-testid="wo-revision-note-input"
+                  value={completionRevisionNote}
+                  onChange={(e) => setCompletionRevisionNote(e.target.value)}
+                  placeholder="Ex.: Troca de óleo / revisar pastilha de freio"
+                  className="w-full min-h-[44px] rounded-xl border border-border-strong bg-surface-card px-3 py-2 text-[16px] sm:text-sm text-ink-primary focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
+                />
+              )}
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2 pt-1">
+              <Button
+                type="button"
+                variant="secondary"
+                fullWidth
+                onClick={() => setConfirmStatusModalOpen(false)}
+              >
+                Voltar
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                fullWidth
+                isLoading={isUpdatingStatus}
+                data-testid="confirm-modal-confirm-button"
+                onClick={() => void handleConfirmStatusChange()}
+              >
+                Sim, concluir serviço
+              </Button>
+            </div>
+          </div>
+        </BottomSheetModal>
+      ) : (
+        <ConfirmModal
+          isOpen={confirmStatusModalOpen}
+          title={pendingStatus ? `Mudar status para ${WORK_ORDER_STATUS_DEFINITIONS[pendingStatus].label}?` : ''}
+          description={
+            pendingStatus === 'CANCELED'
+              ? 'Tem certeza de que deseja cancelar esta ordem de serviço?'
+              : 'Confirma a transição de status da OS?'
+          }
+          confirmLabel="Confirmar transição"
+          cancelLabel="Voltar"
+          variant={pendingStatus === 'CANCELED' ? 'danger' : 'primary'}
+          isLoading={isUpdatingStatus}
+          onConfirm={() => void handleConfirmStatusChange()}
+          onCancel={() => setConfirmStatusModalOpen(false)}
+        />
+      )}
 
       {/* Modal WhatsApp */}
       <WhatsAppModal

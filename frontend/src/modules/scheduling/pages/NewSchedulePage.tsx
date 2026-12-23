@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { apiClient, ApiError } from '../../../api/client';
-import type { ClientResponse, VehicleResponse, VehicleType } from '../../../api/schema';
+import type { ClientResponse, SchedulePickupMode, VehicleResponse, VehicleType } from '../../../api/schema';
 import {
   useAiFormFill,
   type AiFormFillValues,
@@ -109,6 +109,8 @@ export const NewSchedulePage: React.FC = () => {
   const [scheduledTime, setScheduledTime] = useState<string>('09:00');
   const [durationMinutes, setDurationMinutes] = useState<number>(30);
   const [serviceDescription, setServiceDescription] = useState<string>('');
+  const [pickupMode, setPickupMode] = useState<SchedulePickupMode>('CLIENT_BRINGS');
+  const [pickupAddress, setPickupAddress] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -476,6 +478,9 @@ export const NewSchedulePage: React.FC = () => {
         scheduled_time: scheduledTime,
         estimated_duration_minutes: durationMinutes,
         service_description: serviceDescription.trim(),
+        pickup_mode: pickupMode,
+        pickup_address:
+          pickupMode === 'WORKSHOP_PICKUP' ? pickupAddress.trim() || null : null,
         notes: notes.trim() || undefined,
       });
       navigate('/agendamentos');
@@ -865,6 +870,79 @@ export const NewSchedulePage: React.FC = () => {
                 className="w-full rounded-xl border border-border-strong bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary transition-colors focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/15"
                 required
               />
+            </div>
+
+            {/* Entrega / Retirada do Veículo */}
+            <div className="space-y-2">
+              <span
+                id="schedule-pickup-mode-label"
+                className="block text-sm font-bold text-ink-primary"
+              >
+                Como o {isMotoUnit ? 'veículo/moto' : 'veículo'} vai chegar à oficina? *
+              </span>
+              <div
+                role="group"
+                aria-labelledby="schedule-pickup-mode-label"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+              >
+                <button
+                  type="button"
+                  aria-pressed={pickupMode === 'CLIENT_BRINGS'}
+                  data-testid="schedule-pickup-CLIENT_BRINGS"
+                  onClick={() => setPickupMode('CLIENT_BRINGS')}
+                  className={`min-h-[52px] rounded-xl border p-3 text-left transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
+                    pickupMode === 'CLIENT_BRINGS'
+                      ? 'border-brand-primary dark:border-brand-accent bg-brand-light dark:bg-brand-accent/15 text-brand-primary dark:text-blue-200'
+                      : 'border-border-strong bg-surface-card text-ink-primary hover:bg-surface-bg'
+                  }`}
+                >
+                  <span className="block text-sm font-bold">
+                    Cliente leva à oficina {pickupMode === 'CLIENT_BRINGS' ? '✓' : ''}
+                  </span>
+                  <span className="block text-[11px] text-ink-secondary">
+                    O cliente traz no horário marcado
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={pickupMode === 'WORKSHOP_PICKUP'}
+                  data-testid="schedule-pickup-WORKSHOP_PICKUP"
+                  onClick={() => setPickupMode('WORKSHOP_PICKUP')}
+                  className={`min-h-[52px] rounded-xl border p-3 text-left transition-tactile active:scale-[0.96] touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent ${
+                    pickupMode === 'WORKSHOP_PICKUP'
+                      ? 'border-amber-600 dark:border-amber-500 bg-amber-50 dark:bg-amber-500/20 text-amber-950 dark:text-amber-100'
+                      : 'border-border-strong bg-surface-card text-ink-primary hover:bg-surface-bg'
+                  }`}
+                >
+                  <span className="block text-sm font-bold">
+                    Oficina busca o veículo {pickupMode === 'WORKSHOP_PICKUP' ? '✓' : ''}
+                  </span>
+                  <span className="block text-[11px] text-ink-secondary">
+                    Equipe precisa ir buscar no local
+                  </span>
+                </button>
+              </div>
+
+              {pickupMode === 'WORKSHOP_PICKUP' && (
+                <div>
+                  <label
+                    htmlFor="schedule-pickup-address"
+                    className="block text-xs font-semibold text-ink-secondary mb-1"
+                  >
+                    Endereço / Referência para retirada (opcional)
+                  </label>
+                  <input
+                    id="schedule-pickup-address"
+                    type="text"
+                    data-testid="schedule-pickup-address-input"
+                    value={pickupAddress}
+                    onChange={(e) => setPickupAddress(e.target.value)}
+                    placeholder="Ex.: Rua das Flores, 240 — Centro (portão azul)"
+                    className="w-full min-h-[48px] rounded-xl border border-amber-300 dark:border-amber-500/40 bg-surface-card p-3 text-[16px] sm:text-sm text-ink-primary transition-colors focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                  />
+                </div>
+              )}
             </div>
 
             {/* Observações Internas */}
