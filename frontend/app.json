@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "MG Motos",
+    "slug": "mg-motos",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon-512x512.png",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/mg-motos-logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#09090B"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.mgmotos.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon-512x512.png",
+        "backgroundColor": "#FFFFFF"
+      },
+      "package": "com.mgmotos.app"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png",
+      "name": "MG Motos",
+      "shortName": "MG Motos",
+      "themeColor": "#09090B",
+      "backgroundColor": "#09090B"
+    }
+  }
+}
