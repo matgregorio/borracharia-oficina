@@ -63,7 +63,7 @@ const NativeGoogleButton: React.FC<{
 };
 
 export const LoginView: React.FC = () => {
-  const { signInLocal, signInWithGoogle, apiStatus } = useAppController();
+  const { signInLocal, signInWithGoogle } = useAppController();
   const [googleClientId, setGoogleClientId] = useState<string>('');
   const [googleOnly, setGoogleOnly] = useState<boolean>(true);
   const [gsiReady, setGsiReady] = useState<boolean>(false);
@@ -193,33 +193,6 @@ export const LoginView: React.FC = () => {
           </View>
 
           <Text style={styles.title}>MG Motos</Text>
-          <Text style={styles.subtitle}>
-            Arquitetura MVC · React Native (Expo) + Node.js Express + Supabase
-          </Text>
-
-          <View style={styles.statusPill}>
-            <View
-              style={[
-                styles.statusDot,
-                {
-                  backgroundColor:
-                    apiStatus === 'online'
-                      ? '#10B981'
-                      : apiStatus === 'offline'
-                        ? '#EF4444'
-                        : '#F59E0B',
-                },
-              ]}
-            />
-            <Text style={styles.statusText}>
-              API Node.js:{' '}
-              {apiStatus === 'online'
-                ? 'Conectada'
-                : apiStatus === 'offline'
-                  ? 'Indisponível'
-                  : 'Verificando...'}
-            </Text>
-          </View>
 
           {error && (
             <View style={styles.errorBox}>
@@ -322,20 +295,6 @@ const styles = StyleSheet.create({
   },
   logo: { width: 170, height: 84 },
   title: { color: '#FAFAFA', fontSize: 24, fontWeight: '800', textAlign: 'center' },
-  subtitle: { color: '#A1A1AA', fontSize: 12, textAlign: 'center', marginBottom: 4 },
-  statusPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    alignSelf: 'center',
-    backgroundColor: '#27272A',
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  statusDot: { width: 8, height: 8, borderRadius: 99 },
-  statusText: { color: '#E4E4E7', fontSize: 12, fontWeight: '600' },
   errorBox: {
     backgroundColor: 'rgba(239,68,68,0.15)',
     borderWidth: 1,

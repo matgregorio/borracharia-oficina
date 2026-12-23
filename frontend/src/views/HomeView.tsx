@@ -97,9 +97,11 @@ export const HomeView: React.FC = () => {
           <Text style={styles.kpiHint}>Base compartilhada</Text>
         </View>
         <View style={styles.kpiCard}>
-          <Text style={styles.kpiLabel}>Arquitetura</Text>
-          <Text style={[styles.kpiValue, { fontSize: 18, color: '#DC2626' }]}>MVC v2</Text>
-          <Text style={styles.kpiHint}>Node.js + Expo RN</Text>
+          <Text style={styles.kpiLabel}>Unidade Ativa</Text>
+          <Text style={[styles.kpiValue, { fontSize: 18, color: isMoto ? '#F59E0B' : '#3B82F6' }]}>
+            {isMoto ? 'Motos' : 'Borracharia'}
+          </Text>
+          <Text style={styles.kpiHint}>Operação selecionada</Text>
         </View>
       </View>
 
@@ -131,7 +133,7 @@ export const HomeView: React.FC = () => {
             {isMoto ? 'Estoque (Fotos + FIPE + EAN)' : 'Estoque (Pneus, Fotos + EAN)'}
           </Text>
           <Text style={styles.shortcutDesc}>
-            Subir foto (`expo-image-picker`), leitor de código de barras (`expo-camera`) e FIPE.
+            Fotos de produtos, leitor de código de barras e catálogo FIPE.
           </Text>
         </Pressable>
 
