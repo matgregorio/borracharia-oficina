@@ -31,3 +31,9 @@ htmlcov/
 Thumbs.db
 .tmp-ux-audit/
 tests/e2e/capture-ux.mjs
+
+.expo/
+frontend/.expo/
+backend/dist/
+frontend/dist/
+
