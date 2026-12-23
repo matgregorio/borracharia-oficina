@@ -1,0 +1,8 @@
+import{g as R,r as n,j as a}from"./vendor-react-w6opAZpD.js";import{l as b,a as A,b as _,c as x,d as y,J as m,H as d,e as p}from"./index-D-MaEyds.js";import{R as P,a as v}from"./ReceiptView-XCPKSySR.js";const w=()=>{const{id:o}=R(),{activeUnit:i}=b(),[e,u]=n.useState(null),[g,r]=n.useState(!0),[c,s]=n.useState(null),l=n.useCallback(async()=>{if(!(!i||!o)){r(!0),s(null);try{const t=await A.getReceivablePaymentReceipt(i.id,o);u(t)}catch(t){s(t instanceof Error?t.message:"Falha ao carregar recibo de pagamento.")}finally{r(!1)}}},[i,o]);n.useEffect(()=>{l()},[l]);const f=()=>{window.print()},h=()=>{if(!e)return;const t=encodeURIComponent(`*COMPROVANTE DE PAGAMENTO DE FIADO*
+Oficina: ${e.unit_name}
+Cliente: ${e.client_name}
+Valor Pago: ${p(e.amount_paid)} via ${m(e.payment_method)}
+Saldo Devedor Restante: ${p(e.remaining_balance)}
+Data: ${d(e.paid_at)}
+
+Agradecemos seu pagamento!`);window.open(`https://wa.me/?text=${t}`,"_blank","noopener,noreferrer")};return a.jsx(_,{title:"Recibo de Pagamento",backTo:"/fiado",showBottomNav:!1,bottomAction:e?a.jsx(v,{onPrint:f,onWhatsApp:h}):void 0,children:a.jsxs("div",{className:"space-y-4",children:[c&&a.jsx(x,{variant:"danger",message:c,onClose:()=>s(null)}),g?a.jsx("div",{"aria-label":"Carregando recibo",children:a.jsx(y,{})}):e?a.jsx(P,{receiptNumber:`PAG-${e.payment_id.slice(0,8).toUpperCase()}`,unitName:e.unit_name,clientName:e.client_name,dateStr:d(e.paid_at),totalAmount:e.amount_paid,paymentMethod:m(e.payment_method),remainingBalance:e.remaining_balance,notes:"Quitação / Amortização de Fiado registrada no sistema."}):null]})})};export{w as ReceivablePaymentReceiptPage};

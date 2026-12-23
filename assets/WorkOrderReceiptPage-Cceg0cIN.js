@@ -1,8 +1,0 @@
-import{g,r as n,j as a}from"./vendor-react-w6opAZpD.js";import{j as R,a as x,b,c as j,d as $,G as m,z as p,e as C}from"./index-BNczpeXt.js";import{R as P,a as y}from"./ReceiptView-BOu_zgbw.js";const S=()=>{const{id:o}=g(),{activeUnit:r}=R(),[e,d]=n.useState(null),[u,s]=n.useState(!0),[c,i]=n.useState(null),l=n.useCallback(async()=>{if(!(!r||!o)){s(!0),i(null);try{const t=await x.getWorkOrderReceipt(r.id,o);d(t)}catch(t){i(t instanceof Error?t.message:"Falha ao carregar recibo da ordem de serviço.")}finally{s(!1)}}},[r,o]);n.useEffect(()=>{l()},[l]);const h=()=>{window.print()},_=()=>{if(!e)return;const t=e.client_phone?e.client_phone.replace(/\D/g,""):"",f=t?t.startsWith("55")?t:`55${t}`:"",v=encodeURIComponent(`*RECIBO DE SERVIÇO #${e.order_number}*
-Oficina: ${e.unit_name}
-Cliente: ${e.client_name}
-Veículo: ${e.vehicle_model||""} (${e.vehicle_plate})
-Total Pago: ${C(e.total_amount)} via ${m(e.payment_method)}
-Data: ${p(e.completed_at)}
-
-Agradecemos a preferência!`);window.open(`https://wa.me/${f}?text=${v}`,"_blank","noopener,noreferrer")};return a.jsx(b,{title:"Recibo de Serviço",backTo:"/ordens-servico",showBottomNav:!1,bottomAction:e?a.jsx(y,{onPrint:h,onWhatsApp:_}):void 0,children:a.jsxs("div",{className:"space-y-4",children:[c&&a.jsx(j,{variant:"danger",message:c,onClose:()=>i(null)}),u?a.jsx("div",{"aria-label":"Carregando recibo",children:a.jsx($,{})}):e?a.jsx(P,{receiptNumber:e.order_number,unitName:e.unit_name,unitCnpj:e.unit_cnpj,unitPhone:e.unit_phone,clientName:e.client_name,clientPhone:e.client_phone,vehiclePlate:e.vehicle_plate,vehicleModel:e.vehicle_model,dateStr:p(e.completed_at),items:e.items,totalAmount:e.total_amount,paymentMethod:m(e.payment_method)}):null]})})};export{S as WorkOrderReceiptPage};
