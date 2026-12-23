@@ -9,6 +9,7 @@ import { HomePage } from './core/layout/HomePage';
 import { NotFoundPage } from './core/layout/NotFoundPage';
 import { PwaInstallProvider } from './core/pwa/PwaInstallContext';
 import { ThemeProvider } from './core/theme/ThemeContext';
+import { MgMotosHourlySplash } from './core/branding/MgMotosHourlySplash';
 import { isAdminOrOwner, isSuperAdmin } from './utils/format';
 import {
   CanonicalModuleCode,
@@ -758,6 +759,7 @@ export const App: React.FC = () => {
         <AuthProvider>
           <UnitProvider>
             <AiFormFillProvider>
+              <MgMotosHourlySplash />
               <AppRoutes />
             </AiFormFillProvider>
           </UnitProvider>
