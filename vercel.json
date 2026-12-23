@@ -7,7 +7,7 @@
       "outputDirectory": "dist",
       "rewrites": [
         {
-          "source": "/((?!_expo/|assets/|favicon\\.png).*)",
+          "source": "/((?!_expo/|assets/|favicon\\.png|favicon\\.ico|sw\\.js).*)",
           "destination": "/index.html"
         }
       ]
@@ -28,6 +28,19 @@
     }
   ],
   "headers": [
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, no-cache, must-revalidate"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/javascript; charset=utf-8"
+        }
+      ]
+    },
     {
       "source": "/(.*)",
       "headers": [
