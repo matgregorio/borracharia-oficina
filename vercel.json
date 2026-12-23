@@ -7,7 +7,7 @@
       "outputDirectory": "dist",
       "rewrites": [
         {
-          "source": "/((?!_expo/|assets/|favicon\\.png|favicon\\.ico|sw\\.js).*)",
+          "source": "/((?!assets/|icons/|sw\\.js|registerSW\\.js|workbox-.*\\.js|manifest\\.webmanifest|favicon\\.png|apple-touch-icon\\.png|mg-motos-logo\\.png|pwa-.*\\.png).*)",
           "destination": "/index.html"
         }
       ]
