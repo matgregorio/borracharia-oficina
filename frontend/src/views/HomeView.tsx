@@ -4,7 +4,6 @@ import { useAppController } from '../controllers/AppController';
 
 export const HomeView: React.FC = () => {
   const {
-    user,
     units,
     activeUnit,
     products,
@@ -32,9 +31,6 @@ export const HomeView: React.FC = () => {
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.appTitle}>MG Motos</Text>
-            <Text style={styles.greeting}>
-              Olá, {user?.full_name || user?.username} ({user?.role})
-            </Text>
           </View>
         </View>
 
@@ -95,13 +91,6 @@ export const HomeView: React.FC = () => {
           <Text style={styles.kpiLabel}>Clientes</Text>
           <Text style={styles.kpiValue}>{clients.length}</Text>
           <Text style={styles.kpiHint}>Base compartilhada</Text>
-        </View>
-        <View style={styles.kpiCard}>
-          <Text style={styles.kpiLabel}>Unidade Ativa</Text>
-          <Text style={[styles.kpiValue, { fontSize: 18, color: isMoto ? '#F59E0B' : '#3B82F6' }]}>
-            {isMoto ? 'Motos' : 'Borracharia'}
-          </Text>
-          <Text style={styles.kpiHint}>Operação selecionada</Text>
         </View>
       </View>
 
@@ -179,7 +168,6 @@ const styles = StyleSheet.create({
   },
   logoImg: { width: 48, height: 26 },
   appTitle: { color: '#FAFAFA', fontSize: 17, fontWeight: '800' },
-  greeting: { color: '#A1A1AA', fontSize: 11 },
   headerBtn: {
     borderWidth: 1,
     borderColor: '#DC2626',
