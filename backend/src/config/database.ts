@@ -3,8 +3,18 @@ import { env } from './env';
 
 const isRemote = !/localhost|127\.0\.0\.1/i.test(env.databaseUrl);
 
+function stripSslModeParam(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl);
+    parsed.searchParams.delete('sslmode');
+    return parsed.toString();
+  } catch {
+    return rawUrl.replace(/([?&])sslmode=[^&]*&?/i, '$1').replace(/[?&]$/, '');
+  }
+}
+
 export const pool = new Pool({
-  connectionString: env.databaseUrl,
+  connectionString: isRemote ? stripSslModeParam(env.databaseUrl) : env.databaseUrl,
   max: 5,
   idleTimeoutMillis: 15000,
   connectionTimeoutMillis: 10000,
