@@ -9,6 +9,7 @@ import type {
   SchedulePickupMode,
   Unit,
   User,
+  Vehicle,
 } from '../models/types';
 
 interface AppControllerValue {
@@ -19,6 +20,7 @@ interface AppControllerValue {
   products: Product[];
   schedules: Schedule[];
   clients: Client[];
+  vehicles: Vehicle[];
   isBooting: boolean;
   isLoadingData: boolean;
   apiStatus: 'checking' | 'online' | 'offline';
@@ -61,6 +63,7 @@ export const AppControllerProvider: React.FC<{ children: React.ReactNode }> = ({
   const [products, setProducts] = useState<Product[]>([]);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [isBooting, setIsBooting] = useState(true);
   const [isLoadingData, setIsLoadingData] = useState(false);
   const [apiStatus, setApiStatus] = useState<'checking' | 'online' | 'offline'>('checking');
@@ -115,14 +118,16 @@ export const AppControllerProvider: React.FC<{ children: React.ReactNode }> = ({
       setIsLoadingData(true);
       setErrorMessage(null);
       try {
-        const [prodRes, schRes, cliRes] = await Promise.all([
+        const [prodRes, schRes, cliRes, vehRes] = await Promise.all([
           ApiModel.listProducts(activeUnit.id, q),
           ApiModel.listSchedules(activeUnit.id),
           ApiModel.listClients(),
+          ApiModel.listVehicles(),
         ]);
         setProducts(prodRes.items || []);
         setSchedules(schRes.items || []);
         setClients(cliRes.items || []);
+        setVehicles(vehRes.items || []);
       } catch (err) {
         setErrorMessage(err instanceof Error ? err.message : 'Falha ao carregar dados.');
       } finally {
@@ -176,6 +181,7 @@ export const AppControllerProvider: React.FC<{ children: React.ReactNode }> = ({
     setProducts([]);
     setSchedules([]);
     setClients([]);
+    setVehicles([]);
     setActiveTab('home');
   }, []);
 
@@ -215,6 +221,7 @@ export const AppControllerProvider: React.FC<{ children: React.ReactNode }> = ({
         products,
         schedules,
         clients,
+        vehicles,
         isBooting,
         isLoadingData,
         apiStatus,

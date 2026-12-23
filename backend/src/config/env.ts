@@ -16,6 +16,11 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET_KEY || 'dev-only-change-in-production-32chars-min',
   jwtExpiresInMinutes: Number(process.env.ACCESS_TOKEN_EXPIRE_MINUTES || 60),
   googleClientId: (process.env.GOOGLE_CLIENT_ID || '').trim(),
+  authGoogleOnly:
+    process.env.AUTH_GOOGLE_ONLY === 'true' ||
+    (process.env.NODE_ENV || process.env.APP_ENV || 'development') === 'production',
+  geminiApiKey: (process.env.GEMINI_API_KEY || '').trim(),
+  geminiModel: (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim(),
   corsOrigins: (
     process.env.CORS_ORIGINS ||
     'http://localhost:8081,http://localhost:5173,http://localhost:19006'

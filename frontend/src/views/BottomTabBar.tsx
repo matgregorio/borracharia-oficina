@@ -5,9 +5,10 @@ import type { AppTab } from '../models/types';
 
 const TABS: Array<{ id: AppTab; label: string }> = [
   { id: 'home', label: 'Início' },
+  { id: 'work-orders', label: 'OS' },
   { id: 'inventory', label: 'Estoque' },
-  { id: 'scheduling', label: 'Agenda' },
-  { id: 'clients', label: 'Clientes' },
+  { id: 'finance', label: 'Caixa' },
+  { id: 'settings', label: 'Ajustes' },
 ];
 
 export const BottomTabBar: React.FC = () => {
@@ -43,9 +44,9 @@ const styles = StyleSheet.create({
   },
   dock: {
     width: '100%',
-    maxWidth: 460,
+    maxWidth: 500,
     flexDirection: 'row',
-    backgroundColor: 'rgba(24,24,27,0.95)',
+    backgroundColor: 'rgba(24,24,27,0.96)',
     borderRadius: 18,
     borderWidth: 1,
     borderColor: '#3F3F46',
@@ -55,7 +56,7 @@ const styles = StyleSheet.create({
   tab: {
     flex: 1,
     borderRadius: 12,
-    paddingVertical: 12,
+    paddingVertical: 11,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -64,6 +65,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(220,38,38,0.6)',
   },
-  tabText: { color: '#A1A1AA', fontSize: 12, fontWeight: '700' },
+  tabText: { color: '#A1A1AA', fontSize: 11, fontWeight: '700' },
   tabTextActive: { color: '#FFFFFF' },
 });

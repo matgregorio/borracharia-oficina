@@ -36,4 +36,21 @@ export class UnitModel {
     );
     return res.rows;
   }
+
+  static async updateModule(
+    unitId: string,
+    moduleCode: string,
+    isEnabled: boolean,
+    updatedBy: string
+  ): Promise<UnitModuleRow> {
+    const now = new Date().toISOString();
+    const res = await query<UnitModuleRow>(
+      `UPDATE unit_modules
+       SET is_enabled = $3, updated_by = $4, updated_at = $5
+       WHERE unit_id = $1 AND module_code = $2
+       RETURNING module_code, is_enabled, updated_at`,
+      [unitId, moduleCode, isEnabled, updatedBy, now]
+    );
+    return res.rows[0];
+  }
 }

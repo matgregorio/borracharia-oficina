@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+import * as Google from 'expo-auth-session/providers/google';
+import * as WebBrowser from 'expo-web-browser';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -12,31 +14,152 @@ import {
   View,
 } from 'react-native';
 import { useAppController } from '../controllers/AppController';
+import { ApiModel } from '../models/api.model';
+
+WebBrowser.maybeCompleteAuthSession();
+
+interface GoogleGsiWindow {
+  google?: {
+    accounts?: {
+      id?: {
+        initialize: (cfg: {
+          client_id: string;
+          callback: (resp: { credential?: string }) => void;
+        }) => void;
+        renderButton: (el: HTMLElement, opts: Record<string, unknown>) => void;
+      };
+    };
+  };
+}
+
+const NativeGoogleButton: React.FC<{
+  clientId: string;
+  onToken: (idToken: string) => void;
+  disabled: boolean;
+}> = ({ clientId, onToken, disabled }) => {
+  const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
+    clientId,
+    iosClientId: clientId,
+    androidClientId: clientId,
+    webClientId: clientId,
+  });
+
+  useEffect(() => {
+    if (response?.type === 'success') {
+      const idToken = response.params?.id_token;
+      if (idToken) onToken(idToken);
+    }
+  }, [response, onToken]);
+
+  return (
+    <Pressable
+      onPress={() => void promptAsync()}
+      disabled={disabled || !request}
+      style={({ pressed }) => [styles.googleBtn, pressed && styles.pressed]}
+    >
+      <Text style={styles.googleBtnText}>Continuar com Google</Text>
+    </Pressable>
+  );
+};
 
 export const LoginView: React.FC = () => {
   const { signInLocal, signInWithGoogle, apiStatus } = useAppController();
+  const [googleClientId, setGoogleClientId] = useState<string>('');
+  const [googleOnly, setGoogleOnly] = useState<boolean>(true);
+  const [gsiReady, setGsiReady] = useState<boolean>(false);
+
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [googleToken, setGoogleToken] = useState('');
   const [showDevLogin, setShowDevLogin] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const gsiContainerRef = useRef<View | null>(null);
 
-  const handleGoogleSubmit = async () => {
-    if (!googleToken.trim()) {
-      setError('Cole o token Google ID ou utilize o login configurado.');
+  useEffect(() => {
+    let active = true;
+    ApiModel.getAuthConfig()
+      .then((cfg) => {
+        if (!active) return;
+        const envId =
+          typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_GOOGLE_CLIENT_ID
+            ? process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID.trim()
+            : '';
+        setGoogleClientId((cfg.google_client_id || envId || '').trim());
+        setGoogleOnly(Boolean(cfg.google_only));
+      })
+      .catch(() => {
+        if (!active) return;
+        const envId =
+          typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_GOOGLE_CLIENT_ID
+            ? process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID.trim()
+            : '';
+        setGoogleClientId(envId);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleGoogleCredential = React.useCallback(
+    async (credential: string) => {
+      setLoading(true);
+      setError(null);
+      try {
+        await signInWithGoogle(credential);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Falha no login Google.');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [signInWithGoogle]
+  );
+
+  // Carrega Google Identity Services (GIS) nativamente no Web
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !googleClientId || typeof window === 'undefined') return;
+    const win = window as unknown as GoogleGsiWindow;
+
+    const renderBtn = () => {
+      const container = gsiContainerRef.current as unknown as HTMLElement | null;
+      if (!win.google?.accounts?.id || !container) return;
+      win.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: (resp) => {
+          if (resp.credential) void handleGoogleCredential(resp.credential);
+        },
+      });
+      container.innerHTML = '';
+      win.google.accounts.id.renderButton(container, {
+        theme: 'filled_black',
+        size: 'large',
+        shape: 'pill',
+        text: 'continue_with',
+        width: 320,
+        locale: 'pt-BR',
+      });
+      setGsiReady(true);
+    };
+
+    if (win.google?.accounts?.id) {
+      renderBtn();
       return;
     }
-    setLoading(true);
-    setError(null);
-    try {
-      await signInWithGoogle(googleToken.trim());
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Falha no login Google.');
-    } finally {
-      setLoading(false);
+
+    const existing = document.getElementById('google-gsi-sdk');
+    if (existing) {
+      existing.addEventListener('load', renderBtn);
+      return () => existing.removeEventListener('load', renderBtn);
     }
-  };
+
+    const script = document.createElement('script');
+    script.id = 'google-gsi-sdk';
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = renderBtn;
+    document.head.appendChild(script);
+  }, [googleClientId, handleGoogleCredential]);
 
   const handleDevSubmit = async () => {
     if (!username.trim() || !password.trim()) {
@@ -71,7 +194,7 @@ export const LoginView: React.FC = () => {
 
           <Text style={styles.title}>MG Motos</Text>
           <Text style={styles.subtitle}>
-            Arquitetura MVC · React Native + Node.js Express + Supabase
+            Arquitetura MVC · React Native (Expo) + Node.js Express + Supabase
           </Text>
 
           <View style={styles.statusPill}>
@@ -105,61 +228,65 @@ export const LoginView: React.FC = () => {
           )}
 
           <Text style={styles.label}>Acesso exclusivo via conta Google autorizada</Text>
-          <TextInput
-            value={googleToken}
-            onChangeText={setGoogleToken}
-            placeholder="Google ID Token (OAuth2)"
-            placeholderTextColor="#71717A"
-            autoCapitalize="none"
-            style={styles.input}
-          />
-          <Pressable
-            onPress={() => void handleGoogleSubmit()}
-            disabled={loading}
-            style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}
-          >
-            {loading ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.primaryBtnText}>Entrar com Google</Text>
-            )}
-          </Pressable>
 
-          <Pressable
-            onPress={() => setShowDevLogin((v) => !v)}
-            style={styles.linkBtn}
-          >
-            <Text style={styles.linkText}>
-              {showDevLogin ? 'Ocultar acesso local (dev)' : 'Usar acesso local (apenas dev)'}
-            </Text>
-          </Pressable>
-
-          {showDevLogin && (
-            <View style={styles.devBox}>
-              <TextInput
-                value={username}
-                onChangeText={setUsername}
-                placeholder="Usuário"
-                placeholderTextColor="#71717A"
-                autoCapitalize="none"
-                style={styles.input}
-              />
-              <TextInput
-                value={password}
-                onChangeText={setPassword}
-                placeholder="Senha"
-                placeholderTextColor="#71717A"
-                secureTextEntry
-                style={styles.input}
-              />
-              <Pressable
-                onPress={() => void handleDevSubmit()}
-                disabled={loading}
-                style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
-              >
-                <Text style={styles.secondaryBtnText}>Entrar (Dev)</Text>
-              </Pressable>
+          {Platform.OS === 'web' && googleClientId ? (
+            <View style={styles.gsiWrap}>
+              <View ref={gsiContainerRef} style={styles.gsiMount} />
+              {!gsiReady && <ActivityIndicator color="#FFFFFF" style={{ marginTop: 8 }} />}
             </View>
+          ) : Platform.OS !== 'web' && googleClientId ? (
+            <NativeGoogleButton
+              clientId={googleClientId}
+              onToken={(token) => void handleGoogleCredential(token)}
+              disabled={loading}
+            />
+          ) : (
+            <View style={styles.infoBox}>
+              <Text style={styles.infoText}>
+                Configure `GOOGLE_CLIENT_ID` no backend ou `EXPO_PUBLIC_GOOGLE_CLIENT_ID` no app
+                para ativar o botão Google Sign-In.
+              </Text>
+            </View>
+          )}
+
+          {loading && <ActivityIndicator color="#DC2626" style={{ marginTop: 6 }} />}
+
+          {!googleOnly && (
+            <>
+              <Pressable onPress={() => setShowDevLogin((v) => !v)} style={styles.linkBtn}>
+                <Text style={styles.linkText}>
+                  {showDevLogin ? 'Ocultar acesso local (dev)' : 'Usar acesso local (apenas dev)'}
+                </Text>
+              </Pressable>
+
+              {showDevLogin && (
+                <View style={styles.devBox}>
+                  <TextInput
+                    value={username}
+                    onChangeText={setUsername}
+                    placeholder="Usuário"
+                    placeholderTextColor="#71717A"
+                    autoCapitalize="none"
+                    style={styles.input}
+                  />
+                  <TextInput
+                    value={password}
+                    onChangeText={setPassword}
+                    placeholder="Senha"
+                    placeholderTextColor="#71717A"
+                    secureTextEntry
+                    style={styles.input}
+                  />
+                  <Pressable
+                    onPress={() => void handleDevSubmit()}
+                    disabled={loading}
+                    style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}
+                  >
+                    <Text style={styles.secondaryBtnText}>Entrar (Dev)</Text>
+                  </Pressable>
+                </View>
+              )}
+            </>
           )}
         </View>
       </ScrollView>
@@ -217,7 +344,25 @@ const styles = StyleSheet.create({
     padding: 10,
   },
   errorText: { color: '#FCA5A5', fontSize: 13, fontWeight: '600' },
-  label: { color: '#D4D4D8', fontSize: 13, fontWeight: '600', marginTop: 4 },
+  infoBox: {
+    backgroundColor: 'rgba(245,158,11,0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(245,158,11,0.35)',
+    borderRadius: 12,
+    padding: 12,
+  },
+  infoText: { color: '#FDE68A', fontSize: 12, textAlign: 'center', lineHeight: 18 },
+  label: { color: '#D4D4D8', fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 4 },
+  gsiWrap: { alignItems: 'center', justifyContent: 'center', minHeight: 46 },
+  gsiMount: { alignItems: 'center', justifyContent: 'center' },
+  googleBtn: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 999,
+    paddingVertical: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  googleBtnText: { color: '#09090B', fontSize: 15, fontWeight: '700' },
   input: {
     backgroundColor: '#09090B',
     borderWidth: 1,
@@ -228,14 +373,6 @@ const styles = StyleSheet.create({
     color: '#FAFAFA',
     fontSize: 15,
   },
-  primaryBtn: {
-    backgroundColor: '#DC2626',
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
   secondaryBtn: {
     backgroundColor: '#27272A',
     borderWidth: 1,

@@ -30,7 +30,7 @@ export const HomeView: React.FC = () => {
               resizeMode="contain"
             />
           </View>
-          <View>
+          <View style={{ flex: 1 }}>
             <Text style={styles.appTitle}>MG Motos</Text>
             <Text style={styles.greeting}>
               Olá, {user?.full_name || user?.username} ({user?.role})
@@ -38,12 +38,16 @@ export const HomeView: React.FC = () => {
           </View>
         </View>
 
-        <Pressable onPress={signOut} style={styles.logoutBtn}>
-          <Text style={styles.logoutText}>Sair</Text>
-        </Pressable>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          <Pressable onPress={() => setActiveTab('scheduling')} style={styles.headerBtn}>
+            <Text style={styles.headerBtnText}>Agenda</Text>
+          </Pressable>
+          <Pressable onPress={signOut} style={styles.logoutBtn}>
+            <Text style={styles.logoutText}>Sair</Text>
+          </Pressable>
+        </View>
       </View>
 
-      {/* Seletor de unidade */}
       {units.length > 0 && (
         <View style={styles.unitRow}>
           {units.map((u) => {
@@ -72,7 +76,6 @@ export const HomeView: React.FC = () => {
         </View>
       )}
 
-      {/* KPIs */}
       <View style={styles.grid}>
         <View style={styles.kpiCard}>
           <Text style={styles.kpiLabel}>Itens em Estoque</Text>
@@ -81,7 +84,6 @@ export const HomeView: React.FC = () => {
             {lowStockCount > 0 ? `${lowStockCount} com estoque baixo` : 'Estoque em dia'}
           </Text>
         </View>
-
         <View style={styles.kpiCard}>
           <Text style={styles.kpiLabel}>Agenda</Text>
           <Text style={styles.kpiValue}>{schedules.length}</Text>
@@ -89,53 +91,74 @@ export const HomeView: React.FC = () => {
             {pickupCount > 0 ? `${pickupCount} para buscar` : 'Todos cliente leva'}
           </Text>
         </View>
-
         <View style={styles.kpiCard}>
           <Text style={styles.kpiLabel}>Clientes</Text>
           <Text style={styles.kpiValue}>{clients.length}</Text>
           <Text style={styles.kpiHint}>Base compartilhada</Text>
         </View>
-
         <View style={styles.kpiCard}>
           <Text style={styles.kpiLabel}>Arquitetura</Text>
-          <Text style={[styles.kpiValue, { fontSize: 18, color: '#DC2626' }]}>MVC</Text>
+          <Text style={[styles.kpiValue, { fontSize: 18, color: '#DC2626' }]}>MVC v2</Text>
           <Text style={styles.kpiHint}>Node.js + Expo RN</Text>
         </View>
       </View>
 
-      {/* Atalhos */}
-      <Text style={styles.sectionTitle}>Acessos Rápidos</Text>
+      <Text style={styles.sectionTitle}>Módulos Operacionais</Text>
       <View style={styles.shortcutList}>
+        <Pressable
+          onPress={() => setActiveTab('work-orders')}
+          style={[styles.shortcutCard, { borderLeftColor: '#DC2626' }]}
+        >
+          <Text style={styles.shortcutTitle}>Ordens de Serviço (OS)</Text>
+          <Text style={styles.shortcutDesc}>
+            Avarias com foto, garantia, lembrete de próxima revisão e comprovante.
+          </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => setActiveTab('quotes')}
+          style={[styles.shortcutCard, { borderLeftColor: '#8B5CF6' }]}
+        >
+          <Text style={styles.shortcutTitle}>Orçamentos</Text>
+          <Text style={styles.shortcutDesc}>Propostas rápidas com aprovação ou recusa.</Text>
+        </Pressable>
+
         <Pressable
           onPress={() => setActiveTab('inventory')}
           style={[styles.shortcutCard, { borderLeftColor: isMoto ? '#F59E0B' : '#3B82F6' }]}
         >
           <Text style={styles.shortcutTitle}>
-            {isMoto ? 'Estoque (Peças + Motos FIPE)' : 'Estoque (Pneus e Peças)'}
+            {isMoto ? 'Estoque (Fotos + FIPE + EAN)' : 'Estoque (Pneus, Fotos + EAN)'}
           </Text>
           <Text style={styles.shortcutDesc}>
-            Consulte fotos, saldo e compatibilidade de peças por modelo/ano de moto.
+            Subir foto (`expo-image-picker`), leitor de código de barras (`expo-camera`) e FIPE.
           </Text>
         </Pressable>
 
         <Pressable
-          onPress={() => setActiveTab('scheduling')}
-          style={[styles.shortcutCard, { borderLeftColor: '#DC2626' }]}
+          onPress={() => setActiveTab('finance')}
+          style={[styles.shortcutCard, { borderLeftColor: '#10B981' }]}
         >
-          <Text style={styles.shortcutTitle}>Agenda de Serviços</Text>
+          <Text style={styles.shortcutTitle}>Caixa Contínuo, Fiado & Relatórios</Text>
           <Text style={styles.shortcutDesc}>
-            Controle horários e indique se a oficina busca o veículo ou o cliente leva.
+            Caixa sempre aberto, fiado avulso opcional e lucro real do banco.
           </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => setActiveTab('fiscal')}
+          style={[styles.shortcutCard, { borderLeftColor: '#0EA5E9' }]}
+        >
+          <Text style={styles.shortcutTitle}>Fiscal (NFS-e / NFC-e / NF-e)</Text>
+          <Text style={styles.shortcutDesc}>Configuração da unidade e histórico de notas.</Text>
         </Pressable>
 
         <Pressable
           onPress={() => setActiveTab('clients')}
-          style={[styles.shortcutCard, { borderLeftColor: '#10B981' }]}
+          style={[styles.shortcutCard, { borderLeftColor: '#14B8A6' }]}
         >
           <Text style={styles.shortcutTitle}>Clientes</Text>
-          <Text style={styles.shortcutDesc}>
-            Listagem e cadastro rápido compartilhado entre Borracharia e Mecânica de Motos.
-          </Text>
+          <Text style={styles.shortcutDesc}>Base compartilhada entre Borracharia e Motos.</Text>
         </Pressable>
       </View>
     </ScrollView>
@@ -143,27 +166,36 @@ export const HomeView: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { padding: 16, paddingBottom: 110, gap: 16 },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
+  container: { padding: 16, paddingBottom: 110, gap: 14 },
+  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
   logoBadge: {
     backgroundColor: '#FFFFFF',
     borderRadius: 10,
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
-  logoImg: { width: 52, height: 28 },
-  appTitle: { color: '#FAFAFA', fontSize: 18, fontWeight: '800' },
-  greeting: { color: '#A1A1AA', fontSize: 12 },
+  logoImg: { width: 48, height: 26 },
+  appTitle: { color: '#FAFAFA', fontSize: 17, fontWeight: '800' },
+  greeting: { color: '#A1A1AA', fontSize: 11 },
+  headerBtn: {
+    borderWidth: 1,
+    borderColor: '#DC2626',
+    backgroundColor: 'rgba(220,38,38,0.18)',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  headerBtnText: { color: '#FCA5A5', fontSize: 12, fontWeight: '700' },
   logoutBtn: {
     borderWidth: 1,
     borderColor: '#3F3F46',
     backgroundColor: '#18181B',
     borderRadius: 10,
-    paddingHorizontal: 14,
+    paddingHorizontal: 10,
     paddingVertical: 8,
   },
-  logoutText: { color: '#E4E4E7', fontSize: 13, fontWeight: '700' },
+  logoutText: { color: '#E4E4E7', fontSize: 12, fontWeight: '700' },
   unitRow: { flexDirection: 'row', gap: 10 },
   unitChip: {
     flex: 1,
@@ -171,7 +203,7 @@ const styles = StyleSheet.create({
     borderColor: '#27272A',
     backgroundColor: '#18181B',
     borderRadius: 12,
-    paddingVertical: 12,
+    paddingVertical: 11,
     alignItems: 'center',
   },
   unitChipText: { color: '#A1A1AA', fontSize: 13, fontWeight: '700' },
@@ -183,13 +215,13 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: '#27272A',
-    padding: 14,
-    gap: 4,
+    padding: 13,
+    gap: 3,
   },
   kpiLabel: { color: '#A1A1AA', fontSize: 11, fontWeight: '700', textTransform: 'uppercase' },
-  kpiValue: { color: '#FAFAFA', fontSize: 24, fontWeight: '800' },
+  kpiValue: { color: '#FAFAFA', fontSize: 22, fontWeight: '800' },
   kpiHint: { color: '#71717A', fontSize: 11 },
-  sectionTitle: { color: '#D4D4D8', fontSize: 13, fontWeight: '700', textTransform: 'uppercase' },
+  sectionTitle: { color: '#D4D4D8', fontSize: 12, fontWeight: '700', textTransform: 'uppercase' },
   shortcutList: { gap: 10 },
   shortcutCard: {
     backgroundColor: '#18181B',
@@ -197,9 +229,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#27272A',
     borderLeftWidth: 4,
-    padding: 14,
-    gap: 4,
+    padding: 13,
+    gap: 3,
   },
-  shortcutTitle: { color: '#FAFAFA', fontSize: 15, fontWeight: '700' },
-  shortcutDesc: { color: '#A1A1AA', fontSize: 12, lineHeight: 18 },
+  shortcutTitle: { color: '#FAFAFA', fontSize: 14, fontWeight: '700' },
+  shortcutDesc: { color: '#A1A1AA', fontSize: 12, lineHeight: 17 },
 });

@@ -2,12 +2,18 @@ import { StatusBar } from 'expo-status-bar';
 import React from 'react';
 import { ActivityIndicator, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 import { AppControllerProvider, useAppController } from './src/controllers/AppController';
+import { AiChatModal } from './src/views/AiChatModal';
 import { BottomTabBar } from './src/views/BottomTabBar';
 import { ClientsView } from './src/views/ClientsView';
+import { FinanceView } from './src/views/FinanceView';
+import { FiscalView } from './src/views/FiscalView';
 import { HomeView } from './src/views/HomeView';
 import { InventoryView } from './src/views/InventoryView';
 import { LoginView } from './src/views/LoginView';
+import { QuotesView } from './src/views/QuotesView';
 import { SchedulingView } from './src/views/SchedulingView';
+import { SettingsView } from './src/views/SettingsView';
+import { WorkOrdersView } from './src/views/WorkOrdersView';
 
 const RootNavigator: React.FC = () => {
   const { user, isBooting, activeTab, errorMessage } = useAppController();
@@ -34,10 +40,16 @@ const RootNavigator: React.FC = () => {
       )}
       <View style={styles.content}>
         {activeTab === 'home' && <HomeView />}
+        {activeTab === 'work-orders' && <WorkOrdersView />}
+        {activeTab === 'quotes' && <QuotesView />}
         {activeTab === 'inventory' && <InventoryView />}
+        {activeTab === 'finance' && <FinanceView />}
+        {activeTab === 'fiscal' && <FiscalView />}
         {activeTab === 'scheduling' && <SchedulingView />}
         {activeTab === 'clients' && <ClientsView />}
+        {activeTab === 'settings' && <SettingsView />}
       </View>
+      <AiChatModal />
       <BottomTabBar />
     </View>
   );

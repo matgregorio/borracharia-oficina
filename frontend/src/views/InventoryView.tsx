@@ -1,6 +1,9 @@
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import * as ImagePicker from 'expo-image-picker';
 import React, { useMemo, useState } from 'react';
 import {
   Image,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -8,8 +11,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import fipeCatalog from '../data/motorcycles-fipe.json';
 import { useAppController } from '../controllers/AppController';
+import fipeCatalog from '../data/motorcycles-fipe.json';
 import type { CompatibleMotorcycle, Product } from '../models/types';
 
 interface FipeCatalog {
@@ -32,9 +35,13 @@ export const InventoryView: React.FC = () => {
   const [salePrice, setSalePrice] = useState('');
   const [costPrice, setCostPrice] = useState('');
   const [initialStock, setInitialStock] = useState('1');
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [motoQuery, setMotoQuery] = useState('');
   const [selectedMotos, setSelectedMotos] = useState<CompatibleMotorcycle[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
 
   const motoSuggestions = useMemo(() => {
     const q = motoQuery.trim().toLowerCase();
@@ -50,6 +57,53 @@ export const InventoryView: React.FC = () => {
     }
     return results;
   }, [motoQuery]);
+
+  const handlePickImage = async (fromCamera: boolean) => {
+    try {
+      const perm = fromCamera
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        setFormError('Permissão negada para acessar foto/câmera.');
+        return;
+      }
+      const result = fromCamera
+        ? await ImagePicker.launchCameraAsync({
+            mediaTypes: ['images'],
+            allowsEditing: true,
+            quality: 0.6,
+            base64: true,
+          })
+        : await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ['images'],
+            allowsEditing: true,
+            quality: 0.6,
+            base64: true,
+          });
+      if (!result.canceled && result.assets[0]) {
+        const asset = result.assets[0];
+        if (asset.base64) {
+          const mime = asset.mimeType || 'image/jpeg';
+          setPhotoUrl(`data:${mime};base64,${asset.base64}`);
+        } else {
+          setPhotoUrl(asset.uri);
+        }
+      }
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Erro ao selecionar imagem.');
+    }
+  };
+
+  const handleOpenScanner = async () => {
+    if (!cameraPermission?.granted) {
+      const res = await requestCameraPermission();
+      if (!res.granted) {
+        setFormError('Permissão de câmera necessária para ler código de barras.');
+        return;
+      }
+    }
+    setScannerOpen(true);
+  };
 
   const handleSearch = () => {
     void refreshUnitData(search);
@@ -75,6 +129,7 @@ export const InventoryView: React.FC = () => {
         sale_price: salePrice.replace(',', '.'),
         cost_price: costPrice ? costPrice.replace(',', '.') : '0',
         initial_stock: Number(initialStock) || 0,
+        photo_url: photoUrl,
         compatible_motorcycles: isMotoUnit ? selectedMotos : [],
       });
       setName('');
@@ -82,6 +137,7 @@ export const InventoryView: React.FC = () => {
       setSalePrice('');
       setCostPrice('');
       setInitialStock('1');
+      setPhotoUrl(null);
       setSelectedMotos([]);
       setShowForm(false);
     } catch (err) {
@@ -98,10 +154,7 @@ export const InventoryView: React.FC = () => {
           {isMotoUnit ? 'Estoque — Peças de Moto' : 'Estoque — Borracharia'}
         </Text>
         {isOwner && (
-          <Pressable
-            onPress={() => setShowForm((v) => !v)}
-            style={styles.addBtn}
-          >
+          <Pressable onPress={() => setShowForm((v) => !v)} style={styles.addBtn}>
             <Text style={styles.addBtnText}>{showForm ? 'Fechar' : '+ Novo'}</Text>
           </Pressable>
         )}
@@ -112,10 +165,15 @@ export const InventoryView: React.FC = () => {
           value={search}
           onChangeText={setSearch}
           onSubmitEditing={handleSearch}
-          placeholder={isMotoUnit ? 'Buscar peça, SKU ou modelo da moto...' : 'Buscar pneu, medida ou SKU...'}
+          placeholder={
+            isMotoUnit ? 'Buscar peça, SKU ou modelo da moto...' : 'Buscar pneu, medida ou SKU...'
+          }
           placeholderTextColor="#71717A"
           style={[styles.input, { flex: 1 }]}
         />
+        <Pressable onPress={() => void handleOpenScanner()} style={styles.iconBtn}>
+          <Text style={styles.searchBtnText}>QR/EAN</Text>
+        </Pressable>
         <Pressable onPress={handleSearch} style={styles.searchBtn}>
           <Text style={styles.searchBtnText}>Buscar</Text>
         </Pressable>
@@ -125,6 +183,31 @@ export const InventoryView: React.FC = () => {
         <View style={styles.formCard}>
           <Text style={styles.formTitle}>Cadastrar Item</Text>
           {formError && <Text style={styles.errorText}>{formError}</Text>}
+
+          {/* Foto do produto (expo-image-picker) */}
+          <View style={styles.photoRow}>
+            {photoUrl ? (
+              <Image source={{ uri: photoUrl }} style={styles.previewImg} />
+            ) : (
+              <View style={styles.photoPlaceholder}>
+                <Text style={styles.photoPlaceholderText}>Sem foto</Text>
+              </View>
+            )}
+            <View style={{ flex: 1, gap: 6 }}>
+              <Pressable onPress={() => void handlePickImage(false)} style={styles.photoBtn}>
+                <Text style={styles.photoBtnText}>Escolher da Galeria</Text>
+              </Pressable>
+              <Pressable onPress={() => void handlePickImage(true)} style={styles.photoBtn}>
+                <Text style={styles.photoBtnText}>Tirar Foto</Text>
+              </Pressable>
+              {photoUrl && (
+                <Pressable onPress={() => setPhotoUrl(null)}>
+                  <Text style={styles.removePhotoText}>Remover foto</Text>
+                </Pressable>
+              )}
+            </View>
+          </View>
+
           <TextInput
             value={name}
             onChangeText={setName}
@@ -136,17 +219,20 @@ export const InventoryView: React.FC = () => {
             <TextInput
               value={sku}
               onChangeText={setSku}
-              placeholder="SKU (opcional)"
+              placeholder="SKU / Código de barras"
               placeholderTextColor="#71717A"
               style={[styles.input, { flex: 1 }]}
             />
+            <Pressable onPress={() => void handleOpenScanner()} style={styles.scanBtn}>
+              <Text style={styles.searchBtnText}>Ler</Text>
+            </Pressable>
             <TextInput
               value={initialStock}
               onChangeText={setInitialStock}
               placeholder="Qtd"
               keyboardType="numeric"
               placeholderTextColor="#71717A"
-              style={[styles.input, { width: 90 }]}
+              style={[styles.input, { width: 72 }]}
             />
           </View>
           <View style={styles.row2}>
@@ -196,9 +282,7 @@ export const InventoryView: React.FC = () => {
                   {selectedMotos.map((m, idx) => (
                     <Pressable
                       key={`${m.brand}-${m.model}-${idx}`}
-                      onPress={() =>
-                        setSelectedMotos((prev) => prev.filter((_, i) => i !== idx))
-                      }
+                      onPress={() => setSelectedMotos((prev) => prev.filter((_, i) => i !== idx))}
                       style={styles.motoChip}
                     >
                       <Text style={styles.motoChipText}>
@@ -254,6 +338,38 @@ export const InventoryView: React.FC = () => {
           </View>
         ))
       )}
+
+      {/* Modal Leitor de Código de Barras (expo-camera) */}
+      <Modal visible={scannerOpen} animationType="slide" transparent>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.formTitle}>Leitor de Código de Barras</Text>
+            <View style={styles.cameraBox}>
+              <CameraView
+                style={StyleSheet.absoluteFillObject}
+                barcodeScannerSettings={{
+                  barcodeTypes: ['ean13', 'ean8', 'code128', 'code39', 'qr'],
+                }}
+                onBarcodeScanned={(res) => {
+                  const value = res.data?.trim();
+                  if (!value) return;
+                  if (showForm) setSku(value);
+                  else {
+                    setSearch(value);
+                    void refreshUnitData(value);
+                  }
+                  setScannerOpen(false);
+                }}
+              />
+            </View>
+            <Pressable onPress={() => setScannerOpen(false)} style={styles.searchBtn}>
+              <Text style={[styles.searchBtnText, { textAlign: 'center', paddingVertical: 10 }]}>
+                Fechar Câmera
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 };
@@ -262,14 +378,9 @@ const styles = StyleSheet.create({
   container: { padding: 16, paddingBottom: 110, gap: 12 },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   title: { color: '#FAFAFA', fontSize: 18, fontWeight: '800', flex: 1 },
-  addBtn: {
-    backgroundColor: '#DC2626',
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
+  addBtn: { backgroundColor: '#DC2626', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8 },
   addBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
-  searchRow: { flexDirection: 'row', gap: 8 },
+  searchRow: { flexDirection: 'row', gap: 6 },
   input: {
     backgroundColor: '#18181B',
     borderWidth: 1,
@@ -283,10 +394,22 @@ const styles = StyleSheet.create({
   searchBtn: {
     backgroundColor: '#27272A',
     borderRadius: 12,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     justifyContent: 'center',
   },
-  searchBtnText: { color: '#FAFAFA', fontSize: 13, fontWeight: '700' },
+  iconBtn: {
+    backgroundColor: '#1D4ED8',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    justifyContent: 'center',
+  },
+  scanBtn: {
+    backgroundColor: '#1D4ED8',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    justifyContent: 'center',
+  },
+  searchBtnText: { color: '#FAFAFA', fontSize: 12, fontWeight: '700' },
   formCard: {
     backgroundColor: '#18181B',
     borderRadius: 16,
@@ -296,6 +419,28 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   formTitle: { color: '#FAFAFA', fontSize: 15, fontWeight: '700' },
+  photoRow: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  previewImg: { width: 82, height: 82, borderRadius: 12, backgroundColor: '#27272A' },
+  photoPlaceholder: {
+    width: 82,
+    height: 82,
+    borderRadius: 12,
+    backgroundColor: '#27272A',
+    borderWidth: 1,
+    borderColor: '#3F3F46',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoPlaceholderText: { color: '#71717A', fontSize: 11, fontWeight: '600' },
+  photoBtn: {
+    backgroundColor: '#27272A',
+    borderRadius: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+  },
+  photoBtnText: { color: '#FAFAFA', fontSize: 12, fontWeight: '700' },
+  removePhotoText: { color: '#FCA5A5', fontSize: 11, textAlign: 'center', fontWeight: '600' },
   row2: { flexDirection: 'row', gap: 8 },
   errorText: { color: '#FCA5A5', fontSize: 12, fontWeight: '600' },
   fipeBox: {
@@ -307,12 +452,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   fipeLabel: { color: '#FCD34D', fontSize: 11, fontWeight: '700' },
-  suggestionItem: {
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    borderRadius: 8,
-    backgroundColor: '#27272A',
-  },
+  suggestionItem: { paddingVertical: 8, paddingHorizontal: 10, borderRadius: 8, backgroundColor: '#27272A' },
   suggestionText: { color: '#FAFAFA', fontSize: 12, fontWeight: '600' },
   chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
   motoChip: {
@@ -324,12 +464,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   motoChipText: { color: '#FDE68A', fontSize: 11, fontWeight: '700' },
-  saveBtn: {
-    backgroundColor: '#DC2626',
-    borderRadius: 12,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
+  saveBtn: { backgroundColor: '#DC2626', borderRadius: 12, paddingVertical: 12, alignItems: 'center' },
   saveBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   emptyCard: {
     backgroundColor: '#18181B',
@@ -355,4 +490,24 @@ const styles = StyleSheet.create({
   productName: { color: '#FAFAFA', fontSize: 15, fontWeight: '700' },
   productMeta: { color: '#A1A1AA', fontSize: 12 },
   productPrice: { color: '#10B981', fontSize: 14, fontWeight: '800' },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.8)',
+    justifyContent: 'center',
+    padding: 16,
+  },
+  modalCard: {
+    backgroundColor: '#18181B',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#3F3F46',
+    padding: 16,
+    gap: 12,
+  },
+  cameraBox: {
+    height: 300,
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: '#000000',
+  },
 });

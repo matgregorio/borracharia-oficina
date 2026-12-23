@@ -1,13 +1,27 @@
 import { Platform } from 'react-native';
 import type {
+  AuthConfig,
+  CashMovement,
+  CashSummary,
   Client,
   CompatibleMotorcycle,
+  FiscalConfig,
+  FiscalDocument,
   Product,
+  Quote,
+  Receivable,
+  ReportSummary,
   Schedule,
   SchedulePickupMode,
   TokenResponse,
   Unit,
+  UnitModule,
   User,
+  UserRole,
+  Vehicle,
+  WorkOrder,
+  WorkOrderItem,
+  WorkOrderReceipt,
 } from './types';
 
 const TOKEN_STORAGE_KEY = 'mg_motos_access_token';
@@ -84,6 +98,8 @@ export const ApiModel = {
   checkHealth: () =>
     request<{ status: string; database: string; runtime?: string }>('/health'),
 
+  getAuthConfig: () => request<AuthConfig>('/auth/config'),
+
   loginWithGoogle: (credential: string) =>
     request<TokenResponse>('/auth/google', {
       method: 'POST',
@@ -98,7 +114,28 @@ export const ApiModel = {
 
   me: () => request<User>('/auth/me'),
 
+  listUsers: () => request<User[]>('/users'),
+
+  createUser: (payload: {
+    email: string;
+    full_name: string;
+    role: UserRole;
+    unit_id?: string | null;
+  }) =>
+    request<User>('/users', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
   listUnits: () => request<Unit[]>('/units'),
+
+  listModules: (unitId: string) => request<UnitModule[]>(`/units/${unitId}/modules`),
+
+  updateModule: (unitId: string, moduleCode: string, isEnabled: boolean) =>
+    request<UnitModule>(`/units/${unitId}/modules/${moduleCode}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ is_enabled: isEnabled }),
+    }),
 
   listProducts: (unitId: string, q?: string) => {
     const qs = q?.trim() ? `?q=${encodeURIComponent(q.trim())}` : '';
@@ -153,4 +190,156 @@ export const ApiModel = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+
+  listVehicles: () => request<{ items: Vehicle[]; total: number }>('/vehicles'),
+
+  createVehicle: (
+    clientId: string,
+    payload: { license_plate: string; brand: string; model: string; year?: number | null }
+  ) =>
+    request<Vehicle>(`/clients/${clientId}/vehicles`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  listWorkOrders: (unitId: string) =>
+    request<{ items: WorkOrder[]; total: number }>(`/units/${unitId}/work-orders`),
+
+  createWorkOrder: (
+    unitId: string,
+    payload: {
+      client_id: string;
+      vehicle_id: string;
+      description: string;
+      warranty_days?: number | null;
+      next_revision_days?: number | null;
+      next_revision_date?: string | null;
+      next_revision_note?: string | null;
+      damage_photos?: string[];
+      items?: WorkOrderItem[];
+    }
+  ) =>
+    request<WorkOrder>(`/units/${unitId}/work-orders`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateWorkOrder: (
+    unitId: string,
+    id: string,
+    payload: { status?: string; warranty_days?: number | null; next_revision_note?: string | null }
+  ) =>
+    request<WorkOrder>(`/units/${unitId}/work-orders/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  getWorkOrderReceipt: (unitId: string, id: string) =>
+    request<WorkOrderReceipt>(`/units/${unitId}/work-orders/${id}/receipt`),
+
+  listQuotes: (unitId: string) =>
+    request<{ items: Quote[]; total: number }>(`/units/${unitId}/quotes`),
+
+  createQuote: (
+    unitId: string,
+    payload: {
+      client_id: string;
+      vehicle_id: string;
+      description: string;
+      valid_until?: string | null;
+      items?: WorkOrderItem[];
+    }
+  ) =>
+    request<Quote>(`/units/${unitId}/quotes`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateQuoteStatus: (unitId: string, id: string, status: string) =>
+    request<Quote>(`/units/${unitId}/quotes/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+
+  getCashSummary: (unitId: string) => request<CashSummary>(`/units/${unitId}/cash/summary`),
+
+  addCashMovement: (
+    unitId: string,
+    payload: {
+      movement_type: 'INFLOW' | 'OUTFLOW';
+      category: string;
+      payment_method: string;
+      amount: number;
+      description: string;
+    }
+  ) =>
+    request<CashMovement>(`/units/${unitId}/cash/movements`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  listReceivables: (unitId: string) =>
+    request<{ items: Receivable[]; total: number }>(`/units/${unitId}/receivables`),
+
+  createReceivable: (
+    unitId: string,
+    payload: {
+      client_id?: string | null;
+      customer_name?: string | null;
+      customer_phone?: string | null;
+      original_amount: number;
+      due_date: string;
+      description: string;
+    }
+  ) =>
+    request<Receivable>(`/units/${unitId}/receivables`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  payReceivable: (
+    unitId: string,
+    id: string,
+    payload: { amount: number; payment_method: string; notes?: string | null }
+  ) =>
+    request<{ receivable: Receivable; payment_id: string; cash_movement_id: string }>(
+      `/units/${unitId}/receivables/${id}/payments`,
+      { method: 'POST', body: JSON.stringify(payload) }
+    ),
+
+  getReportSummary: (unitId: string) => request<ReportSummary>(`/units/${unitId}/reports/summary`),
+
+  getFiscalConfig: (unitId: string) => request<FiscalConfig>(`/units/${unitId}/fiscal/config`),
+
+  saveFiscalConfig: (unitId: string, payload: Partial<FiscalConfig>) =>
+    request<FiscalConfig>(`/units/${unitId}/fiscal/config`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  listFiscalDocuments: (unitId: string) =>
+    request<{ items: FiscalDocument[]; total: number }>(`/units/${unitId}/fiscal/documents`),
+
+  aiChat: (unitId: string, message: string, screenContext: string, extraContext?: string) =>
+    request<{ reply: string; model: string }>(`/units/${unitId}/ai/chat`, {
+      method: 'POST',
+      body: JSON.stringify({
+        message,
+        screen_context: screenContext,
+        extra_context: extraContext,
+      }),
+    }),
+
+  aiPurchaseForecast: (unitId: string) =>
+    request<{
+      recommendations: {
+        product_id: string;
+        name: string;
+        current_stock: number;
+        min_stock: number;
+        suggested_qty: number;
+      }[];
+      reply: string;
+      model: string;
+    }>(`/units/${unitId}/ai/purchase-forecast`, { method: 'POST' }),
 };

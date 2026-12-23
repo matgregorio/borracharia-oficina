@@ -18,6 +18,13 @@ const localLoginSchema = z.object({
   password: z.string().min(1),
 });
 
+const createUserSchema = z.object({
+  email: z.string().email().max(160),
+  full_name: z.string().min(2).max(150),
+  role: z.enum(['OWNER', 'EMPLOYEE', 'SUPER_ADMIN']),
+  unit_id: z.string().uuid().nullable().optional(),
+});
+
 function buildTokenResponse(user: UserRow) {
   const expiresInSec = env.jwtExpiresInMinutes * 60;
   const accessToken = jwt.sign(
@@ -51,6 +58,13 @@ function buildTokenResponse(user: UserRow) {
 }
 
 export class AuthController {
+  static async config(_req: Request, res: Response): Promise<void> {
+    res.json({
+      google_client_id: env.googleClientId || null,
+      google_only: env.authGoogleOnly,
+    });
+  }
+
   static async googleLogin(req: Request, res: Response): Promise<void> {
     const parsed = googleLoginSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -151,5 +165,35 @@ export class AuthController {
     }
     const users = await UserModel.listVisibleForRole(req.user.role);
     res.json(users);
+  }
+
+  static async createUser(req: AuthenticatedRequest, res: Response): Promise<void> {
+    if (!req.user) {
+      res.status(401).json({ code: 'UNAUTHORIZED', message: 'Não autenticado.' });
+      return;
+    }
+    const parsed = createUserSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        code: 'VALIDATION_ERROR',
+        message: 'Dados inválidos para criação de usuário Google.',
+        issues: parsed.error.issues,
+      });
+      return;
+    }
+    if (parsed.data.role === 'SUPER_ADMIN' && req.user.role !== 'SUPER_ADMIN') {
+      res.status(403).json({
+        code: 'SUPER_ADMIN_REQUIRED',
+        message: 'Apenas SuperAdmin pode criar outro SuperAdmin.',
+      });
+      return;
+    }
+    const existing = await UserModel.findByEmail(parsed.data.email);
+    if (existing) {
+      res.status(409).json({ code: 'EMAIL_EXISTS', message: 'Este e-mail já está cadastrado.' });
+      return;
+    }
+    const created = await UserModel.createGoogleOnly(parsed.data);
+    res.status(201).json(created);
   }
 }
